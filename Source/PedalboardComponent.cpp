@@ -313,9 +313,9 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             bus.lineTo(b.getX() + 34.0f, b.getBottom() - 13.0f);
             bus.lineTo(b.getX() + 44.0f, b.getBottom() - 23.0f);
             bus.lineTo(b.getRight() - 12.0f, b.getBottom() - 23.0f);
-            g.setColour(juce::Colour(0xff35e6ff).withAlpha(0.14f));
+            g.setColour(juce::Colour(0xff9b35ff).withAlpha(0.20f));
             g.strokePath(bus, juce::PathStrokeType(4.0f));
-            g.setColour(juce::Colour(0xff35e6ff).withAlpha(0.82f));
+            g.setColour(juce::Colour(0xff36f5e8).withAlpha(0.94f));
             g.strokePath(bus, juce::PathStrokeType(1.0f));
             g.fillEllipse(b.getRight() - 15.0f, b.getBottom() - 26.0f, 5.0f, 5.0f);
         }
@@ -637,7 +637,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 8 ? juce::Colour(0xffd6a56c)
         : juce::Colour(0xffff786e);
     const auto top = modularRack ? juce::Colour(0xff252333)
-        : skin == 9 ? juce::Colour(0xff142631)
+        : skin == 9 ? juce::Colour(0xff090514)
         : skin == 10 ? juce::Colour(0xff303941)
         : skin == 3 ? juce::Colour(0xff241333)
         : skin == 5 ? juce::Colour(0xff28101a)
@@ -646,7 +646,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 8 ? juce::Colour(0xff282117)
         : juce::Colour(0xff171b22);
     const auto bottom = modularRack ? juce::Colour(0xff0d1019)
-        : skin == 9 ? juce::Colour(0xff05090d)
+        : skin == 9 ? juce::Colour(0xff010207)
         : skin == 10 ? juce::Colour(0xff0a0f14)
         : skin == 5 ? juce::Colour(0xff090609)
         : skin == 6 ? juce::Colour(0xff120b0b)
