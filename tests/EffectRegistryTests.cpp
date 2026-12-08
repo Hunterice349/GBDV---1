@@ -1,0 +1,76 @@
+#include "FX/EffectRegistry.h"
+
+#include <array>
+#include <cstdlib>
+#include <iostream>
+
+namespace
+{
+void require(bool condition, const char* message)
+{
+    if (!condition)
+    {
+        std::cerr << "FAILED: " << message << '\n';
+        std::exit(EXIT_FAILURE);
+    }
+}
+
+void testCatalogueHasStableUniqueIds()
+{
+    const auto catalogue = ufx::getEffectCatalogue();
+    require(catalogue.size() == 14, "Catalogue size must match declared entries");
+    for (std::size_t first = 0; first < catalogue.size(); ++first)
+    {
+        require(!catalogue[first].id.empty(), "Every effect needs a permanent ID");
+        require(!catalogue[first].name.empty(), "Every effect needs a display name");
+        require(!catalogue[first].category.empty(), "Every effect needs a category");
+        for (std::size_t second = first + 1; second < catalogue.size(); ++second)
+            require(catalogue[first].id != catalogue[second].id, "Effect IDs must be unique");
+    }
+}
+
+void testLookupAndSearch()
+{
+    require(ufx::findEffectById("fx.drive.overdrive") != nullptr, "Overdrive ID lookup");
+    require(ufx::findEffectById("fx.drive.fuzz") != nullptr, "Fuzz ID lookup");
+    const auto* chorus = ufx::findEffectById("fx.mod.chorus");
+    require(chorus != nullptr && chorus->status == ufx::EffectStatus::implemented,
+            "Chorus must be registered as implemented");
+    require(ufx::isEffectAvailable(*chorus), "Implemented Chorus must be available");
+
+    std::array<const ufx::EffectDescriptor*, 14> results {};
+    require(ufx::searchEffects("FUZZ shoegaze", results) == 1,
+            "Case-insensitive multi-term search must find Fuzz");
+    require(results[0]->id == "fx.drive.fuzz", "Fuzz search result ID");
+    require(ufx::searchEffects("modulation chorus", results) == 1,
+            "Chorus metadata search must find the Chorus entry");
+    require(ufx::searchEffects("fuzz chorus", results) == 0,
+            "Terms from different effects must not form a false match");
+}
+
+void testStatusFilteringAndCapacity()
+{
+    std::array<const ufx::EffectDescriptor*, 14> results {};
+    require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
+            "Only Overdrive and Fuzz remain user-tested");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
+            "Chorus is implemented but awaits user validation");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 11,
+            "Remaining catalogue entries must remain planned");
+
+    std::array<const ufx::EffectDescriptor*, 2> small {};
+    require(ufx::searchEffects("", small) == small.size(),
+            "Search must respect result capacity");
+    std::span<const ufx::EffectDescriptor*> empty;
+    require(ufx::searchEffects("", empty) == 0, "Empty result span must be safe");
+}
+}
+
+int main()
+{
+    testCatalogueHasStableUniqueIds();
+    testLookupAndSearch();
+    testStatusFilteringAndCapacity();
+    std::cout << "All Effect Registry tests passed.\n";
+    return EXIT_SUCCESS;
+}

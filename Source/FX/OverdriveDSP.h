@@ -1,0 +1,57 @@
+#pragma once
+
+#include <cstddef>
+
+namespace ufx
+{
+class OverdriveDSP final
+{
+public:
+    struct Parameters
+    {
+        float driveDb = 12.0f;
+        float tone = 0.65f;
+        float levelDb = 0.0f;
+        float mix = 1.0f;
+        bool enabled = true;
+    };
+
+    void prepare(double sampleRate, int maximumChannels) noexcept;
+    void reset() noexcept;
+    void setParameters(const Parameters& parameters) noexcept;
+
+    // Processes one mono or stereo block. The pointer array and channel buffers
+    // are owned by the caller; this function never allocates memory.
+    void processBlock(float* const* channels, int numChannels, int numSamples) noexcept;
+
+private:
+    struct SmoothedValue
+    {
+        float current = 0.0f;
+        float target = 0.0f;
+        float step = 0.0f;
+        int samplesRemaining = 0;
+
+        void reset(float value) noexcept;
+        void setTarget(float value, int rampSamples) noexcept;
+        float next() noexcept;
+    };
+
+    static float finiteOrZero(float value) noexcept;
+    static float decibelsToGain(float decibels) noexcept;
+
+    double currentSampleRate = 44100.0;
+    int channelLimit = 2;
+    int rampLength = 882;
+    float dcBlockCoefficient = 0.0f;
+
+    SmoothedValue driveGain;
+    SmoothedValue toneCoefficient;
+    SmoothedValue outputGain;
+    SmoothedValue wetMix;
+
+    float previousToneInput[2] {};
+    float previousHighPassOutput[2] {};
+    float toneState[2] {};
+};
+} // namespace ufx
