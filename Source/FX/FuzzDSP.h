@@ -11,7 +11,7 @@ public:
         float tone = 0.55f;
         float levelDb = 0.0f;
         float mix = 1.0f;
-        bool enabled = false;
+        bool enabled = true;
     };
 
     void prepare(double sampleRate, int maximumChannels) noexcept;

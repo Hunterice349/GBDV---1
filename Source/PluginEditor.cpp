@@ -265,12 +265,28 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         label.setText(juce::String::charToString(static_cast<juce::juce_wchar>('A' + i))
                       + "  " + pedalboard.getSelectedParameterName(i), juce::dontSendNotification);
         knob.setEnabled(parameter != nullptr);
-        if (parameter != nullptr && !knob.isMouseButtonDown())
+        // Do not overwrite the value while the user is typing into the slider's
+        // text editor. The timer may continue refreshing the other controls.
+        if (parameter != nullptr && !knob.isMouseButtonDown()
+            && !knob.isTextBoxBeingEdited())
             knob.setValue(parameter->getValue(), juce::dontSendNotification);
+
         if (parameter != nullptr)
-            knob.textFromValueFunction = [parameter](double v) { return parameter->getText(static_cast<float>(v), 5); };
+        {
+            knob.textFromValueFunction = [parameter](double v)
+            {
+                return parameter->getText(static_cast<float>(v), 8);
+            };
+            knob.valueFromTextFunction = [parameter](const juce::String& text)
+            {
+                return static_cast<double>(parameter->getValueForText(text));
+            };
+        }
         else
+        {
             knob.textFromValueFunction = [](double) { return juce::String(); };
+            knob.valueFromTextFunction = [](const juce::String&) { return 0.0; };
+        }
     }
 }
 

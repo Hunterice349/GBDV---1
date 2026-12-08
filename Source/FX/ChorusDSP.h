@@ -15,7 +15,7 @@ public:
         float feedback = 0.12f;
         float tone = 0.7f;
         float width = 0.9f;
-        bool enabled = false;
+        bool enabled = true;
     };
 
     void prepare(double sampleRate, int maximumChannels);

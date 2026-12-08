@@ -133,6 +133,13 @@ void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool act
     auto mask = activeEffectMask.load(std::memory_order_relaxed);
     mask = active ? (mask | (1 << effectIndex)) : (mask & ~(1 << effectIndex));
     activeEffectMask.store(mask, std::memory_order_relaxed);
+
+    // Keep pedalboard membership and the DSP wet/bypass state in sync.
+    const char* parameterId = effectIndex == 0 ? "enabled"
+        : (effectIndex == 1 ? "fuzzEnabled" : "chorusEnabled");
+    if (auto* parameter = parameters.getParameter(parameterId))
+        parameter->setValueNotifyingHost(active ? 1.0f : 0.0f);
+
     parameters.state.setProperty("activeEffectMask", mask, nullptr);
     if (uiSettingsFile != nullptr)
     {
@@ -196,7 +203,7 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         "Fuzz Mix", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f, 1.0f), 100.0f,
         juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
-        juce::ParameterID { "fuzzEnabled", 1 }, "Fuzz Enabled", false));
+        juce::ParameterID { "fuzzEnabled", 1 }, "Fuzz Enabled", true));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "chorusRate", 1 }, "Chorus Rate",
@@ -223,7 +230,7 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 90.0f,
         juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
-        juce::ParameterID { "chorusEnabled", 1 }, "Chorus Enabled", false));
+        juce::ParameterID { "chorusEnabled", 1 }, "Chorus Enabled", true));
 
     return layout;
 }
@@ -406,6 +413,9 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         setUiScalePercent(restoredScale);
         setEffectOrder(restoredOrder);
         activeEffectMask.store(restoredMask & 0x07, std::memory_order_relaxed);
+        // Older sessions could have active pedals with their DSP enable flag off.
+        for (int i = 0; i < 3; ++i)
+            setEffectInChain(i, (restoredMask & (1 << i)) != 0);
         if (uiSettingsFile != nullptr)
             uiSettingsFile->setValue("activeEffectMask", restoredMask & 0x07);
         for (int i = 0; i < 3; ++i)
