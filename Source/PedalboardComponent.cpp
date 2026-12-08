@@ -115,6 +115,11 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         ++itemId;
     }
     librarySelector.setSelectedId(firstAvailable, juce::dontSendNotification);
+    librarySelector.onChange = [this]
+    {
+        const auto index = effectIndexForCatalogueId(librarySelector.getSelectedId());
+        addButton.setEnabled(index >= 0 && !processorRef.isEffectInChain(index));
+    };
     librarySelector.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff17191e));
     librarySelector.setColour(juce::ComboBox::textColourId, juce::Colours::white);
     addAndMakeVisible(librarySelector);
@@ -250,7 +255,9 @@ void GBDVPedalboardComponent::refreshTiles()
 {
     for (auto& tile : tiles) if (tile) tile->refresh();
     removeButton.setEnabled(processorRef.isEffectInChain(selectedEffect));
-    addButton.setEnabled(!processorRef.isEffectInChain(selectedEffect));
+    const auto libraryIndex = effectIndexForCatalogueId(librarySelector.getSelectedId());
+    addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
+    resized();
 }
 
 bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& details)
@@ -312,10 +319,14 @@ void GBDVPedalboardComponent::resized()
     auto pedalRow = area.removeFromTop(58);
     const auto pedalGap = 9;
     const auto pedalWidth = (pedalRow.getWidth() - pedalGap * 2) / 3;
-    for (int i = 0; i < 3; ++i)
-        tiles[static_cast<std::size_t>(i)]->setBounds(
-            pedalRow.removeFromLeft(pedalWidth).reduced(2, 1)),
-        pedalRow.removeFromLeft(pedalGap);
+    const auto order = processorRef.getEffectOrder();
+    for (int slot = 0; slot < 3; ++slot)
+    {
+        const auto effectIndex = order[static_cast<std::size_t>(slot)];
+        tiles[static_cast<std::size_t>(effectIndex)]->setBounds(
+            pedalRow.removeFromLeft(pedalWidth).reduced(2, 1));
+        if (slot < 2) pedalRow.removeFromLeft(pedalGap);
+    }
 
     area.removeFromTop(2);
     const auto columnWidth = area.getWidth() / 10;
