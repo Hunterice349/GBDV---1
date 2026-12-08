@@ -39,7 +39,9 @@
 
 - [x] Static effect registry with permanent IDs, categories, tags and status.
 - [x] Offline, case-insensitive catalogue search.
-- [ ] Multi-term search and status filtering (next catalogue-quality update).
+- [x] Multi-term, case-insensitive search with allocation-free matching.
+- [x] Exact status filtering and availability checks.
+- [x] Dedicated registry tests for ID uniqueness, lookup, multi-term search, status filtering and bounded result spans.
 - [ ] FX Browser UI.
 - [ ] Pedalboard editing UI and chain execution.
 - [ ] Multi-effect parameter engine and routing.
