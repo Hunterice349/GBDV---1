@@ -158,10 +158,20 @@ void ChorusDSP::processBlock(
 
             const auto index0 = static_cast<int>(readPosition) % bufferSize;
             const auto index1 = (index0 + 1) % bufferSize;
+            const auto indexMinus1 = (index0 + bufferSize - 1) % bufferSize;
+            const auto indexPlus2 = (index0 + 2) % bufferSize;
             const auto fraction = static_cast<float>(readPosition - std::floor(readPosition));
-            const auto delayed = delay[static_cast<std::size_t>(index0)]
-                + (delay[static_cast<std::size_t>(index1)]
-                   - delay[static_cast<std::size_t>(index0)]) * fraction;
+
+            // Four-point Catmull-Rom interpolation keeps the moving delay smoother
+            // than linear interpolation, reducing zipper-like high-frequency loss.
+            const auto y0 = delay[static_cast<std::size_t>(indexMinus1)];
+            const auto y1 = delay[static_cast<std::size_t>(index0)];
+            const auto y2 = delay[static_cast<std::size_t>(index1)];
+            const auto y3 = delay[static_cast<std::size_t>(indexPlus2)];
+            const auto a = -0.5f*y0 + 1.5f*y1 - 1.5f*y2 + 0.5f*y3;
+            const auto b = y0 - 2.5f*y1 + 2.0f*y2 - 0.5f*y3;
+            const auto cc = -0.5f*y0 + 0.5f*y2;
+            const auto delayed = ((a*fraction + b)*fraction + cc)*fraction + y1;
 
             lowPassState[channel] += filterCoefficient
                 * (finiteOrZero(delayed) - lowPassState[channel]);
