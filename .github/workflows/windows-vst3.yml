@@ -1,0 +1,82 @@
+name: Hunterice Records - GBDV-1 / Windows x64 VST3
+
+on:
+  push:
+    branches:
+      - feature/fuzz-effect-stage
+      - feature/universal-fx-complete
+  pull_request:
+    branches:
+      - main
+      - feature/fuzz-effect-stage
+      - feature/universal-fx-complete
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Hunterice Records - GBDV-1 (Windows x64 VST3)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3 and DSP tests
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Run DSP tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Upload raw VST3 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hunterice-Records-GBDV-1-Windows-x64-VST3
+          path: build/HuntericeRecordsGBDV1_artefacts/Release/VST3
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare D-drive installer package
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP "Hunterice-GBDV-1-D-Drive-Installer"
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
+          $installer = Join-Path $package "installer"
+          New-Item -ItemType Directory -Force -Path $installer | Out-Null
+          Copy-Item "Install-To-D.ps1" (Join-Path $installer "Install-To-D.ps1")
+          Copy-Item "Uninstall.ps1" (Join-Path $installer "Uninstall.ps1")
+          @"
+          HUNTERICE RECORDS - GBDV-1
+          D-drive VST3 installation
+
+          1. Extract this archive to a temporary folder.
+          2. Open PowerShell as Administrator.
+          3. Run:
+             .\installer\Install-To-D.ps1 -PluginBundlePath ".\Hunterice Records - GBDV-1.vst3"
+          4. Start FL Studio and run Options > Manage plugins > Find installed plugins.
+
+          Default real install location: D:\Hunterice Audio\VST3
+          A symbolic link is created in the standard Windows VST3 folder on C: so FL Studio can discover the plug-in.
+          To use another drive/folder, add -InstallRoot "E:\Audio\VST3".
+
+          To remove the system link but keep the plug-in files:
+             .\installer\Uninstall.ps1
+
+          To remove both the link and the plug-in files:
+             .\installer\Uninstall.ps1 -RemovePluginFiles
+          "@ | Set-Content -Path (Join-Path $package "INSTALL.txt") -Encoding utf8
+          $zip = Join-Path $env:GITHUB_WORKSPACE "Hunterice-GBDV-1-D-Drive-Installer.zip"
+          Compress-Archive -Path (Join-Path $package "*") -DestinationPath $zip -Force
+
+      - name: Upload D-drive installer package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hunterice-Records-GBDV-1-D-Drive-Installer
+          path: Hunterice-GBDV-1-D-Drive-Installer.zip
+          if-no-files-found: error
+          retention-days: 14
