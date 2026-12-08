@@ -21,6 +21,106 @@ juce::StringArray parameterNames(int index)
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
     return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
 }
+void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
+                   juce::Colour accent)
+{
+    const float cx = tile.getX() + 19.0f;
+    const float cy = tile.getY() + 19.0f;
+    const float r = 9.0f;
+    g.setColour(juce::Colours::black.withAlpha(0.28f));
+    g.fillEllipse(cx - 12.0f, cy - 12.0f, 24.0f, 24.0f);
+    g.setColour(accent.withAlpha(0.58f));
+    g.drawEllipse(cx - 11.0f, cy - 11.0f, 22.0f, 22.0f, 1.0f);
+    g.setColour(accent.withAlpha(0.88f));
+
+    if (skin == 1) // machined steel: six-tooth gear
+    {
+        g.drawEllipse(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f, 1.5f);
+        g.drawEllipse(cx - 2.0f, cy - 2.0f, 4.0f, 4.0f, 1.0f);
+        for (int i = 0; i < 6; ++i)
+        {
+            const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 6.0f;
+            g.drawLine(cx + std::cos(a) * 6.0f, cy + std::sin(a) * 6.0f,
+                       cx + std::cos(a) * 9.0f, cy + std::sin(a) * 9.0f, 1.5f);
+        }
+    }
+    else if (skin == 2) // neon ember: flame bolt
+    {
+        juce::Path flame;
+        flame.startNewSubPath(cx + 1.0f, cy - 9.0f);
+        flame.lineTo(cx + 6.0f, cy - 2.0f);
+        flame.lineTo(cx + 2.0f, cy - 1.0f);
+        flame.lineTo(cx + 4.0f, cy + 7.0f);
+        flame.lineTo(cx - 5.0f, cy + 1.0f);
+        flame.lineTo(cx - 1.0f, cy - 2.0f);
+        flame.closeSubPath();
+        g.strokePath(flame, juce::PathStrokeType(1.7f));
+    }
+    else if (skin == 3) // aurora: orbital planet
+    {
+        g.drawEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f, 1.4f);
+        juce::Path orbit;
+        orbit.addEllipse(cx - 10.0f, cy - 4.0f, 20.0f, 8.0f);
+        g.addTransform(juce::AffineTransform::rotation(-0.55f, cx, cy));
+        g.strokePath(orbit, juce::PathStrokeType(1.2f));
+        g.fillEllipse(cx + 6.0f, cy - 5.0f, 3.0f, 3.0f);
+    }
+    else if (skin == 4) // cyber pulse: processor chip
+    {
+        g.drawRoundedRectangle(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f, 1.0f, 1.2f);
+        for (int i = -1; i <= 1; ++i)
+        {
+            const float d = static_cast<float>(i) * 4.0f;
+            g.drawLine(cx - 8.0f, cy + d, cx - 5.0f, cy + d, 1.0f);
+            g.drawLine(cx + 5.0f, cy + d, cx + 8.0f, cy + d, 1.0f);
+            g.drawLine(cx + d, cy - 8.0f, cx + d, cy - 5.0f, 1.0f);
+            g.drawLine(cx + d, cy + 5.0f, cx + d, cy + 8.0f, 1.0f);
+        }
+    }
+    else if (skin == 5) // gothic street: pointed arch
+    {
+        juce::Path arch;
+        arch.startNewSubPath(cx - 7.0f, cy + 8.0f);
+        arch.lineTo(cx - 7.0f, cy - 1.0f);
+        arch.quadraticTo(cx, cy - 12.0f, cx + 7.0f, cy - 1.0f);
+        arch.lineTo(cx + 7.0f, cy + 8.0f);
+        arch.closeSubPath();
+        g.strokePath(arch, juce::PathStrokeType(1.5f));
+        g.drawLine(cx, cy - 5.0f, cx, cy + 7.0f, 1.0f);
+    }
+    else if (skin == 6) // punk riot: jagged star
+    {
+        juce::Path star;
+        for (int i = 0; i < 10; ++i)
+        {
+            const float a = -juce::MathConstants<float>::halfPi
+                + juce::MathConstants<float>::pi * static_cast<float>(i) / 5.0f;
+            const float rr = (i % 2 == 0) ? 9.0f : 4.0f;
+            const juce::Point<float> p(cx + std::cos(a) * rr, cy + std::sin(a) * rr);
+            if (i == 0) star.startNewSubPath(p); else star.lineTo(p);
+        }
+        star.closeSubPath();
+        g.strokePath(star, juce::PathStrokeType(1.5f));
+    }
+    else if (skin == 7) // skate underground: wheel and axle
+    {
+        g.drawEllipse(cx - 7.0f, cy - 7.0f, 14.0f, 14.0f, 1.6f);
+        g.drawEllipse(cx - 3.0f, cy - 3.0f, 6.0f, 6.0f, 1.2f);
+        g.drawLine(cx - 9.0f, cy, cx + 9.0f, cy, 1.0f);
+    }
+    else // doom ritual: engraved rune
+    {
+        juce::Path rune;
+        rune.startNewSubPath(cx, cy - 9.0f);
+        rune.lineTo(cx + 7.0f, cy + 7.0f);
+        rune.lineTo(cx, cy + 3.0f);
+        rune.lineTo(cx - 7.0f, cy + 7.0f);
+        rune.closeSubPath();
+        g.strokePath(rune, juce::PathStrokeType(1.5f));
+        g.drawLine(cx, cy - 4.0f, cx, cy + 7.0f, 1.0f);
+    }
+}
+
 }
 
 GBDVPedalboardComponent::PedalTile::PedalTile(GBDVPedalboardComponent& o, int i)
@@ -161,6 +261,8 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             }
         }
     }
+
+    drawSkinGlyph(g, b, skin, accent);
 
     g.setColour(juce::Colours::white.withAlpha(0.25f));
     g.drawLine(b.getX()+radius, b.getY()+1.0f, b.getRight()-radius, b.getY()+1.0f, 1.2f);
