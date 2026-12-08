@@ -27,7 +27,6 @@ void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
 {
     const float cx = tile.getX() + 19.0f;
     const float cy = tile.getY() + 19.0f;
-    const float r = 9.0f;
     g.setColour(juce::Colours::black.withAlpha(0.28f));
     g.fillEllipse(cx - 12.0f, cy - 12.0f, 24.0f, 24.0f);
     g.setColour(accent.withAlpha(0.58f));
@@ -263,7 +262,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         }
     }
 
-    drawSkinGlyph(g, b, skin, accent);
+    drawSkinGlyph(g, b, skin, colour);
 
     g.setColour(juce::Colours::white.withAlpha(0.25f));
     g.drawLine(b.getX()+radius, b.getY()+1.0f, b.getRight()-radius, b.getY()+1.0f, 1.2f);
