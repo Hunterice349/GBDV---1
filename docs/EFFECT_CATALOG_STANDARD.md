@@ -6,7 +6,9 @@ Every catalogue entry must define a permanent unique ID, display name, primary c
 
 ## Search behavior
 
-The local FX Browser searches ID, display name, category, algorithm family and tags. Search is case-insensitive, deterministic and offline. The metadata catalogue is static and small; it must not load artwork, audio files or DSP resources just to display search results.
+The local FX Browser searches ID, display name, category, algorithm family, tags and description. Search is case-insensitive, deterministic, offline and allocation-free. Every whitespace-separated term must match at least one metadata field on the same effect entry. The result order follows catalogue order and the caller-provided result capacity is always respected.
+
+An empty or whitespace-only query returns the catalogue in its declared order. Search never loads artwork, audio files or DSP resources.
 
 ## Status rules
 
@@ -15,7 +17,7 @@ The local FX Browser searches ID, display name, category, algorithm family and t
 - implemented: functional DSP exists and passes module-level tests.
 - tested: module tests plus relevant host/quality validation have been completed.
 
-Do not label a planned effect as available in the UI. The first registry revision intentionally lists planned entries only.
+Only implemented and tested entries are available effects. Planned and inDevelopment entries must not be presented as ready-to-use modules. Overdrive and Fuzz are currently marked tested following automated validation and user confirmation in FL Studio; the remaining entries are planned.
 
 ## Uniqueness rules
 

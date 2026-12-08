@@ -27,5 +27,21 @@ struct EffectDescriptor
 
 std::span<const EffectDescriptor> getEffectCatalogue() noexcept;
 const EffectDescriptor* findEffectById(std::string_view id) noexcept;
-std::size_t searchEffects(std::string_view query, std::span<const EffectDescriptor*> results) noexcept;
+
+// Search is offline, case-insensitive and allocation-free. Every whitespace-
+// separated query term must match at least one metadata field. Results are
+// written in catalogue order and never exceed the supplied span capacity.
+std::size_t searchEffects(
+    std::string_view query,
+    std::span<const EffectDescriptor*> results) noexcept;
+
+// The filtered overload applies an exact implementation-status filter.
+std::size_t searchEffects(
+    std::string_view query,
+    EffectStatus requiredStatus,
+    std::span<const EffectDescriptor*> results) noexcept;
+
+// "implemented" and "tested" entries have functional DSP; "tested" additionally
+// records the project's required validation milestone.
+bool isEffectAvailable(const EffectDescriptor& effect) noexcept;
 } // namespace ufx

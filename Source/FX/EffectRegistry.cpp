@@ -25,40 +25,111 @@ constexpr std::array<EffectDescriptor, 14> catalogue {{
 
 constexpr char asciiLower(char value) noexcept
 {
-    return value >= 'A' && value <= 'Z' ? static_cast<char>(value - 'A' + 'a') : value;
+    return value >= 'A' && value <= 'Z'
+        ? static_cast<char>(value - 'A' + 'a')
+        : value;
+}
+
+constexpr bool isAsciiWhitespace(char value) noexcept
+{
+    return value == ' ' || value == '\t' || value == '\n'
+        || value == '\r' || value == '\f' || value == '\v';
 }
 
 bool containsIgnoreCase(std::string_view text, std::string_view query) noexcept
 {
     if (query.empty())
         return true;
+
     if (query.size() > text.size())
         return false;
 
     for (std::size_t start = 0; start <= text.size() - query.size(); ++start)
     {
         bool matches = true;
-        for (std::size_t i = 0; i < query.size(); ++i)
+
+        for (std::size_t index = 0; index < query.size(); ++index)
         {
-            if (asciiLower(text[start + i]) != asciiLower(query[i]))
+            if (asciiLower(text[start + index]) != asciiLower(query[index]))
             {
                 matches = false;
                 break;
             }
         }
+
         if (matches)
             return true;
     }
+
     return false;
 }
 
-bool matches(const EffectDescriptor& effect, std::string_view query) noexcept
+bool matchesToken(const EffectDescriptor& effect, std::string_view token) noexcept
 {
-    return containsIgnoreCase(effect.id, query)
-        || containsIgnoreCase(effect.name, query)
-        || containsIgnoreCase(effect.category, query)
-        || containsIgnoreCase(effect.algorithmFamily, query)
-        || containsIgnoreCase(effect.tags, query);
+    return containsIgnoreCase(effect.id, token)
+        || containsIgnoreCase(effect.name, token)
+        || containsIgnoreCase(effect.category, token)
+        || containsIgnoreCase(effect.algorithmFamily, token)
+        || containsIgnoreCase(effect.tags, token)
+        || containsIgnoreCase(effect.description, token);
+}
+
+bool matchesQuery(const EffectDescriptor& effect, std::string_view query) noexcept
+{
+    std::size_t position = 0;
+    bool foundToken = false;
+
+    while (position < query.size())
+    {
+        while (position < query.size() && isAsciiWhitespace(query[position]))
+            ++position;
+
+        const auto tokenStart = position;
+
+        while (position < query.size() && !isAsciiWhitespace(query[position]))
+            ++position;
+
+        if (tokenStart == position)
+            continue;
+
+        foundToken = true;
+        if (!matchesToken(effect, query.substr(tokenStart, position - tokenStart)))
+            return false;
+    }
+
+    // An empty or whitespace-only query intentionally returns the full catalogue.
+    return foundToken || query.empty()
+        || [&query]() noexcept
+        {
+            for (const auto character : query)
+                if (!isAsciiWhitespace(character))
+                    return false;
+            return true;
+        }();
+}
+
+std::size_t searchEffectsImpl(
+    std::string_view query,
+    const EffectStatus* requiredStatus,
+    std::span<const EffectDescriptor*> results) noexcept
+{
+    std::size_t written = 0;
+
+    for (const auto& effect : catalogue)
+    {
+        if (requiredStatus != nullptr && effect.status != *requiredStatus)
+            continue;
+
+        if (!matchesQuery(effect, query))
+            continue;
+
+        if (written >= results.size())
+            break;
+
+        results[written++] = &effect;
+    }
+
+    return written;
 }
 } // namespace
 
@@ -72,20 +143,28 @@ const EffectDescriptor* findEffectById(std::string_view id) noexcept
     for (const auto& effect : catalogue)
         if (effect.id == id)
             return &effect;
+
     return nullptr;
 }
 
-std::size_t searchEffects(std::string_view query, std::span<const EffectDescriptor*> results) noexcept
+std::size_t searchEffects(
+    std::string_view query,
+    std::span<const EffectDescriptor*> results) noexcept
 {
-    std::size_t written = 0;
-    for (const auto& effect : catalogue)
-    {
-        if (!matches(effect, query))
-            continue;
-        if (written == results.size())
-            break;
-        results[written++] = &effect;
-    }
-    return written;
+    return searchEffectsImpl(query, nullptr, results);
+}
+
+std::size_t searchEffects(
+    std::string_view query,
+    EffectStatus requiredStatus,
+    std::span<const EffectDescriptor*> results) noexcept
+{
+    return searchEffectsImpl(query, &requiredStatus, results);
+}
+
+bool isEffectAvailable(const EffectDescriptor& effect) noexcept
+{
+    return effect.status == EffectStatus::implemented
+        || effect.status == EffectStatus::tested;
 }
 } // namespace ufx

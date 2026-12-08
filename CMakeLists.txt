@@ -91,4 +91,16 @@ if(BUILD_TESTING)
         target_compile_options(FuzzDSPTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME FuzzDSPTests COMMAND FuzzDSPTests)
+
+    add_executable(EffectRegistryTests
+        tests/EffectRegistryTests.cpp
+        Source/FX/EffectRegistry.cpp
+    )
+    target_include_directories(EffectRegistryTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(EffectRegistryTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(EffectRegistryTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME EffectRegistryTests COMMAND EffectRegistryTests)
 endif()

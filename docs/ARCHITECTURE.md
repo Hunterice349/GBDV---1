@@ -32,6 +32,8 @@ Every effect has a permanent, globally unique ID. Display names, tags and skins 
 
 The tested status requires automated validation and documented listening/host checks appropriate to the module. Variants must represent meaningful parameter or behavior differences; renamed duplicates are not new effects.
 
+The registry is metadata-only: it does not instantiate DSP modules, own parameter state or modify the audio path. Search is deterministic, case-insensitive and allocation-free. A multi-term query requires every term to match at least one field on the same effect entry.
+
 ## Product limits and extensibility
 
 The target is up to 12 simultaneously active FX modules. The engine must reject or clearly report unsupported graph sizes rather than silently dropping modules.
@@ -44,5 +46,5 @@ The approximately 2 MB target applies to the compact core/plugin binary as an op
 - Preserve the VST3 manufacturer/plugin codes and existing mono/stereo bus behavior.
 - Keep changes additive wherever possible.
 - Do not replace working processor/editor files wholesale for unrelated features.
-- All development changes target feature/universal-fx-complete; main is not a development target.
-- A feature is complete only after the Windows x64 Actions build succeeds. FL Studio compatibility is claimed only after an actual host test.
+- The active development branch for the current validated baseline is feature/fuzz-effect-stage; main remains untouched.
+- A feature is complete only after the Windows x64 Actions build and automated tests succeed. FL Studio compatibility is claimed only after an actual host test.
