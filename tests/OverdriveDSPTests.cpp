@@ -110,8 +110,24 @@ void testSilentInputRemainsSilent()
 }
 } // namespace
 
+void testExtremeSampleRateIsBounded()
+{
+    ufx::OverdriveDSP dsp;
+    dsp.prepare(1.0e300, 2);
+    dsp.setParameters({ 24.0f, 0.6f, 0.0f, 1.0f, true });
+    std::vector<float> left(512, 0.4f), right(512, -0.4f);
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+    for (const auto sample : left)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise Overdrive");
+    for (const auto sample : right)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise stereo Overdrive");
+}
+
 int main()
 {
+    testExtremeSampleRateIsBounded();
+
     testDryWetZeroIsTransparent();
     testEnabledSwitchBypassesWetSignal();
     testDriveChangesSignalAndRemainsFinite();
