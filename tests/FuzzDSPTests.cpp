@@ -125,8 +125,24 @@ void testSilenceRemainsSilent()
 }
 } // namespace
 
+void testExtremeSampleRateIsBounded()
+{
+    ufx::FuzzDSP dsp;
+    dsp.prepare(1.0e300, 2);
+    dsp.setParameters({ 30.0f, 0.6f, 0.0f, 1.0f, true });
+    std::vector<float> left(512, 0.4f), right(512, -0.4f);
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+    for (const auto sample : left)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise Fuzz");
+    for (const auto sample : right)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise stereo Fuzz");
+}
+
 int main()
 {
+    testExtremeSampleRateIsBounded();
+
     testMixAtZeroIsTransparent();
     testDisabledFuzzPassesDrySignal();
     testFuzzChangesSignalAndRemainsFinite();
