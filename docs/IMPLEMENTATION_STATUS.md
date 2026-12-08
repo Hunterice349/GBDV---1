@@ -1,11 +1,12 @@
-# UNIVERSAL FX ENGINE — Implementation Status
+# HUNTERICE RECORDS - GBDV-1 — Implementation Status
 
 ## Current baseline
-- Target branch: feature/universal-fx-complete
+- Product/VST3 display name: Hunterice Records - GBDV-1.
+- Target branch: feature/universal-fx-complete.
 - main has not been modified.
 - JUCE is pinned to 8.0.6 through CMake FetchContent.
-- Windows x64 VST3 workflow: observed successful runs #1, #2 and #3.
-- Latest observed successful run: https://github.com/Hunterice349/GBDV---1/actions/runs/48071167980
+- Windows x64 VST3 workflow: successful run #4: https://github.com/Hunterice349/GBDV---1/actions/runs/48074325167
+- User confirmed the #4 build loads in FL Studio and passes audio.
 
 ## Stage 1 — Project foundation
 - [x] CMake project definition and JUCE dependency.
@@ -14,7 +15,7 @@
 - [x] Initial custom JUCE editor shell.
 - [x] GitHub Actions workflow for Windows x64 VST3 build and artifact upload.
 - [x] Successful Windows x64 VST3 CI build.
-- [ ] FL Studio loading test — not yet confirmed in this repository's current baseline.
+- [x] User-confirmed FL Studio loading and audio pass-through test.
 
 ## Stage 2 — Additive architecture foundation
 - [x] Architecture and real-time audio safety rules documented.
@@ -27,7 +28,7 @@
 - [ ] First production DSP effect and automated DSP tests.
 
 ## Current functional truth
-The processor remains a transparent pass-through. Registry entries are metadata only and are marked planned; they do not produce audio processing yet. No controls are presented as functional effects.
+The processor remains a transparent pass-through. Registry entries are metadata only and are marked planned; they do not produce audio processing yet. The user has confirmed that the plugin loads in FL Studio and audio passes through. The editor remains the initial shell; no functional effect controls are presented.
 
 ## Validation policy
 Only mark a build, test, DSP module, or host-compatibility check complete after its result has been observed. Preserve plugin identity, existing bus layout and working pass-through behavior while extending the project.

@@ -1,10 +1,10 @@
-# UNIVERSAL FX ENGINE — Architecture
+# HUNTERICE RECORDS - GBDV-1 — Architecture
 
 ## Product boundary
 
 The current product is an audio FX processor only. Virtual instruments, synthesizers, drum machines, samplers, MIDI generators/sequencers and DAW functionality are out of scope for this development phase.
 
-The host plugin remains the stable VST3 entry point. New functionality is added behind existing JUCE processor/editor interfaces. Plugin identity, manufacturer code, plugin code and the existing mono/stereo bus contract are compatibility-sensitive.
+The host plugin remains the stable VST3 entry point. New functionality is added behind existing JUCE processor/editor interfaces. The VST3 manufacturer/plugin codes and existing mono/stereo bus contract are compatibility-sensitive.
 
 ## Layered design
 
@@ -41,7 +41,7 @@ The approximately 2 MB target applies to the compact core/plugin binary as an op
 ## Compatibility and change policy
 
 - Keep JUCE pinned until a deliberate upgrade is tested.
-- Preserve VST3 identity and existing mono/stereo bus behavior.
+- Preserve the VST3 manufacturer/plugin codes and existing mono/stereo bus behavior.
 - Keep changes additive wherever possible.
 - Do not replace working processor/editor files wholesale for unrelated features.
 - All development changes target feature/universal-fx-complete; main is not a development target.

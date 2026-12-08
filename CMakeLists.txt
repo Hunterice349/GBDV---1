@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(UniversalFXEngine VERSION 0.1.0 LANGUAGES CXX)
+project(HuntericeRecordsGBDV1 VERSION 0.1.0 LANGUAGES CXX)
 
 include(FetchContent)
 
@@ -16,13 +16,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-juce_add_plugin(UniversalFXEngine
+juce_add_plugin(HuntericeRecordsGBDV1
     COMPANY_NAME "Hunterice Audio"
     BUNDLE_ID "com.hunterice.universalfxengine"
     PLUGIN_MANUFACTURER_CODE Hntr
     PLUGIN_CODE Ufxe
-    PRODUCT_NAME "Universal FX Engine"
-    DESCRIPTION "Modular multi-effects audio processor"
+    PRODUCT_NAME "Hunterice Records - GBDV-1"
+    DESCRIPTION "Hunterice Records - GBDV-1 modular multi-effects audio processor"
     FORMATS VST3
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -32,23 +32,23 @@ juce_add_plugin(UniversalFXEngine
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
-juce_generate_juce_header(UniversalFXEngine)
+juce_generate_juce_header(HuntericeRecordsGBDV1)
 
-target_sources(UniversalFXEngine
+target_sources(HuntericeRecordsGBDV1
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
         Source/FX/EffectRegistry.cpp
 )
 
-target_compile_definitions(UniversalFXEngine
+target_compile_definitions(HuntericeRecordsGBDV1
     PUBLIC
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
 )
 
-target_link_libraries(UniversalFXEngine
+target_link_libraries(HuntericeRecordsGBDV1
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
@@ -59,7 +59,7 @@ target_link_libraries(UniversalFXEngine
 )
 
 if(MSVC)
-    target_compile_options(UniversalFXEngine PRIVATE /W4 /permissive-)
+    target_compile_options(HuntericeRecordsGBDV1 PRIVATE /W4 /permissive-)
 else()
-    target_compile_options(UniversalFXEngine PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(HuntericeRecordsGBDV1 PRIVATE -Wall -Wextra -Wpedantic)
 endif()

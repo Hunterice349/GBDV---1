@@ -4,13 +4,13 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(
     UniversalFXEngineAudioProcessor& processor)
     : juce::AudioProcessorEditor(processor)
 {
-    titleLabel.setText("UNIVERSAL FX ENGINE", juce::dontSendNotification);
+    titleLabel.setText("HUNTERICE RECORDS - GBDV-1", juce::dontSendNotification);
     titleLabel.setJustificationType(juce::Justification::centred);
     titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff0e9e3));
     titleLabel.setFont(juce::Font(juce::FontOptions(25.0f).withStyle("Bold")));
     addAndMakeVisible(titleLabel);
 
-    statusLabel.setText("JUCE / CMAKE FOUNDATION", juce::dontSendNotification);
+    statusLabel.setText("HUNTERICE RECORDS  /  GBDV-1", juce::dontSendNotification);
     statusLabel.setJustificationType(juce::Justification::centred);
     statusLabel.setColour(juce::Label::textColourId, juce::Colour(0xffc16b62));
     statusLabel.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
