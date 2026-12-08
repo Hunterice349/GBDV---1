@@ -1,6 +1,7 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -61,7 +62,7 @@ void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
         g.drawEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f, 1.4f);
         juce::Path orbit;
         orbit.addEllipse(cx - 10.0f, cy - 4.0f, 20.0f, 8.0f);
-        g.addTransform(juce::AffineTransform::rotation(-0.55f, cx, cy));
+        orbit.applyTransform(juce::AffineTransform::rotation(-0.55f, cx, cy));
         g.strokePath(orbit, juce::PathStrokeType(1.2f));
         g.fillEllipse(cx + 6.0f, cy - 5.0f, 3.0f, 3.0f);
     }
