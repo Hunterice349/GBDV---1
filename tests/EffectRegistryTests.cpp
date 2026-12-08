@@ -55,8 +55,10 @@ void testStatusFilteringAndCapacity()
             "Only Overdrive and Fuzz remain user-tested");
     require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
             "Chorus is implemented but awaits user validation");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 11,
-            "Remaining catalogue entries must remain planned");
+    require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 1,
+            "Hard Clip must remain in development until processor and UI integration");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 10,
+            "Only unimplemented catalogue entries must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
     require(ufx::searchEffects("", small) == small.size(),
