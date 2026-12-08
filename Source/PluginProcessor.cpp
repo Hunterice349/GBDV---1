@@ -17,7 +17,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     options.osxLibrarySubFolder = "Application Support";
     uiSettingsFile = std::make_unique<juce::PropertiesFile>(options);
 
-    uiSkinId.store(juce::jlimit(1, 4, uiSettingsFile->getIntValue("uiSkinId", 2)),
+    uiSkinId.store(juce::jlimit(1, 8, uiSettingsFile->getIntValue("uiSkinId", 2)),
                    std::memory_order_relaxed);
     uiScalePercent.store(normaliseUiScalePercent(uiSettingsFile->getIntValue("uiScalePercent", 100)),
                          std::memory_order_relaxed);
@@ -77,7 +77,7 @@ int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) n
 
 void UniversalFXEngineAudioProcessor::setUiSkinId(int skinId)
 {
-    const auto safeSkin = juce::jlimit(1, 4, skinId);
+    const auto safeSkin = juce::jlimit(1, 8, skinId);
     uiSkinId.store(safeSkin, std::memory_order_relaxed);
     parameters.state.setProperty("uiSkinId", safeSkin, nullptr);
     if (uiSettingsFile != nullptr)

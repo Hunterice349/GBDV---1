@@ -347,11 +347,27 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced(2);
     const int skin = processorRef.getUiSkinId();
-    const auto accent = skin == 3 ? juce::Colour(0xffb77aff)
-        : (skin == 1 ? juce::Colour(0xffc3cbd3) : juce::Colour(0xffff786e));
+    const auto accent = skin == 1 ? juce::Colour(0xffc3cbd3)
+        : skin == 3 ? juce::Colour(0xffb77aff)
+        : skin == 4 ? juce::Colour(0xff70e5ac)
+        : skin == 5 ? juce::Colour(0xffff3658)
+        : skin == 6 ? juce::Colour(0xffffd34e)
+        : skin == 7 ? juce::Colour(0xff49d8e8)
+        : skin == 8 ? juce::Colour(0xffd6a56c)
+        : juce::Colour(0xffff786e);
     const auto top = modularRack ? juce::Colour(0xff252333)
-        : (skin == 3 ? juce::Colour(0xff241333) : juce::Colour(0xff171b22));
-    const auto bottom = modularRack ? juce::Colour(0xff0d1019) : juce::Colour(0xff080b10);
+        : skin == 3 ? juce::Colour(0xff241333)
+        : skin == 5 ? juce::Colour(0xff28101a)
+        : skin == 6 ? juce::Colour(0xff302020)
+        : skin == 7 ? juce::Colour(0xff10252d)
+        : skin == 8 ? juce::Colour(0xff282117)
+        : juce::Colour(0xff171b22);
+    const auto bottom = modularRack ? juce::Colour(0xff0d1019)
+        : skin == 5 ? juce::Colour(0xff090609)
+        : skin == 6 ? juce::Colour(0xff120b0b)
+        : skin == 7 ? juce::Colour(0xff071014)
+        : skin == 8 ? juce::Colour(0xff0c0a08)
+        : juce::Colour(0xff080b10);
     g.setColour(juce::Colours::black.withAlpha(0.58f));
     g.fillRoundedRectangle(b.translated(0, 4), modularRack ? 7.0f : 13.0f);
     g.setGradientFill(juce::ColourGradient(top.brighter(0.12f), b.getTopLeft(), bottom, b.getBottomRight(), false));

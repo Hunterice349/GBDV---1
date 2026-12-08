@@ -5,24 +5,48 @@ namespace
 {
 juce::Colour backgroundFor(int skin)
 {
-    if (skin == 1) return juce::Colour(0xff11161b);
-    if (skin == 3) return juce::Colour(0xff100b20);
-    if (skin == 4) return juce::Colour(0xff07140f);
-    return juce::Colour(0xff120b0e);
+    switch (skin)
+    {
+        case 1: return juce::Colour(0xff11161b); // Ironworks
+        case 2: return juce::Colour(0xff120b0e); // Neon Ember
+        case 3: return juce::Colour(0xff100b20); // Aurora
+        case 4: return juce::Colour(0xff07140f); // Cyber Pulse
+        case 5: return juce::Colour(0xff10080d); // Gothic Street
+        case 6: return juce::Colour(0xff201015); // Punk Riot
+        case 7: return juce::Colour(0xff0c1519); // Skate Underground
+        case 8: return juce::Colour(0xff100d0b); // Doom Ritual
+        default: return juce::Colour(0xff120b0e);
+    }
 }
 juce::Colour panelFor(int skin)
 {
-    if (skin == 1) return juce::Colour(0xff303943);
-    if (skin == 3) return juce::Colour(0xff26143f);
-    if (skin == 4) return juce::Colour(0xff173329);
-    return juce::Colour(0xff30191e);
+    switch (skin)
+    {
+        case 1: return juce::Colour(0xff303943);
+        case 2: return juce::Colour(0xff30191e);
+        case 3: return juce::Colour(0xff26143f);
+        case 4: return juce::Colour(0xff173329);
+        case 5: return juce::Colour(0xff32111e);
+        case 6: return juce::Colour(0xff3b2020);
+        case 7: return juce::Colour(0xff18323a);
+        case 8: return juce::Colour(0xff29231d);
+        default: return juce::Colour(0xff30191e);
+    }
 }
 juce::Colour accentFor(int skin, float phase)
 {
-    if (skin == 1) return juce::Colour(0xffc3cbd3);
-    if (skin == 3) return juce::Colour::fromHSV(0.765f + 0.018f * std::sin(phase), 0.78f, 1.0f, 1.0f);
-    if (skin == 4) return juce::Colour(0xff70e5ac);
-    return juce::Colour(0xffff685d);
+    switch (skin)
+    {
+        case 1: return juce::Colour(0xffc3cbd3);
+        case 2: return juce::Colour(0xffff685d);
+        case 3: return juce::Colour::fromHSV(0.765f + 0.018f * std::sin(phase), 0.78f, 1.0f, 1.0f);
+        case 4: return juce::Colour(0xff70e5ac);
+        case 5: return juce::Colour(0xffff3658);
+        case 6: return juce::Colour(0xffffd34e);
+        case 7: return juce::Colour(0xff49d8e8);
+        case 8: return juce::Colour(0xffd6a56c);
+        default: return juce::Colour(0xffff685d);
+    }
 }
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 {
@@ -39,7 +63,7 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
-    currentSkin = juce::jlimit(1, 4, skin);
+    currentSkin = juce::jlimit(1, 8, skin);
     animationPhase = phase;
 }
 
@@ -52,11 +76,26 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.46f : 0.43f);
     const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
     const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35)
-        : (currentSkin == 3 ? juce::Colour(0xff1a102b) : juce::Colour(0xff17171d));
+        : currentSkin == 3 ? juce::Colour(0xff1a102b)
+        : currentSkin == 5 ? juce::Colour(0xff220c13)
+        : currentSkin == 6 ? juce::Colour(0xff1a1010)
+        : currentSkin == 7 ? juce::Colour(0xff0c1a21)
+        : currentSkin == 8 ? juce::Colour(0xff1b1712)
+        : juce::Colour(0xff17171d);
     const auto mid = currentSkin == 1 ? juce::Colour(0xff89939d)
-        : (currentSkin == 3 ? juce::Colour(0xff6c4a8f) : juce::Colour(0xff77727e));
+        : currentSkin == 3 ? juce::Colour(0xff6c4a8f)
+        : currentSkin == 5 ? juce::Colour(0xff7c273a)
+        : currentSkin == 6 ? juce::Colour(0xffa33a2c)
+        : currentSkin == 7 ? juce::Colour(0xff357b8c)
+        : currentSkin == 8 ? juce::Colour(0xff806b4e)
+        : juce::Colour(0xff77727e);
     const auto light = currentSkin == 1 ? juce::Colour(0xffe0e5e9)
-        : (currentSkin == 3 ? juce::Colour(0xffd5b9ff) : juce::Colour(0xffaaa4b0));
+        : currentSkin == 3 ? juce::Colour(0xffd5b9ff)
+        : currentSkin == 5 ? juce::Colour(0xffe8b3bc)
+        : currentSkin == 6 ? juce::Colour(0xffffe1a0)
+        : currentSkin == 7 ? juce::Colour(0xffb6f3f5)
+        : currentSkin == 8 ? juce::Colour(0xffe5d1a6)
+        : juce::Colour(0xffaaa4b0);
 
     if (isModuleSelector)
     {
@@ -155,6 +194,10 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("NEON EMBER", 2);
     skinSelector.addItem("AURORA", 3);
     skinSelector.addItem("CYBER PULSE", 4);
+    skinSelector.addItem("GOTHIC STREET", 5);
+    skinSelector.addItem("PUNK RIOT", 6);
+    skinSelector.addItem("SKATE UNDERGROUND", 7);
+    skinSelector.addItem("DOOM RITUAL", 8);
     skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
