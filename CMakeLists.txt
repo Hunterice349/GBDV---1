@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 project(HuntericeRecordsGBDV1 VERSION 0.1.0 LANGUAGES CXX)
 
 include(FetchContent)
+include(CTest)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,6 +40,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
         Source/FX/EffectRegistry.cpp
+        Source/FX/OverdriveDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
@@ -62,4 +64,18 @@ if(MSVC)
     target_compile_options(HuntericeRecordsGBDV1 PRIVATE /W4 /permissive-)
 else()
     target_compile_options(HuntericeRecordsGBDV1 PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(OverdriveDSPTests
+        tests/OverdriveDSPTests.cpp
+        Source/FX/OverdriveDSP.cpp
+    )
+    target_include_directories(OverdriveDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(OverdriveDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(OverdriveDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME OverdriveDSPTests COMMAND OverdriveDSPTests)
 endif()

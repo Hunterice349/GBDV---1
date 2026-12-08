@@ -5,17 +5,71 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     : juce::AudioProcessor(
           BusesProperties()
               .withInput("Input", juce::AudioChannelSet::stereo(), true)
-              .withOutput("Output", juce::AudioChannelSet::stereo(), true))
+              .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      parameters(*this, nullptr, "PARAMETERS", createParameterLayout())
 {
+    driveParameter = parameters.getRawParameterValue("drive");
+    toneParameter = parameters.getRawParameterValue("tone");
+    levelParameter = parameters.getRawParameterValue("level");
+    mixParameter = parameters.getRawParameterValue("mix");
+    enabledParameter = parameters.getRawParameterValue("enabled");
 }
 
-void UniversalFXEngineAudioProcessor::prepareToPlay(double, int)
+juce::AudioProcessorValueTreeState::ParameterLayout
+UniversalFXEngineAudioProcessor::createParameterLayout()
 {
-    // DSP modules will be prepared here in the next implementation stage.
+    using FloatParameter = juce::AudioParameterFloat;
+
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "drive", 1 },
+        "Drive",
+        juce::NormalisableRange<float>(0.0f, 36.0f, 0.01f),
+        12.0f));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "tone", 1 },
+        "Tone",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
+        0.65f));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "level", 1 },
+        "Level",
+        juce::NormalisableRange<float>(-24.0f, 12.0f, 0.01f),
+        0.0f));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "mix", 1 },
+        "Mix",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f, 1.0f),
+        100.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "enabled", 1 },
+        "Overdrive Enabled",
+        true));
+
+    return layout;
+}
+
+void UniversalFXEngineAudioProcessor::prepareToPlay(
+    double sampleRate,
+    int maximumExpectedSamplesPerBlock)
+{
+    juce::ignoreUnused(maximumExpectedSamplesPerBlock);
+    overdrive.prepare(sampleRate, getTotalNumOutputChannels());
+
+    const ufx::OverdriveDSP::Parameters initialParameters {
+        driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
+        toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
+        levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
+        mixParameter != nullptr ? mixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f
+    };
+    overdrive.setParameters(initialParameters);
 }
 
 void UniversalFXEngineAudioProcessor::releaseResources()
 {
+    overdrive.reset();
 }
 
 bool UniversalFXEngineAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -37,13 +91,25 @@ void UniversalFXEngineAudioProcessor::processBlock(
     juce::ignoreUnused(midiMessages);
     juce::ScopedNoDenormals noDenormals;
 
-    // Stage 1 is a transparent pass-through foundation.
-    // Clear only output channels that have no matching input channel.
     const auto inputChannels = getTotalNumInputChannels();
     const auto outputChannels = getTotalNumOutputChannels();
 
     for (int channel = inputChannels; channel < outputChannels; ++channel)
         buffer.clear(channel, 0, buffer.getNumSamples());
+
+    const ufx::OverdriveDSP::Parameters currentParameters {
+        driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
+        toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
+        levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
+        mixParameter != nullptr ? mixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f
+    };
+    overdrive.setParameters(currentParameters);
+
+    overdrive.processBlock(
+        buffer.getArrayOfWritePointers(),
+        juce::jmin(buffer.getNumChannels(), 2),
+        buffer.getNumSamples());
 }
 
 juce::AudioProcessorEditor* UniversalFXEngineAudioProcessor::createEditor()
@@ -111,12 +177,18 @@ void UniversalFXEngineAudioProcessor::changeProgramName(
 
 void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& destinationData)
 {
-    destinationData.reset();
+    const auto state = parameters.copyState();
+    if (const auto xml = state.createXml())
+        copyXmlToBinary(*xml, destinationData);
 }
 
 void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
-    juce::ignoreUnused(data, sizeInBytes);
+    if (const auto xml = getXmlFromBinary(data, sizeInBytes))
+    {
+        if (xml->hasTagName(parameters.state.getType().toString()))
+            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <atomic>
+#include "FX/OverdriveDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -31,6 +33,18 @@ public:
     void getStateInformation(juce::MemoryBlock& destinationData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
+    juce::AudioProcessorValueTreeState& getParameterState() noexcept { return parameters; }
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
 private:
+    juce::AudioProcessorValueTreeState parameters;
+    std::atomic<float>* driveParameter = nullptr;
+    std::atomic<float>* toneParameter = nullptr;
+    std::atomic<float>* levelParameter = nullptr;
+    std::atomic<float>* mixParameter = nullptr;
+    std::atomic<float>* enabledParameter = nullptr;
+
+    ufx::OverdriveDSP overdrive;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(UniversalFXEngineAudioProcessor)
 };
