@@ -217,7 +217,7 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::getSelectedParameter(int in
 juce::String GBDVPedalboardComponent::getSelectedParameterName(int index) const
 {
     const auto names = parameterNames(selectedEffect);
-    return index >= 0 && index < juce::jmin(4, names.size()) ? names[index] : juce::String("--");
+    return index >= 0 && index < juce::jmin(6, names.size()) ? names[index] : juce::String("--");
 }
 
 juce::String GBDVPedalboardComponent::getSelectedEffectName() const { return effectName(selectedEffect); }
@@ -263,7 +263,6 @@ void GBDVPedalboardComponent::rebuildLibrary()
     const int previousSelection = librarySelector.getSelectedId();
     librarySelector.clear(juce::dontSendNotification);
     int firstItem = 0;
-    int newId = 1;
     for (std::size_t i = 0; i < count; ++i)
     {
         const auto* effect = matches[i];
