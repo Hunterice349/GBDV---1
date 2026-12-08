@@ -97,16 +97,17 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     addAndMakeVisible(displayLabel);
 
     const auto catalogue = ufx::getEffectCatalogue();
-    int itemId = 1, firstAvailable = 1;
+    int itemId = 1, firstAvailable = 0;
     for (const auto& effect : catalogue)
     {
         const auto available = ufx::isEffectAvailable(effect);
         const auto suffix = available ? "  •  READY" :
             (effect.status == ufx::EffectStatus::inDevelopment ? "  •  IN DEVELOPMENT" : "  •  PLANNED");
         librarySelector.addItem(juce::String(effect.name.data()) + suffix, itemId);
-        if (available && firstAvailable == 1) firstAvailable = itemId;
+        if (available && firstAvailable == 0) firstAvailable = itemId;
         ++itemId;
     }
+    if (firstAvailable == 0) firstAvailable = 1;
     librarySelector.setSelectedId(firstAvailable, juce::dontSendNotification);
     librarySelector.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff11151b));
     librarySelector.setColour(juce::ComboBox::textColourId, juce::Colours::white);
@@ -215,7 +216,12 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 
 void GBDVPedalboardComponent::refreshTiles()
 {
-    for (auto& tile : tiles) if (tile) tile->repaint();
+    for (std::size_t i = 0; i < tiles.size(); ++i)
+        if (tiles[i])
+        {
+            tiles[i]->setVisible(processorRef.isEffectInChain(static_cast<int>(i)));
+            tiles[i]->repaint();
+        }
     removeButton.setEnabled(processorRef.isEffectInChain(selectedEffect));
     const int libraryIndex = effectIndexForCatalogueId(librarySelector.getSelectedId());
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
@@ -271,14 +277,28 @@ void GBDVPedalboardComponent::resized()
     displayLabel.setBounds(top);
     area.removeFromTop(5);
     auto row = area.removeFromTop(juce::jmin(92, area.getHeight() / 2));
-    const int gap = 12;
-    const int width = (row.getWidth() - gap * 2) / 3;
     const auto order = processorRef.getEffectOrder();
-    for (int slot = 0; slot < 3; ++slot)
+    int activeCount = 0;
+    for (const int effect : order)
+        if (processorRef.isEffectInChain(effect)) ++activeCount;
+    const int gap = 12;
+    const int width = activeCount > 0 ? (row.getWidth() - gap * (activeCount - 1)) / activeCount : 0;
+    int visibleSlot = 0;
+    for (const int effect : order)
     {
-        const int effect = order[static_cast<std::size_t>(slot)];
-        tiles[static_cast<std::size_t>(effect)]->setBounds(row.removeFromLeft(width).reduced(2, 1));
-        if (slot < 2) row.removeFromLeft(gap);
+        auto& tile = tiles[static_cast<std::size_t>(effect)];
+        if (processorRef.isEffectInChain(effect))
+        {
+            tile->setVisible(true);
+            tile->setBounds(row.removeFromLeft(width).reduced(2, 1));
+            ++visibleSlot;
+            if (visibleSlot < activeCount) row.removeFromLeft(gap);
+        }
+        else
+        {
+            tile->setVisible(false);
+            tile->setBounds({});
+        }
     }
     area.removeFromTop(10);
     auto controls = area.removeFromTop(30);
