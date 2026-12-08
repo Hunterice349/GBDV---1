@@ -18,7 +18,7 @@ void require(bool condition, const char* message)
 void testCatalogueHasStableUniqueIds()
 {
     const auto catalogue = ufx::getEffectCatalogue();
-    require(catalogue.size() == 14, "Catalogue size must match declared entries");
+    require(catalogue.size() == 20, "Catalogue size must match declared entries");
     for (std::size_t first = 0; first < catalogue.size(); ++first)
     {
         require(!catalogue[first].id.empty(), "Every effect needs a permanent ID");
@@ -38,7 +38,7 @@ void testLookupAndSearch()
             "Chorus must be registered as implemented");
     require(ufx::isEffectAvailable(*chorus), "Implemented Chorus must be available");
 
-    std::array<const ufx::EffectDescriptor*, 14> results {};
+    std::array<const ufx::EffectDescriptor*, 20> results {};
     require(ufx::searchEffects("FUZZ shoegaze", results) == 1,
             "Case-insensitive multi-term search must find Fuzz");
     require(results[0]->id == "fx.drive.fuzz", "Fuzz search result ID");
@@ -57,8 +57,8 @@ void testStatusFilteringAndCapacity()
             "Chorus is implemented but awaits user validation");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 1,
             "Hard Clip must remain in development until processor and UI integration");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 10,
-            "Only unimplemented catalogue entries must remain planned");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 16,
+            "Unimplemented catalogue entries must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
     require(ufx::searchEffects("", small) == small.size(),
