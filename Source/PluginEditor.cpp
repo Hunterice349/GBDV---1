@@ -144,8 +144,8 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
     }
     else if (skin == 7) // Skate Underground: grippy perforated deck
     {
-        for (float y = top + 10.0f; y < bottom; y += 13.0f)
-            for (float x = left + 10.0f; x < right; x += 13.0f)
+        for (float y = top + 13.0f; y < bottom; y += 26.0f)
+            for (float x = left + 13.0f; x < right; x += 26.0f)
             {
                 g.setColour(juce::Colours::black.withAlpha(0.18f));
                 g.fillEllipse(x, y, 2.0f, 2.0f);
