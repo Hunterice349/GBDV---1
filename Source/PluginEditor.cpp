@@ -108,9 +108,11 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     g.setColour(mid.withAlpha(0.92f));
     g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
                   isModuleSelector ? 2.4f : 1.2f);
+    juce::Path highlightArc;
+    highlightArc.addCentredArc(cx, cy, r*0.82f, r*0.82f, 0.0f,
+                               start+0.18f, end-0.18f, true);
     g.setColour(juce::Colours::white.withAlpha(0.32f));
-    g.drawArc(cx-r*0.82f, cy-r*0.82f, r*1.64f, r*1.64f,
-              start+0.18f, end-0.18f, 0.0f, 1.2f);
+    g.strokePath(highlightArc, juce::PathStrokeType(1.2f));
 
     const float pointerLength = r * (isModuleSelector ? 0.76f : 0.72f);
     g.setColour(juce::Colours::black.withAlpha(0.55f));
