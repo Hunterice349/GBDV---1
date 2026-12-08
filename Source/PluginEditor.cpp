@@ -228,8 +228,10 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(
 UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(
     UniversalFXEngineAudioProcessor& processor)
     : juce::AudioProcessorEditor(processor),
-      processorRef(processor)
+      processorRef(processor),
+      pedalboard(processor)
 {
+    addAndMakeVisible(pedalboard);
     titleLabel.setText("HUNTERICE RECORDS  /  GBDV-1", juce::dontSendNotification);
     titleLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(titleLabel);
@@ -419,7 +421,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
                          &fuzzDriveLabel, &fuzzToneLabel, &fuzzLevelLabel, &fuzzMixLabel,
                          &chorusRateLabel, &chorusDepthLabel, &chorusMixLabel,
                          &chorusFeedbackLabel, &chorusToneLabel, &chorusWidthLabel })
-        styleLabel(*label, text.withAlpha(0.88f), 11.0f * scaleFactor);
+        styleLabel(*label, text.withAlpha(0.95f), 14.0f * scaleFactor);
 
     for (auto* slider : { &driveSlider, &toneSlider, &levelSlider, &mixSlider,
                           &fuzzDriveSlider, &fuzzToneSlider, &fuzzLevelSlider, &fuzzMixSlider,
@@ -489,7 +491,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& graphics)
     graphics.drawRoundedRectangle(outer, 16.0f * scaleFactor, 1.2f * scaleFactor);
 
     auto content = outer.reduced(18.0f * scaleFactor);
-    content.removeFromTop(70.0f * scaleFactor);
+    content.removeFromTop(300.0f * scaleFactor);
     content.removeFromBottom(30.0f * scaleFactor);
     const auto width = (content.getWidth() - gap * 2.0f) / 3.0f;
 
@@ -543,7 +545,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
                              .reduced(juce::roundToInt(2.0f * s),
                                       juce::roundToInt(8.0f * s)));
 
-    area.removeFromTop(juce::roundToInt(18.0f * s));
+    pedalboard.setBounds(area.removeFromTop(juce::roundToInt(238.0f * s)));
+    area.removeFromTop(juce::roundToInt(12.0f * s));
     area.removeFromBottom(juce::roundToInt(28.0f * s));
 
     const auto gap = juce::roundToInt(14.0f * s);

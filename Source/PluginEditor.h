@@ -4,6 +4,7 @@
 #include <array>
 
 #include "PluginProcessor.h"
+#include "PedalboardComponent.h"
 
 class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
@@ -41,10 +42,11 @@ private:
     void applyUiScale();
 
     static constexpr int baseWidth = 1360;
-    static constexpr int baseHeight = 760;
+    static constexpr int baseHeight = 980;
     static constexpr std::array<int, 6> scaleValues { 50, 60, 70, 80, 90, 100 };
 
     UniversalFXEngineAudioProcessor& processorRef;
+    GBDVPedalboardComponent pedalboard;
     GBDVMaterialLookAndFeel materialLookAndFeel;
     float animationPhase = 0.0f;
     float scaleFactor = 1.0f;

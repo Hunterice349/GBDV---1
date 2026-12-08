@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include <atomic>
+#include <array>
 #include <memory>
 
 #include "FX/OverdriveDSP.h"
@@ -45,6 +46,13 @@ public:
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
 
+    std::array<int, 3> getEffectOrder() const noexcept;
+    void setEffectOrder(const std::array<int, 3>& order);
+    bool isEffectInChain(int effectIndex) const noexcept;
+    void setEffectInChain(int effectIndex, bool active);
+    int getPedalColorId(int effectIndex) const noexcept;
+    void setPedalColorId(int effectIndex, int colorId);
+
 private:
     static int normaliseUiScalePercent(int scalePercent) noexcept;
 
@@ -52,6 +60,9 @@ private:
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
+    std::atomic<int> effectOrderCode { 0x24 }; // [0, 1, 2]
+    std::atomic<int> activeEffectMask { 0x07 };
+    std::array<std::atomic<int>, 3> pedalColorIds { 2, 4, 3 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
