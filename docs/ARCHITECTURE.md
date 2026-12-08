@@ -15,8 +15,11 @@ The JUCE VST3 adapter, manufacturer/plugin codes and mono/stereo bus contract re
 - Chain Router — ordered serial graph first; parallel routing only with tested routing and latency compensation.
 - Parameter Engine — stable parameter IDs, normalized ranges, smoothing and host automation.
 - State Manager — versioned serialization of effect IDs, parameters, bypass and MIX.
-- FX Browser / Pedalboard — effect discovery and editing; target up to 12 active modules.
-- Skin Manager — visual-only resources, colors and animation. A skin must never alter DSP or audio parameters.
+- FX Browser / Pedalboard — effect discovery and editing; target ten primary slots, with room to expand.
+- Universal Control Surface — a bank of physical-style encoders whose assignments follow the selected module; on-screen and hardware-style controls address the same parameter IDs.
+- Slot Controls — dedicated per-slot MIX and BYPASS controls.
+- Skin Manager — visual-only materials, textures, colors and animation. A skin must never alter DSP or audio parameters.
+- UI Preferences — skin and scale stored in plugin state and user-level preferences.
 - Resource Manager — optional IRs and additional packs, loaded outside the audio callback.
 
 ## Real-time audio rules
@@ -27,7 +30,7 @@ Every DSP module must document channel support, latency, tail behavior, sample-r
 
 ## Current signal path
 
-The validated current serial order is Overdrive > Fuzz > Chorus. Chorus owns its delay memory, uses interpolated reads and independent left/right modulation. New modules must be integrated deliberately; metadata alone never makes an effect functional.
+The validated current serial order is Overdrive > Fuzz > Chorus. Chorus uses a centered modulated delay, interpolated reads, smoothed controls, bounded feedback, a tone low-pass stage and width-controlled left/right modulation.
 
 ## Compatibility and change policy
 

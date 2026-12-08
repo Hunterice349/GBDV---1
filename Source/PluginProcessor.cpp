@@ -1,6 +1,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <cmath>
+
 UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     : juce::AudioProcessor(
           BusesProperties()
@@ -8,6 +10,20 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
               .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       parameters(*this, nullptr, "PARAMETERS", createParameterLayout())
 {
+    juce::PropertiesFile::Options options;
+    options.applicationName = "HuntericeRecordsGBDV1";
+    options.filenameSuffix = ".settings";
+    options.folderName = "Hunterice Audio";
+    options.osxLibrarySubFolder = "Application Support";
+    uiSettingsFile = std::make_unique<juce::PropertiesFile>(options);
+
+    uiSkinId.store(juce::jlimit(1, 4, uiSettingsFile->getIntValue("uiSkinId", 2)),
+                   std::memory_order_relaxed);
+    uiScalePercent.store(normaliseUiScalePercent(uiSettingsFile->getIntValue("uiScalePercent", 100)),
+                         std::memory_order_relaxed);
+    parameters.state.setProperty("uiSkinId", getUiSkinId(), nullptr);
+    parameters.state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
+
     driveParameter = parameters.getRawParameterValue("drive");
     toneParameter = parameters.getRawParameterValue("tone");
     levelParameter = parameters.getRawParameterValue("level");
@@ -23,7 +39,51 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     chorusRateParameter = parameters.getRawParameterValue("chorusRate");
     chorusDepthParameter = parameters.getRawParameterValue("chorusDepth");
     chorusMixParameter = parameters.getRawParameterValue("chorusMix");
+    chorusFeedbackParameter = parameters.getRawParameterValue("chorusFeedback");
+    chorusToneParameter = parameters.getRawParameterValue("chorusTone");
+    chorusWidthParameter = parameters.getRawParameterValue("chorusWidth");
     chorusEnabledParameter = parameters.getRawParameterValue("chorusEnabled");
+}
+
+int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) noexcept
+{
+    constexpr int allowed[] { 50, 60, 70, 80, 90, 100 };
+    auto best = allowed[0];
+    auto bestDistance = std::abs(scalePercent - best);
+    for (const auto candidate : allowed)
+    {
+        const auto distance = std::abs(scalePercent - candidate);
+        if (distance < bestDistance)
+        {
+            best = candidate;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+void UniversalFXEngineAudioProcessor::setUiSkinId(int skinId)
+{
+    const auto safeSkin = juce::jlimit(1, 4, skinId);
+    uiSkinId.store(safeSkin, std::memory_order_relaxed);
+    parameters.state.setProperty("uiSkinId", safeSkin, nullptr);
+    if (uiSettingsFile != nullptr)
+    {
+        uiSettingsFile->setValue("uiSkinId", safeSkin);
+        uiSettingsFile->saveIfNeeded();
+    }
+}
+
+void UniversalFXEngineAudioProcessor::setUiScalePercent(int scalePercent)
+{
+    const auto safeScale = normaliseUiScalePercent(scalePercent);
+    uiScalePercent.store(safeScale, std::memory_order_relaxed);
+    parameters.state.setProperty("uiScalePercent", safeScale, nullptr);
+    if (uiSettingsFile != nullptr)
+    {
+        uiSettingsFile->setValue("uiScalePercent", safeScale);
+        uiSettingsFile->saveIfNeeded();
+    }
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout
@@ -76,6 +136,18 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::ParameterID { "chorusMix", 1 }, "Chorus Mix",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f,
         juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "chorusFeedback", 1 }, "Chorus Feedback",
+        juce::NormalisableRange<float>(0.0f, 45.0f, 0.1f), 12.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "chorusTone", 1 }, "Chorus Tone",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 70.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "chorusWidth", 1 }, "Chorus Stereo Width",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 90.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "chorusEnabled", 1 }, "Chorus Enabled", false));
 
@@ -113,6 +185,9 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
         chorusMixParameter != nullptr ? chorusMixParameter->load(std::memory_order_relaxed) * 0.01f : 0.35f,
+        chorusFeedbackParameter != nullptr ? chorusFeedbackParameter->load(std::memory_order_relaxed) * 0.01f : 0.12f,
+        chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
+        chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
         chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     chorus.setParameters(chorusParams);
@@ -170,6 +245,9 @@ void UniversalFXEngineAudioProcessor::processBlock(
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
         chorusMixParameter != nullptr ? chorusMixParameter->load(std::memory_order_relaxed) * 0.01f : 0.35f,
+        chorusFeedbackParameter != nullptr ? chorusFeedbackParameter->load(std::memory_order_relaxed) * 0.01f : 0.12f,
+        chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
+        chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
         chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     chorus.setParameters(chorusParams);
@@ -191,7 +269,7 @@ const juce::String UniversalFXEngineAudioProcessor::getName() const { return Juc
 bool UniversalFXEngineAudioProcessor::acceptsMidi() const { return false; }
 bool UniversalFXEngineAudioProcessor::producesMidi() const { return false; }
 bool UniversalFXEngineAudioProcessor::isMidiEffect() const { return false; }
-double UniversalFXEngineAudioProcessor::getTailLengthSeconds() const { return 0.05; }
+double UniversalFXEngineAudioProcessor::getTailLengthSeconds() const { return 0.65; }
 int UniversalFXEngineAudioProcessor::getNumPrograms() { return 1; }
 int UniversalFXEngineAudioProcessor::getCurrentProgram() { return 0; }
 void UniversalFXEngineAudioProcessor::setCurrentProgram(int index) { juce::ignoreUnused(index); }
@@ -204,18 +282,35 @@ void UniversalFXEngineAudioProcessor::changeProgramName(int index, const juce::S
 {
     juce::ignoreUnused(index, newName);
 }
+
 void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& destinationData)
 {
-    const auto state = parameters.copyState();
+    auto state = parameters.copyState();
+    state.setProperty("uiSkinId", getUiSkinId(), nullptr);
+    state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destinationData);
 }
+
 void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
     if (const auto xml = getXmlFromBinary(data, sizeInBytes))
-        if (xml->hasTagName(parameters.state.getType().toString()))
-            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+    {
+        if (!xml->hasTagName(parameters.state.getType().toString()))
+            return;
+
+        auto restoredState = juce::ValueTree::fromXml(*xml);
+        const auto restoredSkin = static_cast<int>(
+            restoredState.getProperty("uiSkinId", getUiSkinId()));
+        const auto restoredScale = static_cast<int>(
+            restoredState.getProperty("uiScalePercent", getUiScalePercent()));
+
+        parameters.replaceState(restoredState);
+        setUiSkinId(restoredSkin);
+        setUiScalePercent(restoredScale);
+    }
 }
+
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new UniversalFXEngineAudioProcessor();

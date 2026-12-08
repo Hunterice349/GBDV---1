@@ -2,21 +2,18 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 namespace ufx
 {
 namespace
 {
 constexpr double twoPi = 6.28318530717958647692;
+constexpr double pi = 3.14159265358979323846;
 constexpr float minimumRateHz = 0.05f;
 constexpr float maximumRateHz = 5.0f;
-constexpr float minimumDepth = 0.0f;
-constexpr float maximumDepth = 1.0f;
-constexpr float minimumMix = 0.0f;
-constexpr float maximumMix = 1.0f;
-constexpr float baseDelaySeconds = 0.012f;
-constexpr float maximumModulationSeconds = 0.010f;
+constexpr float baseDelaySeconds = 0.020f;
+constexpr float maximumModulationSeconds = 0.008f;
+constexpr float maximumFeedback = 0.45f;
 constexpr float maximumSafeOutput = 16.0f;
 }
 
@@ -69,13 +66,16 @@ void ChorusDSP::prepare(double sampleRate, int maximumChannels)
     rampLength = std::max(1, static_cast<int>(std::round(currentSampleRate * 0.02)));
 
     const auto requiredSize = static_cast<std::size_t>(
-        std::ceil(currentSampleRate * 0.06) + 4.0);
+        std::ceil(currentSampleRate * 0.05) + 8.0);
     for (auto& buffer : delayBuffers)
         buffer.assign(requiredSize, 0.0f);
 
     rate.reset(0.8f);
     depth.reset(0.5f);
     wetMix.reset(0.0f);
+    feedback.reset(0.12f);
+    tone.reset(0.7f);
+    width.reset(0.9f);
     reset();
 }
 
@@ -84,22 +84,27 @@ void ChorusDSP::reset() noexcept
     for (auto& buffer : delayBuffers)
         std::fill(buffer.begin(), buffer.end(), 0.0f);
 
+    lowPassState[0] = 0.0f;
+    lowPassState[1] = 0.0f;
     writePosition = 0;
     lfoPhase = 0.0;
 }
 
 void ChorusDSP::setParameters(const Parameters& parameters) noexcept
 {
-    const auto safeRate = clampFinite(
-        parameters.rateHz, minimumRateHz, maximumRateHz, 0.8f);
-    const auto safeDepth = clampFinite(
-        parameters.depth, minimumDepth, maximumDepth, 0.5f);
-    const auto safeMix = clampFinite(
-        parameters.mix, minimumMix, maximumMix, 0.35f);
+    const auto safeRate = clampFinite(parameters.rateHz, minimumRateHz, maximumRateHz, 0.8f);
+    const auto safeDepth = clampFinite(parameters.depth, 0.0f, 1.0f, 0.5f);
+    const auto safeMix = clampFinite(parameters.mix, 0.0f, 1.0f, 0.35f);
+    const auto safeFeedback = clampFinite(parameters.feedback, 0.0f, maximumFeedback, 0.12f);
+    const auto safeTone = clampFinite(parameters.tone, 0.0f, 1.0f, 0.7f);
+    const auto safeWidth = clampFinite(parameters.width, 0.0f, 1.0f, 0.9f);
 
     rate.setTarget(safeRate, rampLength);
     depth.setTarget(safeDepth, rampLength);
     wetMix.setTarget(parameters.enabled ? safeMix : 0.0f, rampLength);
+    feedback.setTarget(safeFeedback, rampLength);
+    tone.setTarget(safeTone, rampLength);
+    width.setTarget(safeWidth, rampLength);
 }
 
 void ChorusDSP::processBlock(
@@ -115,14 +120,23 @@ void ChorusDSP::processBlock(
         return;
 
     const auto bufferSize = static_cast<int>(delayBuffers[0].size());
-    constexpr double rightChannelPhaseOffset = 1.57079632679489661923;
 
     for (int sample = 0; sample < numSamples; ++sample)
     {
         const auto rateHz = rate.next();
         const auto modulationDepth = depth.next();
         const auto mix = wetMix.next();
+        const auto feedbackAmount = feedback.next();
+        const auto toneAmount = tone.next();
+        const auto stereoWidth = width.next();
+
         lfoIncrement = twoPi * static_cast<double>(rateHz) / currentSampleRate;
+
+        const auto requestedCutoff = 900.0 + 15100.0 * static_cast<double>(toneAmount * toneAmount);
+        const auto cutoffHz = std::min(requestedCutoff, currentSampleRate * 0.45);
+        const auto filterCoefficient = static_cast<float>(
+            1.0 - std::exp(-twoPi * cutoffHz / currentSampleRate));
+        const auto rightPhaseOffset = pi * static_cast<double>(stereoWidth);
 
         for (int channel = 0; channel < channelsToProcess; ++channel)
         {
@@ -131,11 +145,9 @@ void ChorusDSP::processBlock(
 
             auto& delay = delayBuffers[channel];
             const auto dry = finiteOrZero(channels[channel][sample]);
-            delay[static_cast<std::size_t>(writePosition)] = dry;
-
             const auto channelPhase = lfoPhase
-                + (channel == 1 ? rightChannelPhaseOffset : 0.0);
-            const auto modulation = 0.5 + 0.5 * std::sin(channelPhase);
+                + (channel == 1 ? rightPhaseOffset : 0.0);
+            const auto modulation = std::sin(channelPhase);
             const auto delaySeconds = static_cast<double>(baseDelaySeconds)
                 + static_cast<double>(maximumModulationSeconds * modulationDepth) * modulation;
             const auto delaySamples = delaySeconds * currentSampleRate;
@@ -151,7 +163,15 @@ void ChorusDSP::processBlock(
                 + (delay[static_cast<std::size_t>(index1)]
                    - delay[static_cast<std::size_t>(index0)]) * fraction;
 
-            const auto output = dry + (finiteOrZero(delayed) - dry) * mix;
+            lowPassState[channel] += filterCoefficient
+                * (finiteOrZero(delayed) - lowPassState[channel]);
+            const auto wet = finiteOrZero(lowPassState[channel]);
+
+            const auto feedbackSample = std::clamp(wet * feedbackAmount, -4.0f, 4.0f);
+            delay[static_cast<std::size_t>(writePosition)] =
+                std::clamp(dry + feedbackSample, -8.0f, 8.0f);
+
+            const auto output = dry * (1.0f - mix) + wet * mix;
             channels[channel][sample] = std::isfinite(output)
                 ? std::clamp(output, -maximumSafeOutput, maximumSafeOutput)
                 : 0.0f;

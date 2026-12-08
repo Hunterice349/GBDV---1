@@ -2,6 +2,8 @@
 
 #include <JuceHeader.h>
 #include <atomic>
+#include <memory>
+
 #include "FX/OverdriveDSP.h"
 #include "FX/FuzzDSP.h"
 #include "FX/ChorusDSP.h"
@@ -38,8 +40,18 @@ public:
     juce::AudioProcessorValueTreeState& getParameterState() noexcept { return parameters; }
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
+    int getUiSkinId() const noexcept { return uiSkinId.load(std::memory_order_relaxed); }
+    int getUiScalePercent() const noexcept { return uiScalePercent.load(std::memory_order_relaxed); }
+    void setUiSkinId(int skinId);
+    void setUiScalePercent(int scalePercent);
+
 private:
+    static int normaliseUiScalePercent(int scalePercent) noexcept;
+
     juce::AudioProcessorValueTreeState parameters;
+    std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
+    std::atomic<int> uiSkinId { 2 };
+    std::atomic<int> uiScalePercent { 100 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -56,6 +68,9 @@ private:
     std::atomic<float>* chorusRateParameter = nullptr;
     std::atomic<float>* chorusDepthParameter = nullptr;
     std::atomic<float>* chorusMixParameter = nullptr;
+    std::atomic<float>* chorusFeedbackParameter = nullptr;
+    std::atomic<float>* chorusToneParameter = nullptr;
+    std::atomic<float>* chorusWidthParameter = nullptr;
     std::atomic<float>* chorusEnabledParameter = nullptr;
 
     ufx::OverdriveDSP overdrive;

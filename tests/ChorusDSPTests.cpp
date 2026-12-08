@@ -17,11 +17,22 @@ void require(bool condition, const char* message)
     }
 }
 
+std::vector<float> makeSine(int count, float amplitude = 0.3f)
+{
+    std::vector<float> result(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i)
+    {
+        const auto phase = 6.283185307179586 * 440.0 * static_cast<double>(i) / 48000.0;
+        result[static_cast<std::size_t>(i)] = amplitude * static_cast<float>(std::sin(phase));
+    }
+    return result;
+}
+
 void testZeroMixIsTransparent()
 {
     ufx::ChorusDSP dsp;
     dsp.prepare(48000.0, 1);
-    dsp.setParameters({ 1.2f, 0.9f, 0.0f, true });
+    dsp.setParameters({ 1.2f, 0.9f, 0.0f, 0.2f, 0.4f, 1.0f, true });
 
     std::vector<float> audio(4096, 0.25f);
     float* channels[] { audio.data() };
@@ -35,7 +46,7 @@ void testDisabledChorusIsTransparent()
 {
     ufx::ChorusDSP dsp;
     dsp.prepare(44100.0, 1);
-    dsp.setParameters({ 2.0f, 1.0f, 0.8f, false });
+    dsp.setParameters({ 2.0f, 1.0f, 0.8f, 0.2f, 0.7f, 1.0f, false });
 
     std::vector<float> audio(4096, 0.3f);
     float* channels[] { audio.data() };
@@ -45,36 +56,66 @@ void testDisabledChorusIsTransparent()
         require(std::abs(audio[i] - 0.3f) < 1.0e-6f, "Disabled Chorus must pass dry signal");
 }
 
-void testChorusModulatesSignalAndKeepsStereoIndependent()
+void testStereoWidthControlsChannelMotion()
 {
-    ufx::ChorusDSP dsp;
-    dsp.prepare(48000.0, 2);
-    dsp.setParameters({ 0.8f, 1.0f, 1.0f, true });
+    auto leftNarrow = makeSine(12000);
+    auto rightNarrow = leftNarrow;
+    ufx::ChorusDSP narrow;
+    narrow.prepare(48000.0, 2);
+    narrow.setParameters({ 0.8f, 1.0f, 1.0f, 0.0f, 0.8f, 0.0f, true });
+    float* narrowChannels[] { leftNarrow.data(), rightNarrow.data() };
+    narrow.processBlock(narrowChannels, 2, static_cast<int>(leftNarrow.size()));
 
-    std::vector<float> left(12000);
-    std::vector<float> right(12000);
-    for (std::size_t i = 0; i < left.size(); ++i)
+    for (std::size_t i = 1000; i < leftNarrow.size(); ++i)
+        require(std::abs(leftNarrow[i] - rightNarrow[i]) < 1.0e-6f,
+                "Zero stereo width must keep identical channels aligned");
+
+    auto leftWide = makeSine(12000);
+    auto rightWide = leftWide;
+    ufx::ChorusDSP wide;
+    wide.prepare(48000.0, 2);
+    wide.setParameters({ 0.8f, 1.0f, 1.0f, 0.0f, 0.8f, 1.0f, true });
+    float* wideChannels[] { leftWide.data(), rightWide.data() };
+    wide.processBlock(wideChannels, 2, static_cast<int>(leftWide.size()));
+
+    bool channelsDiffer = false;
+    for (std::size_t i = 1000; i < leftWide.size(); ++i)
+        channelsDiffer = channelsDiffer
+            || std::abs(leftWide[i] - rightWide[i]) > 1.0e-4f;
+    require(channelsDiffer, "Full stereo width must create independent L/R modulation");
+}
+
+void testFeedbackCreatesControlledTail()
+{
+    constexpr int sampleCount = 12000;
+    std::vector<float> noFeedback(static_cast<std::size_t>(sampleCount), 0.0f);
+    std::vector<float> withFeedback(static_cast<std::size_t>(sampleCount), 0.0f);
+    noFeedback[0] = 1.0f;
+    withFeedback[0] = 1.0f;
+
+    ufx::ChorusDSP dryFeedback;
+    dryFeedback.prepare(48000.0, 1);
+    dryFeedback.setParameters({ 0.8f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, true });
+    float* dryChannels[] { noFeedback.data() };
+    dryFeedback.processBlock(dryChannels, 1, sampleCount);
+
+    ufx::ChorusDSP echoFeedback;
+    echoFeedback.prepare(48000.0, 1);
+    echoFeedback.setParameters({ 0.8f, 0.0f, 1.0f, 0.4f, 1.0f, 0.0f, true });
+    float* echoChannels[] { withFeedback.data() };
+    echoFeedback.processBlock(echoChannels, 1, sampleCount);
+
+    double dryTailEnergy = 0.0;
+    double feedbackTailEnergy = 0.0;
+    for (int i = 1800; i < sampleCount; ++i)
     {
-        const auto phase = 6.283185307179586 * 440.0 * static_cast<double>(i) / 48000.0;
-        left[i] = static_cast<float>(0.35 * std::sin(phase));
-        right[i] = static_cast<float>(0.25 * std::sin(phase));
+        dryTailEnergy += static_cast<double>(noFeedback[static_cast<std::size_t>(i)])
+            * noFeedback[static_cast<std::size_t>(i)];
+        feedbackTailEnergy += static_cast<double>(withFeedback[static_cast<std::size_t>(i)])
+            * withFeedback[static_cast<std::size_t>(i)];
     }
-
-    const auto originalLeft = left;
-    const auto originalRight = right;
-    float* channels[] { left.data(), right.data() };
-    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
-
-    bool changed = false;
-    for (std::size_t i = 1500; i < left.size(); ++i)
-    {
-        require(std::isfinite(left[i]) && std::isfinite(right[i]),
-                "Stereo Chorus output must remain finite");
-        changed = changed || std::abs(left[i] - originalLeft[i]) > 1.0e-3f;
-    }
-    require(changed, "Enabled Chorus must change the signal");
-    require(std::abs(left[8000] - right[8000]) > 1.0e-5f,
-            "Stereo channels must retain independent input and modulation");
+    require(feedbackTailEnergy > dryTailEnergy + 1.0e-8,
+            "Feedback must extend the modulated delay tail");
 }
 
 void testInvalidValuesCannotPropagate()
@@ -85,6 +126,9 @@ void testInvalidValuesCannotPropagate()
         std::numeric_limits<float>::quiet_NaN(),
         std::numeric_limits<float>::infinity(),
         -10.0f,
+        std::numeric_limits<float>::infinity(),
+        std::numeric_limits<float>::quiet_NaN(),
+        -2.0f,
         true
     });
 
@@ -106,7 +150,7 @@ void testSilenceRemainsSilent()
 {
     ufx::ChorusDSP dsp;
     dsp.prepare(96000.0, 2);
-    dsp.setParameters({ 4.0f, 1.0f, 1.0f, true });
+    dsp.setParameters({ 4.0f, 1.0f, 1.0f, 0.4f, 0.4f, 1.0f, true });
 
     std::vector<float> left(2048, 0.0f);
     std::vector<float> right(2048, 0.0f);
@@ -124,7 +168,8 @@ int main()
 {
     testZeroMixIsTransparent();
     testDisabledChorusIsTransparent();
-    testChorusModulatesSignalAndKeepsStereoIndependent();
+    testStereoWidthControlsChannelMotion();
+    testFeedbackCreatesControlledTail();
     testInvalidValuesCannotPropagate();
     testSilenceRemainsSilent();
 

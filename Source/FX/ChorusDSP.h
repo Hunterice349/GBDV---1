@@ -12,6 +12,9 @@ public:
         float rateHz = 0.8f;
         float depth = 0.5f;
         float mix = 0.35f;
+        float feedback = 0.12f;
+        float tone = 0.7f;
+        float width = 0.9f;
         bool enabled = false;
     };
 
@@ -44,8 +47,13 @@ private:
     double lfoIncrement = 0.0;
 
     std::vector<float> delayBuffers[2];
+    float lowPassState[2] { 0.0f, 0.0f };
+
     SmoothedValue rate;
     SmoothedValue depth;
     SmoothedValue wetMix;
+    SmoothedValue feedback;
+    SmoothedValue tone;
+    SmoothedValue width;
 };
 } // namespace ufx

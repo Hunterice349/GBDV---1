@@ -6,8 +6,8 @@
 - Active development branch: feature/fuzz-effect-stage.
 - main remains untouched.
 - JUCE is pinned to 8.0.6 through CMake FetchContent.
-- Windows x64 VST3 build and DSP tests passed for the previous validated Overdrive/Fuzz baseline.
-- The user installed the previous artifact and confirmed Overdrive and Fuzz both work in FL Studio and sound different.
+- Windows x64 VST3 build and DSP tests passed for the previous Overdrive/Fuzz/Chorus baseline.
+- The user confirmed Overdrive and Fuzz work in FL Studio and sound different.
 
 ## Functional effects
 
@@ -25,37 +25,32 @@
 - [x] APVTS parameters with stable IDs, automation and state serialization.
 - [x] Functional editor controls, automated DSP tests and user-confirmed FL Studio operation.
 
-### Chorus
-- [x] Independent modulated-delay DSP module with preallocated delay buffers.
-- [x] Rate, Depth, MIX and bypass controls with parameter smoothing.
-- [x] Mono/stereo processing, independent channel modulation and finite-value protection.
-- [x] APVTS parameter IDs, host automation and plugin-state serialization.
-- [x] Dedicated DSP tests for dry MIX, bypass, modulation, stereo behavior, silence and invalid values.
-- [ ] Windows Actions validation for this change.
-- [ ] User-confirmed FL Studio loading and listening test.
+### Chorus — enhanced implementation
+- [x] Modulated delay centered around a musical base delay with smooth cyclic modulation.
+- [x] Rate, Depth, MIX, Feedback, Tone and Stereo Width controls.
+- [x] Independent left/right LFO phase offset controlled by Stereo Width.
+- [x] Smoothed parameters, preallocated delay memory, interpolated reads and bounded feedback.
+- [x] Mono/stereo processing and finite-value protection.
+- [x] Dedicated tests for dry MIX, bypass, stereo width, feedback tail, silence and invalid values.
+- [ ] Windows Actions validation for this enhancement.
+- [ ] User-confirmed FL Studio listening test for the enhanced Chorus.
 
-## FX catalogue and interface
+## Interface and visual preferences
 
-- [x] Static effect registry with permanent IDs, categories, tags and status.
-- [x] Offline multi-term search, status filtering and registry tests.
-- [x] First three effect panels: Overdrive, Fuzz and Chorus.
-- [x] Initial visual skin selector: Ironworks, Neon Ember, Aurora Motion and Cyber Pulse.
-- [x] Animated neon accents are editor-only and do not enter the audio callback.
-- [ ] Persist skin choice independently from audio parameters.
-- [ ] FX Browser UI and searchable library.
-- [ ] Pedalboard editing, drag/drop, reorder and a configurable 12-slot chain.
+- [x] Four visual themes: Ironworks, Neon Ember, Aurora Motion and Cyber Pulse.
+- [x] Material-oriented vector textures: brushed metal, dark grooved metal, iridescent motion ribbons and carbon-fibre/circuit patterning.
+- [x] Custom dimensional rotary-knob drawing.
+- [x] UI scale presets: 50%, 60%, 70%, 80%, 90% and 100%.
+- [x] Skin and scale saved in plugin state and in user-level preferences.
+- [x] Animated skin repainting is UI-only and runs only for motion themes.
+- [ ] Full hardware-console layout with ten slots and universal parameter controls.
+- [ ] FX Browser and searchable library.
 - [ ] Amp head, cabinet simulation, microphone models and IR loading.
-- [ ] Delay, Reverb, Phaser, Compressor, EQ and remaining catalogue effects.
-- [ ] Versioned project-state and routing graph.
-
-## Planned effect catalogue
-
-Hard Clip, Cabinet Simulator, Phaser, Delay, Reverb, Compressor, Stereo Width, Vocal Pitch, Vocal Formant, Vocoder and Noise Reduction remain planned metadata entries. They are not yet usable DSP effects.
 
 ## Compatibility and validation policy
 
 - Preserve VST3 manufacturer/plugin codes, product identity, mono/stereo bus behavior and existing parameter IDs.
-- Keep JUCE pinned until a deliberate upgrade is tested.
-- Prefer additive changes and do not replace working DSP modules.
+- Keep JUCE pinned to 8.0.6.
+- Do not change Overdrive or Fuzz DSP behavior in this feature.
 - CI success proves compilation and automated test execution, not FL Studio audio/UI compatibility.
-- Do not claim a new effect is user-tested until the user installs and validates it in FL Studio.
+- Do not claim the enhanced Chorus is user-tested until the user installs and validates it in FL Studio.
