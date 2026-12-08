@@ -63,8 +63,24 @@ void testInvalidValues()
     for(float v:right) require(std::isfinite(v),"Right output stays finite");
 }
 }
+void testExtremeSampleRateIsBounded()
+{
+    ufx::HardClipDSP dsp;
+    dsp.prepare(1.0e300, 2);
+    dsp.setParameters({ 12.0f, 0.6f, 0.0f, 1.0f, true });
+    std::vector<float> left(512, 0.4f), right(512, -0.4f);
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+    for (const auto sample : left)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise Hard Clip");
+    for (const auto sample : right)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise stereo Hard Clip");
+}
+
 int main()
 {
+    testExtremeSampleRateIsBounded();
+
     testSymmetricThreshold(); testDryMix(); testInputGain(); testBypassStereo(); testInvalidValues();
     std::cout<<"All Hard Clip DSP tests passed.\n"; return EXIT_SUCCESS;
 }
