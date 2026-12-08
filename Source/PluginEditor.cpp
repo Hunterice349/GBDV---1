@@ -48,6 +48,136 @@ juce::Colour accentFor(int skin, float phase)
         default: return juce::Colour(0xffff685d);
     }
 }
+void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
+                     int skin, juce::Colour accent, float phase)
+{
+    juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(b.toNearestInt());
+    const float left = b.getX(), right = b.getRight();
+    const float top = b.getY(), bottom = b.getBottom();
+    const float width = b.getWidth(), height = b.getHeight();
+
+    if (skin == 1) // Ironworks: brushed, directional metal grain
+    {
+        for (float y = top + 5.0f; y < bottom; y += 7.0f)
+        {
+            g.setColour(juce::Colours::white.withAlpha(0.035f));
+            g.drawLine(left + 8.0f, y, right - 8.0f, y, 0.7f);
+            g.setColour(juce::Colours::black.withAlpha(0.12f));
+            g.drawLine(left + 8.0f, y + 1.5f, right - 8.0f, y + 1.5f, 0.6f);
+        }
+    }
+    else if (skin == 2) // Neon Ember: angular illuminated traces
+    {
+        for (int i = 0; i < 7; ++i)
+        {
+            const float y = top + 28.0f + static_cast<float>(i) * 31.0f;
+            juce::Path trace;
+            trace.startNewSubPath(left + 18.0f, y);
+            trace.lineTo(left + width * 0.22f, y);
+            trace.lineTo(left + width * 0.27f, y - 10.0f);
+            trace.lineTo(left + width * 0.43f, y - 10.0f);
+            g.setColour(accent.withAlpha(0.12f));
+            g.strokePath(trace, juce::PathStrokeType(2.0f));
+            g.setColour(accent.withAlpha(0.38f));
+            g.fillEllipse(left + width * 0.43f - 2.0f, y - 12.0f, 4.0f, 4.0f);
+        }
+    }
+    else if (skin == 3) // Aurora: iridescent orbital glass
+    {
+        const float cx = b.getCentreX(), cy = b.getCentreY();
+        for (int i = 0; i < 9; ++i)
+        {
+            const float inset = 18.0f + static_cast<float>(i) * 17.0f;
+            const auto hue = std::fmod(0.58f + 0.13f * static_cast<float>(i)
+                                      + 0.025f * std::sin(phase), 1.0f);
+            g.setColour(juce::Colour::fromHSV(hue, 0.55f, 1.0f, 0.11f));
+            g.drawEllipse(cx - width * 0.34f - inset * 0.12f,
+                          cy - height * 0.27f - inset * 0.08f,
+                          width * 0.68f + inset * 0.24f,
+                          height * 0.54f + inset * 0.16f, 1.1f);
+        }
+    }
+    else if (skin == 4) // Cyber Pulse: printed circuit traces
+    {
+        for (int i = 0; i < 8; ++i)
+        {
+            const float y = top + 22.0f + static_cast<float>(i) * 34.0f;
+            juce::Path trace;
+            trace.startNewSubPath(right - 16.0f, y);
+            trace.lineTo(right - 62.0f, y);
+            trace.lineTo(right - 76.0f, y + 12.0f);
+            trace.lineTo(right - 138.0f, y + 12.0f);
+            g.setColour(accent.withAlpha(0.20f));
+            g.strokePath(trace, juce::PathStrokeType(1.2f));
+            g.setColour(accent.withAlpha(0.48f));
+            g.fillEllipse(right - 142.0f, y + 8.0f, 5.0f, 5.0f);
+        }
+    }
+    else if (skin == 5) // Gothic Street: pointed cathedral ribs
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            const float x = left + 38.0f + static_cast<float>(i) * (width - 76.0f) / 4.0f;
+            juce::Path rib;
+            rib.startNewSubPath(x - 25.0f, bottom - 8.0f);
+            rib.lineTo(x - 25.0f, top + height * 0.30f);
+            rib.quadraticTo(x, top + 3.0f, x + 25.0f, top + height * 0.30f);
+            rib.lineTo(x + 25.0f, bottom - 8.0f);
+            g.setColour(accent.withAlpha(0.10f));
+            g.strokePath(rib, juce::PathStrokeType(2.0f));
+        }
+    }
+    else if (skin == 6) // Punk Riot: torn-tape / hazard slashes
+    {
+        for (float x = left - height; x < right; x += 34.0f)
+        {
+            juce::Path slash;
+            slash.startNewSubPath(x, top);
+            slash.lineTo(x + height * 0.32f, top);
+            slash.lineTo(x + height * 0.32f - height * 0.22f, bottom);
+            slash.lineTo(x - height * 0.22f, bottom);
+            slash.closeSubPath();
+            g.setColour(juce::Colour(0xffffd34e).withAlpha(0.045f));
+            g.fillPath(slash);
+        }
+    }
+    else if (skin == 7) // Skate Underground: grippy perforated deck
+    {
+        for (float y = top + 10.0f; y < bottom; y += 13.0f)
+            for (float x = left + 10.0f; x < right; x += 13.0f)
+            {
+                g.setColour(juce::Colours::black.withAlpha(0.18f));
+                g.fillEllipse(x, y, 2.0f, 2.0f);
+                g.setColour(juce::Colours::white.withAlpha(0.055f));
+                g.fillEllipse(x + 1.0f, y + 1.0f, 1.0f, 1.0f);
+            }
+    }
+    else // Doom Ritual: engraved concentric bronze geometry
+    {
+        const float cx = b.getCentreX(), cy = b.getCentreY();
+        for (int i = 0; i < 6; ++i)
+        {
+            const float inset = 18.0f + static_cast<float>(i) * 19.0f;
+            g.setColour(accent.withAlpha(0.075f));
+            g.drawEllipse(cx - width * 0.40f + inset * 0.15f,
+                          cy - height * 0.32f + inset * 0.12f,
+                          width * 0.80f - inset * 0.30f,
+                          height * 0.64f - inset * 0.24f, 1.0f);
+        }
+        for (int i = 0; i < 24; ++i)
+        {
+            const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 24.0f;
+            const float r = juce::jmin(width, height) * 0.43f;
+            g.setColour(accent.withAlpha(0.16f));
+            g.drawLine(b.getCentreX() + std::cos(a) * r,
+                       b.getCentreY() + std::sin(a) * r,
+                       b.getCentreX() + std::cos(a) * (r - 5.0f),
+                       b.getCentreY() + std::sin(a) * (r - 5.0f), 1.0f);
+        }
+    }
+}
+
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 {
     s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -402,6 +532,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.setGradientFill(juce::ColourGradient(panel.brighter(0.16f), outer.getTopLeft(),
                                            bg.darker(0.35f), outer.getBottomRight(), false));
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
+    drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(outer.reduced(3.0f * scaleFactor), 19.0f * scaleFactor, 5.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.10f));
