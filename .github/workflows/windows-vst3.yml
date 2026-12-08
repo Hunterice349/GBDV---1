@@ -30,7 +30,7 @@ jobs:
       - name: Upload VST3 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Universal-FX-Engine-Windows-x64-VST3
+          name: GBDV---1
           path: build/UniversalFXEngine_artefacts/Release/VST3
           if-no-files-found: error
           retention-days: 14
