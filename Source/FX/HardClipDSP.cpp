@@ -28,7 +28,8 @@ float HardClipDSP::decibelsToGain(float db) noexcept
 { return std::pow(10.0f,db*0.05f); }
 void HardClipDSP::prepare(double sampleRate,int maximumChannels) noexcept
 {
-    const auto safeRate=std::isfinite(sampleRate)&&sampleRate>=8000.0?sampleRate:44100.0;
+    const auto safeRate=std::isfinite(sampleRate)&&sampleRate>=8000.0
+        ? std::min(sampleRate,384000.0):44100.0;
     channelLimit=std::clamp(maximumChannels,1,2);
     rampLength=std::max(1,static_cast<int>(std::round(safeRate*0.02)));
     reset();
