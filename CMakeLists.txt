@@ -42,6 +42,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/FX/EffectRegistry.cpp
         Source/FX/OverdriveDSP.cpp
         Source/FX/FuzzDSP.cpp
+        Source/FX/ChorusDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
@@ -68,10 +69,7 @@ else()
 endif()
 
 if(BUILD_TESTING)
-    add_executable(OverdriveDSPTests
-        tests/OverdriveDSPTests.cpp
-        Source/FX/OverdriveDSP.cpp
-    )
+    add_executable(OverdriveDSPTests tests/OverdriveDSPTests.cpp Source/FX/OverdriveDSP.cpp)
     target_include_directories(OverdriveDSPTests PRIVATE Source)
     if(MSVC)
         target_compile_options(OverdriveDSPTests PRIVATE /W4 /permissive-)
@@ -80,10 +78,7 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME OverdriveDSPTests COMMAND OverdriveDSPTests)
 
-    add_executable(FuzzDSPTests
-        tests/FuzzDSPTests.cpp
-        Source/FX/FuzzDSP.cpp
-    )
+    add_executable(FuzzDSPTests tests/FuzzDSPTests.cpp Source/FX/FuzzDSP.cpp)
     target_include_directories(FuzzDSPTests PRIVATE Source)
     if(MSVC)
         target_compile_options(FuzzDSPTests PRIVATE /W4 /permissive-)
@@ -92,10 +87,16 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME FuzzDSPTests COMMAND FuzzDSPTests)
 
-    add_executable(EffectRegistryTests
-        tests/EffectRegistryTests.cpp
-        Source/FX/EffectRegistry.cpp
-    )
+    add_executable(ChorusDSPTests tests/ChorusDSPTests.cpp Source/FX/ChorusDSP.cpp)
+    target_include_directories(ChorusDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(ChorusDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(ChorusDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME ChorusDSPTests COMMAND ChorusDSPTests)
+
+    add_executable(EffectRegistryTests tests/EffectRegistryTests.cpp Source/FX/EffectRegistry.cpp)
     target_include_directories(EffectRegistryTests PRIVATE Source)
     if(MSVC)
         target_compile_options(EffectRegistryTests PRIVATE /W4 /permissive-)

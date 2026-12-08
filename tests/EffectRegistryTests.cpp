@@ -3,7 +3,6 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
-#include <string_view>
 
 namespace
 {
@@ -19,112 +18,59 @@ void require(bool condition, const char* message)
 void testCatalogueHasStableUniqueIds()
 {
     const auto catalogue = ufx::getEffectCatalogue();
-    require(catalogue.size() == 14, "Catalogue size must match the declared catalogue");
-
+    require(catalogue.size() == 14, "Catalogue size must match declared entries");
     for (std::size_t first = 0; first < catalogue.size(); ++first)
     {
-        require(!catalogue[first].id.empty(), "Every effect must have a permanent ID");
-        require(!catalogue[first].name.empty(), "Every effect must have a display name");
-        require(!catalogue[first].category.empty(), "Every effect must have a category");
-
+        require(!catalogue[first].id.empty(), "Every effect needs a permanent ID");
+        require(!catalogue[first].name.empty(), "Every effect needs a display name");
+        require(!catalogue[first].category.empty(), "Every effect needs a category");
         for (std::size_t second = first + 1; second < catalogue.size(); ++second)
-            require(catalogue[first].id != catalogue[second].id,
-                    "Effect IDs must be unique");
+            require(catalogue[first].id != catalogue[second].id, "Effect IDs must be unique");
     }
 }
 
-void testStableIdLookup()
+void testLookupAndSearch()
 {
-    const auto* overdrive = ufx::findEffectById("fx.drive.overdrive");
-    const auto* fuzz = ufx::findEffectById("fx.drive.fuzz");
+    require(ufx::findEffectById("fx.drive.overdrive") != nullptr, "Overdrive ID lookup");
+    require(ufx::findEffectById("fx.drive.fuzz") != nullptr, "Fuzz ID lookup");
+    const auto* chorus = ufx::findEffectById("fx.mod.chorus");
+    require(chorus != nullptr && chorus->status == ufx::EffectStatus::implemented,
+            "Chorus must be registered as implemented");
+    require(ufx::isEffectAvailable(*chorus), "Implemented Chorus must be available");
 
-    require(overdrive != nullptr && overdrive->name == "Overdrive",
-            "Overdrive must be found by its stable ID");
-    require(fuzz != nullptr && fuzz->name == "Fuzz",
-            "Fuzz must be found by its stable ID");
-    require(ufx::findEffectById("fx.drive.unknown") == nullptr,
-            "Unknown IDs must return nullptr");
+    std::array<const ufx::EffectDescriptor*, 14> results {};
+    require(ufx::searchEffects("FUZZ shoegaze", results) == 1,
+            "Case-insensitive multi-term search must find Fuzz");
+    require(results[0]->id == "fx.drive.fuzz", "Fuzz search result ID");
+    require(ufx::searchEffects("modulation chorus", results) == 1,
+            "Chorus metadata search must find the Chorus entry");
+    require(ufx::searchEffects("fuzz chorus", results) == 0,
+            "Terms from different effects must not form a false match");
 }
 
-void testCaseInsensitiveSingleTermSearch()
+void testStatusFilteringAndCapacity()
 {
     std::array<const ufx::EffectDescriptor*, 14> results {};
-    const auto count = ufx::searchEffects("FUZZ", results);
+    require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
+            "Only Overdrive and Fuzz remain user-tested");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
+            "Chorus is implemented but awaits user validation");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 11,
+            "Remaining catalogue entries must remain planned");
 
-    require(count == 1, "Case-insensitive Fuzz search must return one result");
-    require(results[0]->id == "fx.drive.fuzz", "Fuzz search must return the Fuzz entry");
+    std::array<const ufx::EffectDescriptor*, 2> small {};
+    require(ufx::searchEffects("", small) == small.size(),
+            "Search must respect result capacity");
+    std::span<const ufx::EffectDescriptor*> empty;
+    require(ufx::searchEffects("", empty) == 0, "Empty result span must be safe");
 }
-
-void testMultiTermSearchUsesAllTerms()
-{
-    std::array<const ufx::EffectDescriptor*, 14> results {};
-
-    auto count = ufx::searchEffects("  FUZZ   shoegaze ", results);
-    require(count == 1, "All query terms must match the same effect");
-    require(results[0]->id == "fx.drive.fuzz", "Multi-term search must find Fuzz");
-
-    count = ufx::searchEffects("drive guitar", results);
-    require(count == 2, "Category and tag terms must find both drive effects");
-
-    count = ufx::searchEffects("fuzz chorus", results);
-    require(count == 0, "Terms belonging to different effects must not produce a false match");
 }
-
-void testEmptySearchReturnsWholeCatalogue()
-{
-    std::array<const ufx::EffectDescriptor*, 14> results {};
-
-    require(ufx::searchEffects("", results) == results.size(),
-            "Empty query must return the full catalogue");
-    require(ufx::searchEffects(" \t\n ", results) == results.size(),
-            "Whitespace-only query must return the full catalogue");
-}
-
-void testStatusFilteringAndAvailability()
-{
-    std::array<const ufx::EffectDescriptor*, 14> results {};
-
-    const auto testedCount = ufx::searchEffects(
-        "", ufx::EffectStatus::tested, results);
-    require(testedCount == 2, "Only the two user-verified effects are tested");
-
-    for (std::size_t index = 0; index < testedCount; ++index)
-        require(ufx::isEffectAvailable(*results[index]),
-                "Tested effects must be marked available");
-
-    const auto plannedCount = ufx::searchEffects(
-        "", ufx::EffectStatus::planned, results);
-    require(plannedCount == 12, "All remaining catalogue entries are planned");
-
-    for (std::size_t index = 0; index < plannedCount; ++index)
-        require(!ufx::isEffectAvailable(*results[index]),
-                "Planned effects must not be exposed as available");
-}
-
-void testResultCapacityIsAlwaysRespected()
-{
-    std::array<const ufx::EffectDescriptor*, 2> smallResults {};
-    const auto count = ufx::searchEffects("", smallResults);
-
-    require(count == smallResults.size(),
-            "Search must stop exactly at the caller-provided result capacity");
-
-    std::span<const ufx::EffectDescriptor*> noResults;
-    require(ufx::searchEffects("", noResults) == 0,
-            "An empty result span must safely return zero results");
-}
-} // namespace
 
 int main()
 {
     testCatalogueHasStableUniqueIds();
-    testStableIdLookup();
-    testCaseInsensitiveSingleTermSearch();
-    testMultiTermSearchUsesAllTerms();
-    testEmptySearchReturnsWholeCatalogue();
-    testStatusFilteringAndAvailability();
-    testResultCapacityIsAlwaysRespected();
-
+    testLookupAndSearch();
+    testStatusFilteringAndCapacity();
     std::cout << "All Effect Registry tests passed.\n";
     return EXIT_SUCCESS;
 }

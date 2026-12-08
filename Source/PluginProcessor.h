@@ -4,6 +4,7 @@
 #include <atomic>
 #include "FX/OverdriveDSP.h"
 #include "FX/FuzzDSP.h"
+#include "FX/ChorusDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -52,8 +53,14 @@ private:
     std::atomic<float>* fuzzMixParameter = nullptr;
     std::atomic<float>* fuzzEnabledParameter = nullptr;
 
+    std::atomic<float>* chorusRateParameter = nullptr;
+    std::atomic<float>* chorusDepthParameter = nullptr;
+    std::atomic<float>* chorusMixParameter = nullptr;
+    std::atomic<float>* chorusEnabledParameter = nullptr;
+
     ufx::OverdriveDSP overdrive;
     ufx::FuzzDSP fuzz;
+    ufx::ChorusDSP chorus;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(UniversalFXEngineAudioProcessor)
 };
