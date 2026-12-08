@@ -9,7 +9,7 @@ namespace
 constexpr std::array<EffectDescriptor, 14> catalogue {{
     { "fx.drive.overdrive", "Overdrive", "Drive", "Waveshaper", "drive guitar rock blues punk metalcore", "Dynamic overdrive with controllable soft saturation.", EffectStatus::tested },
     { "fx.drive.fuzz", "Fuzz", "Drive", "Nonlinear waveshaper", "fuzz guitar doom stoner grunge shoegaze noise", "Dense harmonic distortion with an aggressive character.", EffectStatus::tested },
-    { "fx.drive.hard-clip", "Hard Clip", "Drive", "Hard clipping", "clipper distortion digital trap metal loud", "Hard clipping for controlled peak shaping.", EffectStatus::planned },
+    { "fx.drive.hard-clip", "Hard Clip", "Drive", "Hard clipping", "clipper distortion digital trap metal loud", "Symmetrical hard clipping with input drive, threshold, output and dry/wet mix.", EffectStatus::inDevelopment },
     { "fx.amp.cabinet", "Cabinet Simulator", "Amp & Cabinet", "Cabinet convolution / filtering", "cabinet cab impulse response guitar amp metalcore", "Speaker cabinet and microphone coloration; optional IR packs.", EffectStatus::planned },
     { "fx.mod.chorus", "Chorus", "Modulation", "Modulated delay", "chorus modulation wide dream pop gothic shoegaze", "Stereo modulated delay with independent channel motion, Rate, Depth and MIX.", EffectStatus::implemented },
     { "fx.mod.phaser", "Phaser", "Modulation", "All-pass modulation", "phaser modulation sweep psychedelic alternative", "Moving all-pass filtering with controllable feedback.", EffectStatus::planned },

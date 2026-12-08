@@ -44,6 +44,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/FX/OverdriveDSP.cpp
         Source/FX/FuzzDSP.cpp
         Source/FX/ChorusDSP.cpp
+        Source/FX/HardClipDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
@@ -96,6 +97,15 @@ if(BUILD_TESTING)
         target_compile_options(ChorusDSPTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME ChorusDSPTests COMMAND ChorusDSPTests)
+
+    add_executable(HardClipDSPTests tests/HardClipDSPTests.cpp Source/FX/HardClipDSP.cpp)
+    target_include_directories(HardClipDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(HardClipDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(HardClipDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME HardClipDSPTests COMMAND HardClipDSPTests)
 
     add_executable(EffectRegistryTests tests/EffectRegistryTests.cpp Source/FX/EffectRegistry.cpp)
     target_include_directories(EffectRegistryTests PRIVATE Source)
