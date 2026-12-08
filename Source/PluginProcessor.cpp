@@ -77,7 +77,7 @@ int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) n
 
 void UniversalFXEngineAudioProcessor::setUiSkinId(int skinId)
 {
-    const auto safeSkin = juce::jlimit(1, 8, skinId);
+    const auto safeSkin = juce::jlimit(1, 10, skinId);
     uiSkinId.store(safeSkin, std::memory_order_relaxed);
     parameters.state.setProperty("uiSkinId", safeSkin, nullptr);
     if (uiSettingsFile != nullptr)
