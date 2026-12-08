@@ -41,6 +41,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/PluginEditor.cpp
         Source/FX/EffectRegistry.cpp
         Source/FX/OverdriveDSP.cpp
+        Source/FX/FuzzDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
@@ -78,4 +79,16 @@ if(BUILD_TESTING)
         target_compile_options(OverdriveDSPTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME OverdriveDSPTests COMMAND OverdriveDSPTests)
+
+    add_executable(FuzzDSPTests
+        tests/FuzzDSPTests.cpp
+        Source/FX/FuzzDSP.cpp
+    )
+    target_include_directories(FuzzDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(FuzzDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(FuzzDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME FuzzDSPTests COMMAND FuzzDSPTests)
 endif()

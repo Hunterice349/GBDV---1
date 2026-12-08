@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include <atomic>
 #include "FX/OverdriveDSP.h"
+#include "FX/FuzzDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -38,13 +39,21 @@ public:
 
 private:
     juce::AudioProcessorValueTreeState parameters;
+
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
     std::atomic<float>* levelParameter = nullptr;
     std::atomic<float>* mixParameter = nullptr;
     std::atomic<float>* enabledParameter = nullptr;
 
+    std::atomic<float>* fuzzDriveParameter = nullptr;
+    std::atomic<float>* fuzzToneParameter = nullptr;
+    std::atomic<float>* fuzzLevelParameter = nullptr;
+    std::atomic<float>* fuzzMixParameter = nullptr;
+    std::atomic<float>* fuzzEnabledParameter = nullptr;
+
     ufx::OverdriveDSP overdrive;
+    ufx::FuzzDSP fuzz;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(UniversalFXEngineAudioProcessor)
 };
