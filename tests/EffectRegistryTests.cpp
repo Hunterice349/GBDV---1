@@ -50,7 +50,10 @@ void testLookupAndSearch()
 
 void testStatusFilteringAndCapacity()
 {
-    std::array<const ufx::EffectDescriptor*, 14> results {};
+    // The status-filtered query must have room for every planned entry.
+    // Keeping this capacity tied to the current catalogue avoids truncating
+    // the expected count as new effects are added.
+    std::array<const ufx::EffectDescriptor*, 20> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
             "Only Overdrive and Fuzz remain user-tested");
     require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
