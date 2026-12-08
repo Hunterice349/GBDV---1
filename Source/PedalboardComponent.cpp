@@ -47,8 +47,16 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     const auto order = owner.processorRef.getEffectOrder();
     const int position = static_cast<int>(std::find(order.begin(), order.end(), effectIndex) - order.begin()) + 1;
     const auto colour = pedalColour(owner.processorRef.getPedalColorId(effectIndex));
+    const int skin = owner.processorRef.getUiSkinId();
     auto b = getLocalBounds().toFloat().reduced(3.0f);
-    const float radius = owner.modularRack ? 5.0f : 10.0f;
+    const float radius = owner.modularRack ? 5.0f
+        : skin == 1 ? 4.0f
+        : skin == 2 ? 13.0f
+        : skin == 3 ? 18.0f
+        : skin == 4 ? 3.0f
+        : skin == 5 ? 7.0f
+        : skin == 6 ? 1.0f
+        : skin == 7 ? 16.0f : 5.0f;
     if (selected)
     {
         g.setColour(colour.withAlpha(0.16f));
@@ -59,6 +67,101 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     g.setGradientFill(juce::ColourGradient(colour.brighter(selected ? 0.62f : 0.34f),
         b.getTopLeft(), colour.darker(0.78f), b.getBottomRight(), false));
     g.fillRoundedRectangle(b, radius);
+
+    // Each finish has its own physical surface language, not just a new paint colour.
+    {
+        juce::Graphics::ScopedSaveState surfaceState(g);
+        g.reduceClipRegion(b.toNearestInt());
+        if (skin == 1) // machined steel grain
+        {
+            for (float y = b.getY() + 8.0f; y < b.getBottom(); y += 6.0f)
+            {
+                g.setColour(juce::Colours::white.withAlpha(0.10f));
+                g.drawLine(b.getX() + 8.0f, y, b.getRight() - 8.0f, y, 0.55f);
+            }
+        }
+        else if (skin == 2) // neon edge channels
+        {
+            g.setColour(juce::Colour(0xffff554d).withAlpha(0.24f));
+            g.drawRoundedRectangle(b.reduced(5.0f), juce::jmax(2.0f, radius - 3.0f), 2.0f);
+            g.setColour(juce::Colour(0xffff8a70).withAlpha(0.48f));
+            g.drawLine(b.getX() + 12.0f, b.getY() + 5.0f,
+                       b.getRight() - 12.0f, b.getY() + 5.0f, 1.0f);
+        }
+        else if (skin == 3) // layered iridescent glass
+        {
+            for (int band = 0; band < 5; ++band)
+            {
+                const float offset = static_cast<float>(band) * 9.0f;
+                g.setColour(juce::Colour::fromHSV(0.58f + 0.075f * band, 0.55f, 1.0f, 0.12f));
+                g.drawLine(b.getX() + 8.0f + offset, b.getBottom() - 5.0f,
+                           b.getX() + 42.0f + offset, b.getY() + 5.0f, 1.2f);
+            }
+            g.setColour(juce::Colours::white.withAlpha(0.18f));
+            g.drawRoundedRectangle(b.reduced(2.0f), juce::jmax(3.0f, radius - 2.0f), 1.0f);
+        }
+        else if (skin == 4) // circuit-board traces and contact pads
+        {
+            juce::Path trace;
+            trace.startNewSubPath(b.getX() + 8.0f, b.getBottom() - 12.0f);
+            trace.lineTo(b.getX() + 30.0f, b.getBottom() - 12.0f);
+            trace.lineTo(b.getX() + 40.0f, b.getBottom() - 22.0f);
+            trace.lineTo(b.getRight() - 10.0f, b.getBottom() - 22.0f);
+            g.setColour(juce::Colour(0xff70e5ac).withAlpha(0.40f));
+            g.strokePath(trace, juce::PathStrokeType(1.0f));
+            g.fillEllipse(b.getX() + 5.0f, b.getBottom() - 15.0f, 5.0f, 5.0f);
+            g.fillEllipse(b.getRight() - 13.0f, b.getBottom() - 25.0f, 5.0f, 5.0f);
+        }
+        else if (skin == 5) // gothic metalwork
+        {
+            juce::Path crest;
+            crest.startNewSubPath(b.getCentreX(), b.getY() + 5.0f);
+            crest.lineTo(b.getCentreX() + 9.0f, b.getY() + 16.0f);
+            crest.lineTo(b.getCentreX(), b.getY() + 27.0f);
+            crest.lineTo(b.getCentreX() - 9.0f, b.getY() + 16.0f);
+            crest.closeSubPath();
+            g.setColour(juce::Colour(0xffff3658).withAlpha(0.30f));
+            g.strokePath(crest, juce::PathStrokeType(1.2f));
+            g.drawLine(b.getX() + 7.0f, b.getY() + 5.0f,
+                       b.getX() + 7.0f, b.getBottom() - 5.0f, 0.8f);
+            g.drawLine(b.getRight() - 7.0f, b.getY() + 5.0f,
+                       b.getRight() - 7.0f, b.getBottom() - 5.0f, 0.8f);
+        }
+        else if (skin == 6) // punk warning tape
+        {
+            for (float x = b.getX() - 28.0f; x < b.getRight(); x += 22.0f)
+            {
+                juce::Path stripe;
+                stripe.startNewSubPath(x, b.getBottom() - 5.0f);
+                stripe.lineTo(x + 13.0f, b.getBottom() - 5.0f);
+                stripe.lineTo(x + 22.0f, b.getBottom() - 17.0f);
+                stripe.lineTo(x + 9.0f, b.getBottom() - 17.0f);
+                stripe.closeSubPath();
+                g.setColour(juce::Colour(0xffffd34e).withAlpha(0.42f));
+                g.fillPath(stripe);
+            }
+        }
+        else if (skin == 7) // skateboard grip perforations
+        {
+            for (float y = b.getY() + 8.0f; y < b.getBottom() - 5.0f; y += 9.0f)
+                for (float x = b.getX() + 8.0f; x < b.getRight() - 5.0f; x += 10.0f)
+                {
+                    g.setColour(juce::Colours::black.withAlpha(0.28f));
+                    g.fillEllipse(x, y, 1.8f, 1.8f);
+                }
+        }
+        else // Doom Ritual: engraved bronze corner medallions
+        {
+            for (const auto centre : { b.getTopLeft().translated(16.0f, 16.0f),
+                                       b.getTopRight().translated(-16.0f, 16.0f) })
+            {
+                g.setColour(juce::Colour(0xffd6a56c).withAlpha(0.30f));
+                g.drawEllipse(centre.x - 6.0f, centre.y - 6.0f, 12.0f, 12.0f, 0.8f);
+                g.drawEllipse(centre.x - 3.0f, centre.y - 3.0f, 6.0f, 6.0f, 0.8f);
+            }
+        }
+    }
+
     g.setColour(juce::Colours::white.withAlpha(0.25f));
     g.drawLine(b.getX()+radius, b.getY()+1.0f, b.getRight()-radius, b.getY()+1.0f, 1.2f);
     g.setColour(selected ? juce::Colour(0xffffd8a2) : juce::Colours::white.withAlpha(0.24f));
