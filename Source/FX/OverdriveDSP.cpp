@@ -72,7 +72,7 @@ float OverdriveDSP::decibelsToGain(float decibels) noexcept
 void OverdriveDSP::prepare(double sampleRate, int maximumChannels) noexcept
 {
     currentSampleRate = std::isfinite(sampleRate) && sampleRate >= 8000.0
-        ? sampleRate
+        ? std::min(sampleRate, 384000.0)
         : 44100.0;
 
     channelLimit = std::clamp(maximumChannels, 1, 2);
@@ -153,8 +153,9 @@ void OverdriveDSP::processBlock(
                 continue;
 
             const auto dry = finiteOrZero(channels[channel][sample]);
-            // 2x linear-interpolated nonlinear processing reduces high-frequency
-            // foldback without allocating or adding a block of latency.
+            // Evaluate the nonlinear curve at the previous and current input
+            // samples, then interpolate between them without allocating memory.
+            // This smooths the sample-to-sample transition but is not true oversampling.
             const auto previous = finiteOrZero(previousInput[channel]);
             const auto shapedA = std::tanh(previous * drive) / normalisation;
             const auto shapedB = std::tanh(dry * drive) / normalisation;
