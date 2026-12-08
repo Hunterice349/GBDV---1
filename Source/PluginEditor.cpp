@@ -302,8 +302,10 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             g.setColour(accent.withAlpha(0.32f + 0.06f * std::sin(animationPhase)));
             g.drawEllipse(cx - r * 0.78f, cy - r * 0.78f, r * 1.56f, r * 1.56f, 2.2f);
             g.setColour(juce::Colour(0xffffb0a1).withAlpha(0.34f));
-            g.drawArc(cx - r * 0.66f, cy - r * 0.66f, r * 1.32f, r * 1.32f,
-                      -2.45f, -0.75f, true, 1.4f);
+            juce::Path glowArc;
+            glowArc.addCentredArc(cx, cy, r * 0.66f, r * 0.66f, 0.0f,
+                                  -2.45f, -0.75f, true);
+            g.strokePath(glowArc, juce::PathStrokeType(1.4f));
         }
         else if (currentSkin == 3) // layered prismatic glass rings
         {
@@ -311,9 +313,11 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             {
                 const float hue = std::fmod(0.52f + 0.17f * i + 0.02f * std::sin(animationPhase), 1.0f);
                 g.setColour(juce::Colour::fromHSV(hue, 0.62f, 1.0f, 0.58f));
-                g.drawArc(cx - r * (0.78f - i * 0.10f), cy - r * (0.78f - i * 0.10f),
-                          r * (1.56f - i * 0.20f), r * (1.56f - i * 0.20f),
-                          -2.8f + i * 0.55f, -1.0f + i * 0.55f, true, 1.5f);
+                juce::Path prismArc;
+                const float arcRadius = r * (0.78f - i * 0.10f);
+                prismArc.addCentredArc(cx, cy, arcRadius, arcRadius, 0.0f,
+                                       -2.8f + i * 0.55f, -1.0f + i * 0.55f, true);
+                g.strokePath(prismArc, juce::PathStrokeType(1.5f));
             }
         }
         else if (currentSkin == 4) // exposed electronic contact pads
