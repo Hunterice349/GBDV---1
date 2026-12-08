@@ -268,7 +268,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         // Do not overwrite the value while the user is typing into the slider's
         // text editor. The timer may continue refreshing the other controls.
         if (parameter != nullptr && !knob.isMouseButtonDown()
-            && !knob.isTextBoxBeingEdited())
+            && !knob.hasKeyboardFocus(true))
             knob.setValue(parameter->getValue(), juce::dontSendNotification);
 
         if (parameter != nullptr)
