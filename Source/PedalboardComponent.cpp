@@ -108,7 +108,7 @@ void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
         g.drawEllipse(cx - 3.0f, cy - 3.0f, 6.0f, 6.0f, 1.2f);
         g.drawLine(cx - 9.0f, cy, cx + 9.0f, cy, 1.0f);
     }
-    else // doom ritual: engraved rune
+    else if (skin == 8) // doom ritual: engraved rune
     {
         juce::Path rune;
         rune.startNewSubPath(cx, cy - 9.0f);
@@ -118,6 +118,42 @@ void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
         rune.closeSubPath();
         g.strokePath(rune, juce::PathStrokeType(1.5f));
         g.drawLine(cx, cy - 4.0f, cx, cy + 7.0f, 1.0f);
+    }
+    else if (skin == 9) // Black Electron: raised processor die and contact pins
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.fillRoundedRectangle(cx - 8.0f, cy - 7.0f, 16.0f, 16.0f, 2.0f);
+        g.setColour(accent.withAlpha(0.92f));
+        g.drawRoundedRectangle(cx - 7.0f, cy - 8.0f, 14.0f, 14.0f, 2.0f, 1.3f);
+        g.setColour(juce::Colours::white.withAlpha(0.48f));
+        g.drawLine(cx - 5.0f, cy - 5.0f, cx + 4.0f, cy - 5.0f, 0.8f);
+        for (int i = -1; i <= 1; ++i)
+        {
+            const float d = static_cast<float>(i) * 5.0f;
+            g.drawLine(cx - 11.0f, cy + d, cx - 7.0f, cy + d, 1.0f);
+            g.drawLine(cx + 7.0f, cy + d, cx + 11.0f, cy + d, 1.0f);
+            g.drawLine(cx + d, cy - 12.0f, cx + d, cy - 8.0f, 1.0f);
+            g.drawLine(cx + d, cy + 6.0f, cx + d, cy + 10.0f, 1.0f);
+        }
+        g.setColour(accent);
+        g.fillEllipse(cx - 2.0f, cy - 2.0f, 4.0f, 4.0f);
+    }
+    else // Porcelain Studio: layered ceramic medallion
+    {
+        g.setColour(juce::Colour(0xff59636c).withAlpha(0.70f));
+        g.drawEllipse(cx - 8.0f, cy - 8.0f, 16.0f, 16.0f, 1.2f);
+        g.setColour(juce::Colours::white.withAlpha(0.78f));
+        g.drawEllipse(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f, 1.0f);
+        g.setColour(accent.withAlpha(0.92f));
+        juce::Path crest;
+        crest.startNewSubPath(cx, cy - 8.0f);
+        crest.lineTo(cx + 6.0f, cy);
+        crest.lineTo(cx, cy + 8.0f);
+        crest.lineTo(cx - 6.0f, cy);
+        crest.closeSubPath();
+        g.fillPath(crest);
+        g.setColour(juce::Colours::white.withAlpha(0.72f));
+        g.drawLine(cx - 3.0f, cy - 1.0f, cx + 2.0f, cy - 6.0f, 0.9f);
     }
 }
 
@@ -156,7 +192,9 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         : skin == 4 ? 3.0f
         : skin == 5 ? 7.0f
         : skin == 6 ? 1.0f
-        : skin == 7 ? 16.0f : 5.0f;
+        : skin == 7 ? 16.0f
+        : skin == 9 ? 4.0f
+        : skin == 10 ? 12.0f : 5.0f;
     if (selected)
     {
         g.setColour(colour.withAlpha(0.16f));
@@ -250,7 +288,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                     g.fillEllipse(x, y, 1.8f, 1.8f);
                 }
         }
-        else // Doom Ritual: engraved bronze corner medallions
+        else if (skin == 8) // Doom Ritual: engraved bronze corner medallions
         {
             for (const auto centre : { b.getTopLeft().translated(16.0f, 16.0f),
                                        b.getTopRight().translated(-16.0f, 16.0f) })
@@ -260,6 +298,44 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 g.drawEllipse(centre.x - 3.0f, centre.y - 3.0f, 6.0f, 6.0f, 0.8f);
             }
         }
+        else if (skin == 9) // Black Electron: carbon weave and glowing bus traces
+        {
+            for (float y = b.getY() + 8.0f; y < b.getBottom(); y += 12.0f)
+                for (float x = b.getX() + 7.0f; x < b.getRight(); x += 16.0f)
+                {
+                    g.setColour(juce::Colours::white.withAlpha(0.035f));
+                    g.drawLine(x, y, x + 7.0f, y + 4.0f, 0.7f);
+                    g.setColour(juce::Colours::black.withAlpha(0.22f));
+                    g.drawLine(x, y + 1.0f, x + 7.0f, y + 5.0f, 0.7f);
+                }
+            juce::Path bus;
+            bus.startNewSubPath(b.getX() + 10.0f, b.getBottom() - 13.0f);
+            bus.lineTo(b.getX() + 34.0f, b.getBottom() - 13.0f);
+            bus.lineTo(b.getX() + 44.0f, b.getBottom() - 23.0f);
+            bus.lineTo(b.getRight() - 12.0f, b.getBottom() - 23.0f);
+            g.setColour(juce::Colour(0xff35e6ff).withAlpha(0.14f));
+            g.strokePath(bus, juce::PathStrokeType(4.0f));
+            g.setColour(juce::Colour(0xff35e6ff).withAlpha(0.82f));
+            g.strokePath(bus, juce::PathStrokeType(1.0f));
+            g.fillEllipse(b.getRight() - 15.0f, b.getBottom() - 26.0f, 5.0f, 5.0f);
+        }
+        else // Porcelain Studio: satin ceramic grain and champagne inlays
+        {
+            for (float y = b.getY() + 7.0f; y < b.getBottom(); y += 7.0f)
+            {
+                g.setColour(juce::Colours::white.withAlpha(0.46f));
+                g.drawLine(b.getX() + 8.0f, y, b.getRight() - 8.0f, y, 0.6f);
+                g.setColour(juce::Colour(0xff56616a).withAlpha(0.10f));
+                g.drawLine(b.getX() + 8.0f, y + 1.1f, b.getRight() - 8.0f, y + 1.1f, 0.6f);
+            }
+            g.setColour(juce::Colour(0xffa66a32).withAlpha(0.42f));
+            g.drawRoundedRectangle(b.reduced(5.0f), juce::jmax(3.0f, radius - 2.0f), 1.2f);
+        }
+        // Raised clearcoat, double bevel and lower contact shadow.
+        g.setColour(juce::Colours::white.withAlpha(skin == 10 ? 0.46f : 0.18f));
+        g.drawRoundedRectangle(b.reduced(1.0f), radius, 1.2f);
+        g.setColour(juce::Colours::black.withAlpha(0.24f));
+        g.drawRoundedRectangle(b.reduced(3.0f), juce::jmax(2.0f, radius - 2.0f), 0.8f);
     }
 
     drawSkinGlyph(g, b, skin, colour);
@@ -561,6 +637,8 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 8 ? juce::Colour(0xffd6a56c)
         : juce::Colour(0xffff786e);
     const auto top = modularRack ? juce::Colour(0xff252333)
+        : skin == 9 ? juce::Colour(0xff142631)
+        : skin == 10 ? juce::Colour(0xff303941)
         : skin == 3 ? juce::Colour(0xff241333)
         : skin == 5 ? juce::Colour(0xff28101a)
         : skin == 6 ? juce::Colour(0xff302020)
@@ -568,6 +646,8 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 8 ? juce::Colour(0xff282117)
         : juce::Colour(0xff171b22);
     const auto bottom = modularRack ? juce::Colour(0xff0d1019)
+        : skin == 9 ? juce::Colour(0xff05090d)
+        : skin == 10 ? juce::Colour(0xff0a0f14)
         : skin == 5 ? juce::Colour(0xff090609)
         : skin == 6 ? juce::Colour(0xff120b0b)
         : skin == 7 ? juce::Colour(0xff071014)
