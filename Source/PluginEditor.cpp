@@ -15,6 +15,8 @@ juce::Colour backgroundFor(int skin)
         case 6: return juce::Colour(0xff201015); // Punk Riot
         case 7: return juce::Colour(0xff0c1519); // Skate Underground
         case 8: return juce::Colour(0xff100d0b); // Doom Ritual
+        case 9: return juce::Colour(0xff05090d); // Black Electron
+        case 10: return juce::Colour(0xffd9dde1); // Porcelain Studio
         default: return juce::Colour(0xff120b0e);
     }
 }
@@ -30,6 +32,8 @@ juce::Colour panelFor(int skin)
         case 6: return juce::Colour(0xff3b2020);
         case 7: return juce::Colour(0xff18323a);
         case 8: return juce::Colour(0xff29231d);
+        case 9: return juce::Colour(0xff111c25);
+        case 10: return juce::Colour(0xfff0f2f4);
         default: return juce::Colour(0xff30191e);
     }
 }
@@ -45,6 +49,8 @@ juce::Colour accentFor(int skin, float phase)
         case 6: return juce::Colour(0xffffd34e);
         case 7: return juce::Colour(0xff49d8e8);
         case 8: return juce::Colour(0xffd6a56c);
+        case 9: return juce::Colour(0xff35e6ff);
+        case 10: return juce::Colour(0xffa66a32);
         default: return juce::Colour(0xffff685d);
     }
 }
@@ -153,7 +159,7 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
                 g.fillEllipse(x + 1.0f, y + 1.0f, 1.0f, 1.0f);
             }
     }
-    else // Doom Ritual: engraved concentric bronze geometry
+    else if (skin == 8) // Doom Ritual: engraved concentric bronze geometry
     {
         const float cx = b.getCentreX(), cy = b.getCentreY();
         for (int i = 0; i < 6; ++i)
@@ -176,6 +182,64 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
                        b.getCentreY() + std::sin(a) * (r - 5.0f), 1.0f);
         }
     }
+    else if (skin == 9) // Black Electron: carbon weave, recessed traces and luminous nodes
+    {
+        for (float y = top + 8.0f; y < bottom; y += 12.0f)
+            for (float x = left + 8.0f; x < right; x += 18.0f)
+            {
+                const float offset = (static_cast<int>((y - top) / 12.0f) % 2) * 9.0f;
+                g.setColour(juce::Colours::white.withAlpha(0.018f));
+                g.drawLine(x + offset, y, x + offset + 8.0f, y + 5.0f, 0.8f);
+                g.setColour(juce::Colours::black.withAlpha(0.22f));
+                g.drawLine(x + offset, y + 1.2f, x + offset + 8.0f, y + 6.2f, 0.8f);
+            }
+        for (int i = 0; i < 6; ++i)
+        {
+            const float y = top + 30.0f + static_cast<float>(i) * 38.0f;
+            juce::Path trace;
+            trace.startNewSubPath(left + 18.0f, y + 10.0f);
+            trace.lineTo(left + width * 0.18f, y + 10.0f);
+            trace.lineTo(left + width * 0.22f, y - 1.0f);
+            trace.lineTo(left + width * 0.40f, y - 1.0f);
+            g.setColour(accent.withAlpha(0.10f));
+            g.strokePath(trace, juce::PathStrokeType(4.0f));
+            g.setColour(accent.withAlpha(0.66f));
+            g.strokePath(trace, juce::PathStrokeType(1.0f));
+            g.setColour(accent.withAlpha(0.42f));
+            g.fillEllipse(left + width * 0.40f - 3.0f, y - 4.0f, 6.0f, 6.0f);
+        }
+    }
+    else // Porcelain Studio: satin ceramic, fine engraved pinstripes and warm inlays
+    {
+        for (float y = top + 9.0f; y < bottom; y += 15.0f)
+        {
+            g.setColour(juce::Colours::white.withAlpha(0.72f));
+            g.drawLine(left + 10.0f, y, right - 10.0f, y, 0.8f);
+            g.setColour(juce::Colour(0xff7c8790).withAlpha(0.10f));
+            g.drawLine(left + 10.0f, y + 1.4f, right - 10.0f, y + 1.4f, 0.7f);
+        }
+        const float cx = b.getCentreX(), cy = b.getCentreY();
+        for (int i = 0; i < 7; ++i)
+        {
+            const float inset = 16.0f + static_cast<float>(i) * 14.0f;
+            g.setColour(accent.withAlpha(0.10f));
+            g.drawRoundedRectangle(b.reduced(inset), 7.0f, 0.8f);
+        }
+        g.setColour(accent.withAlpha(0.20f));
+        g.fillEllipse(cx - 3.0f, cy - 3.0f, 6.0f, 6.0f);
+    }
+
+    // Shared multi-pass clearcoat and bevel: the texture reads as a physical
+    // laminated surface instead of flat vector decoration.
+    const auto highlight = skin == 10 ? juce::Colours::white : juce::Colours::white;
+    g.setColour(highlight.withAlpha(skin == 10 ? 0.42f : 0.10f));
+    g.drawRoundedRectangle(b.reduced(2.0f), 8.0f, 1.0f);
+    g.setColour(juce::Colours::black.withAlpha(skin == 10 ? 0.07f : 0.30f));
+    g.drawRoundedRectangle(b.reduced(4.0f), 6.0f, 1.2f);
+    juce::ColourGradient clearcoat(juce::Colours::white.withAlpha(skin == 10 ? 0.22f : 0.075f),
+        b.getX(), b.getY(), juce::Colours::transparentBlack, b.getX(), b.getY() + height * 0.58f, false);
+    g.setGradientFill(clearcoat);
+    g.fillRoundedRectangle(b.reduced(3.0f), 7.0f);
 }
 
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
@@ -193,7 +257,7 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
-    currentSkin = juce::jlimit(1, 8, skin);
+    currentSkin = juce::jlimit(1, 10, skin);
     animationPhase = phase;
 }
 
@@ -211,6 +275,8 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 6 ? juce::Colour(0xff1a1010)
         : currentSkin == 7 ? juce::Colour(0xff0c1a21)
         : currentSkin == 8 ? juce::Colour(0xff1b1712)
+        : currentSkin == 9 ? juce::Colour(0xff02070b)
+        : currentSkin == 10 ? juce::Colour(0xffc7cdd2)
         : juce::Colour(0xff17171d);
     const auto mid = currentSkin == 1 ? juce::Colour(0xff89939d)
         : currentSkin == 3 ? juce::Colour(0xff6c4a8f)
@@ -218,6 +284,8 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 6 ? juce::Colour(0xffa33a2c)
         : currentSkin == 7 ? juce::Colour(0xff357b8c)
         : currentSkin == 8 ? juce::Colour(0xff806b4e)
+        : currentSkin == 9 ? juce::Colour(0xff176c82)
+        : currentSkin == 10 ? juce::Colour(0xffaeb7bf)
         : juce::Colour(0xff77727e);
     const auto light = currentSkin == 1 ? juce::Colour(0xffe0e5e9)
         : currentSkin == 3 ? juce::Colour(0xffd5b9ff)
@@ -225,6 +293,8 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 6 ? juce::Colour(0xffffe1a0)
         : currentSkin == 7 ? juce::Colour(0xffb6f3f5)
         : currentSkin == 8 ? juce::Colour(0xffe5d1a6)
+        : currentSkin == 9 ? juce::Colour(0xffa7f5ff)
+        : currentSkin == 10 ? juce::Colour(0xffffffff)
         : juce::Colour(0xffaaa4b0);
 
     if (isModuleSelector)
@@ -371,7 +441,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
                            cx + std::cos(a) * r * 0.80f, cy + std::sin(a) * r * 0.80f, 1.0f);
             }
         }
-        else // bronze radial engraving
+        else if (currentSkin == 8) // bronze radial engraving
         {
             for (int i = 0; i < 20; ++i)
             {
@@ -381,6 +451,39 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
                 g.drawLine(cx + std::cos(a) * inner, cy + std::sin(a) * inner,
                            cx + std::cos(a) * r * 0.92f, cy + std::sin(a) * r * 0.92f,
                            i % 5 == 0 ? 1.5f : 0.8f);
+            }
+        }
+        else if (currentSkin == 9) // machined black titanium with cyan contact inlays
+        {
+            for (int i = 0; i < 32; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 32.0f;
+                g.setColour(juce::Colours::white.withAlpha(0.18f));
+                g.drawLine(cx + std::cos(a) * r * 0.84f, cy + std::sin(a) * r * 0.84f,
+                           cx + std::cos(a) * r * 0.96f, cy + std::sin(a) * r * 0.96f, 0.75f);
+            }
+            g.setColour(accent.withAlpha(0.70f));
+            g.drawEllipse(cx - r * 0.70f, cy - r * 0.70f, r * 1.40f, r * 1.40f, 1.3f);
+            for (int i = 0; i < 4; ++i)
+            {
+                const float a = juce::MathConstants<float>::halfPi * static_cast<float>(i);
+                g.setColour(accent.withAlpha(0.90f));
+                g.fillEllipse(cx + std::cos(a) * r * 0.82f - 1.8f,
+                              cy + std::sin(a) * r * 0.82f - 1.8f, 3.6f, 3.6f);
+            }
+        }
+        else // satin ceramic with champagne-metal index marks
+        {
+            g.setColour(juce::Colour(0xff707a83).withAlpha(0.35f));
+            g.drawEllipse(cx - r * 0.80f, cy - r * 0.80f, r * 1.60f, r * 1.60f, 1.0f);
+            for (int i = 0; i < 24; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 24.0f;
+                const float inner = (i % 3 == 0 ? 0.78f : 0.84f) * r;
+                g.setColour(juce::Colour(0xffa66a32).withAlpha(i % 3 == 0 ? 0.86f : 0.42f));
+                g.drawLine(cx + std::cos(a) * inner, cy + std::sin(a) * inner,
+                           cx + std::cos(a) * r * 0.94f, cy + std::sin(a) * r * 0.94f,
+                           i % 3 == 0 ? 1.3f : 0.7f);
             }
         }
     }
@@ -430,6 +533,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("PUNK RIOT", 6);
     skinSelector.addItem("SKATE UNDERGROUND", 7);
     skinSelector.addItem("DOOM RITUAL", 8);
+    skinSelector.addItem("BLACK ELECTRON", 9);
+    skinSelector.addItem("PORCELAIN STUDIO", 10);
     skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
@@ -580,7 +685,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
 {
     const int skin = processorRef.getUiSkinId();
     const auto accent = accentFor(skin, animationPhase);
-    const auto text = juce::Colour(0xfff2edf0);
+    const auto text = skin == 10 ? juce::Colour(0xff20262b) : juce::Colour(0xfff2edf0);
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
