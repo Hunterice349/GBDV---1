@@ -1,22 +1,19 @@
-UNIVERSAL FX ENGINE
+# UNIVERSAL FX ENGINE
 
-Professional compact digital multi-effects audio processor.
+A compact, modular, professional multi-effects audio processor.
 
-Project goals
+## Current target
 
-- Windows x64 VST3
-- FL Studio compatibility
-- JUCE and CMake
-- Modular DSP architecture
-- Premium custom 3D interface
-- Genre-specific effect chains
-- BPM synchronization
-- Expandable effect library
-- Advanced editing mode
-- Automated testing
+- Windows x64 VST3, with FL Studio as the primary host-validation target.
+- JUCE 8.0.6 and CMake.
+- Audio FX only in the current product phase.
+- Searchable effect catalogue and modular pedalboard architecture.
+- Up to 12 simultaneously active FX modules as a design target.
+- Genre/subculture pedalboards and visual-only skins.
+- Compact core binary target of approximately 2 MB; optional large resources are separate.
 
-Development status
+## Current implementation status
 
-Project initialization.
+The current plugin foundation builds as a Windows x64 VST3 and currently passes audio through transparently. The first additive architecture increment introduces a static, searchable effect metadata registry. The registry is not an effects processor: actual DSP modules, parameter automation, chain execution and state persistence are subsequent implementation stages.
 
-No DSP modules have been implemented yet.
+See [Implementation Status](docs/IMPLEMENTATION_STATUS.md), [Architecture](docs/ARCHITECTURE.md) and [Effect Catalogue Standard](docs/EFFECT_CATALOG_STANDARD.md).
