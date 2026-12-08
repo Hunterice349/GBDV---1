@@ -210,7 +210,7 @@ void GBDVPedalboardComponent::selectEffect(int index)
 juce::RangedAudioParameter* GBDVPedalboardComponent::getSelectedParameter(int index) const noexcept
 {
     const auto ids = parameterIds(selectedEffect);
-    if (index < 0 || index >= juce::jmin(4, ids.size())) return nullptr;
+    if (index < 0 || index >= juce::jmin(6, ids.size())) return nullptr;
     return processorRef.getParameterState().getParameter(ids[index]);
 }
 

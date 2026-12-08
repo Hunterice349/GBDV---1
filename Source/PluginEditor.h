@@ -44,9 +44,9 @@ private:
     juce::ComboBox modeSelector, skinSelector;
     std::array<juce::TextButton, 6> scaleButtons;
     juce::Slider selectorKnob;
-    std::array<juce::Slider, 4> encoders;
-    std::array<juce::Label, 4> encoderLabels;
-    std::array<juce::RangedAudioParameter*, 4> mappedParameters {};
+    std::array<juce::Slider, 6> encoders;
+    std::array<juce::Label, 6> encoderLabels;
+    std::array<juce::RangedAudioParameter*, 6> mappedParameters {};
     juce::TextButton previousButton { "< PREV" }, nextButton { "NEXT >" };
     juce::Label statusLabel;
 

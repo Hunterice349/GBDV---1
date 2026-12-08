@@ -27,7 +27,7 @@ juce::Colour accentFor(int skin, float phase)
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 {
     s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 58, 18);
+    s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 68, 18);
     s.setColour(juce::Slider::rotarySliderFillColourId, accent);
     s.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff55505a));
     s.setColour(juce::Slider::thumbColourId, text);
@@ -197,7 +197,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(selectorKnob);
 
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 6; ++i)
     {
         auto& label = encoderLabels[static_cast<std::size_t>(i)];
         label.setJustificationType(juce::Justification::centred);
@@ -256,7 +256,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
 {
     const int selected = pedalboard.getSelectedEffectIndex();
     selectorKnob.setValue(selected, juce::dontSendNotification);
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 6; ++i)
     {
         auto* parameter = pedalboard.getSelectedParameter(i);
         mappedParameters[static_cast<std::size_t>(i)] = parameter;
@@ -430,8 +430,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto right = hardware.reduced(12, 0);
     right.removeFromLeft(220);
     right.removeFromRight(8);
-    const int colWidth = right.getWidth() / 4;
-    for (int i = 0; i < 4; ++i)
+    const int colWidth = right.getWidth() / 6;
+    for (int i = 0; i < 6; ++i)
     {
         auto col = right.removeFromLeft(colWidth);
         encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(18));
