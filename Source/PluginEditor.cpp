@@ -435,7 +435,11 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     {
         auto col = right.removeFromLeft(colWidth);
         encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(18));
-        encoders[static_cast<std::size_t>(i)].setBounds(col.reduced(3, 0));
+        auto knobBounds = col.reduced(3, 0);
+        auto& knob = encoders[static_cast<std::size_t>(i)];
+        knob.setBounds(knobBounds);
+        const int valueBoxWidth = juce::jmax(36, juce::jmin(68, knobBounds.getWidth() - 4));
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 18);
     }
     auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(24);
     previousButton.setBounds(footer.removeFromLeft(90));
