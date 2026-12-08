@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - feature/universal-fx-complete
+      - feature/fuzz-effect-stage
   pull_request:
     branches:
       - main
       - feature/universal-fx-complete
+      - feature/fuzz-effect-stage
   workflow_dispatch:
 
 permissions:
