@@ -2,7 +2,6 @@
 
 #include <JuceHeader.h>
 #include <array>
-
 #include "PluginProcessor.h"
 
 class GBDVPedalboardComponent final : public juce::Component,
@@ -13,6 +12,14 @@ public:
     explicit GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& processor);
     void paint(juce::Graphics&) override;
     void resized() override;
+
+    int getSelectedEffectIndex() const noexcept { return selectedEffect; }
+    juce::RangedAudioParameter* getSelectedParameter(int index) const noexcept;
+    juce::String getSelectedParameterName(int index) const;
+    juce::String getSelectedEffectName() const;
+    void selectNextEffect(int direction);
+    void selectEffectByIndex(int index);
+    void setDisplayMode(bool modularRack);
 
 private:
     class PedalTile final : public juce::Component
@@ -33,23 +40,16 @@ private:
     void itemDropped(const SourceDetails&) override;
     void selectEffect(int effectIndex);
     void refreshTiles();
-    void mapUniversalControls();
     static int effectIndexForCatalogueId(int catalogueId) noexcept;
     static juce::Colour pedalColour(int colourId) noexcept;
 
     UniversalFXEngineAudioProcessor& processorRef;
-    juce::Label sectionTitle;
-    juce::Label displayLabel;
-    juce::ComboBox librarySelector;
-    juce::TextButton addButton { "ADD TO CHAIN" };
-    juce::TextButton removeButton { "REMOVE" };
-    juce::Label colourLabel;
-    juce::ComboBox colourSelector;
+    juce::Label sectionTitle, displayLabel, colourLabel;
+    juce::ComboBox librarySelector, colourSelector;
+    juce::TextButton addButton { "ADD MODULE" }, removeButton { "REMOVE" };
     std::array<std::unique_ptr<PedalTile>, 3> tiles;
-    std::array<juce::Slider, 10> universalSliders;
-    std::array<juce::Label, 10> universalLabels;
-    std::array<juce::RangedAudioParameter*, 10> mappedParameters {};
     int selectedEffect = 0;
+    bool modularRack = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GBDVPedalboardComponent)
 };
