@@ -44,6 +44,7 @@ private:
     SmoothedValue outputGain;
     SmoothedValue wetMix;
 
+    float previousInput[2] {};
     float toneState[2] {};
     float previousToneInput[2] {};
     float previousHighPassOutput[2] {};

@@ -99,6 +99,7 @@ void OverdriveDSP::reset() noexcept
 {
     for (int channel = 0; channel < 2; ++channel)
     {
+        previousInput[channel] = 0.0f;
         previousToneInput[channel] = 0.0f;
         previousHighPassOutput[channel] = 0.0f;
         toneState[channel] = 0.0f;
@@ -152,8 +153,13 @@ void OverdriveDSP::processBlock(
                 continue;
 
             const auto dry = finiteOrZero(channels[channel][sample]);
-            const auto driven = dry * drive;
-            const auto shaped = std::tanh(driven) / normalisation;
+            // 2x linear-interpolated nonlinear processing reduces high-frequency
+            // foldback without allocating or adding a block of latency.
+            const auto previous = finiteOrZero(previousInput[channel]);
+            const auto shapedA = std::tanh(previous * drive) / normalisation;
+            const auto shapedB = std::tanh(dry * drive) / normalisation;
+            previousInput[channel] = dry;
+            const auto shaped = 0.5f * (shapedA + shapedB);
 
             toneState[channel] += toneAlpha * (shaped - toneState[channel]);
 

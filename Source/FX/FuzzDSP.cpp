@@ -98,6 +98,7 @@ void FuzzDSP::reset() noexcept
 {
     for (int channel = 0; channel < 2; ++channel)
     {
+        previousInput[channel] = 0.0f;
         toneState[channel] = 0.0f;
         previousToneInput[channel] = 0.0f;
         previousHighPassOutput[channel] = 0.0f;
@@ -145,7 +146,14 @@ void FuzzDSP::processBlock(
         const auto toneAlpha = toneCoefficient.next();
         const auto level = outputGain.next();
         const auto mix = wetMix.next();
-        const auto normalisation = std::max(std::tanh(drive * 1.8f), 1.0e-4f);
+        // A compensated asymmetric transfer adds the even harmonics that make
+        // fuzz distinct from the smoother, symmetric overdrive stage.
+        constexpr float asymmetry = 0.22f;
+        constexpr float bias = 0.12f;
+        const auto biasCompensation = asymmetry * std::tanh(bias * 2.6f);
+        const auto positiveReference = (1.0f - asymmetry) * std::tanh(drive * 1.8f)
+            + asymmetry * std::tanh((drive + bias) * 2.6f) - biasCompensation;
+        const auto normalisation = std::max(positiveReference, 1.0e-4f);
 
         for (int channel = 0; channel < channelsToProcess; ++channel)
         {
@@ -153,8 +161,20 @@ void FuzzDSP::processBlock(
                 continue;
 
             const auto dry = finiteOrZero(channels[channel][sample]);
-            const auto driven = dry * drive;
-            const auto shaped = std::tanh(driven * 1.8f) / normalisation;
+            // Two interpolated waveshaper evaluations provide a lightweight
+            // 2x oversampled path while preserving a zero-allocation audio thread.
+            const auto previous = finiteOrZero(previousInput[channel]);
+            const auto shape = [drive, biasCompensation](float input) noexcept
+            {
+                const auto driven = input * drive;
+                return 0.78f * std::tanh(driven * 1.8f)
+                    + 0.22f * std::tanh((driven + 0.12f) * 2.6f)
+                    - biasCompensation;
+            };
+            const auto shapedA = shape(previous) / normalisation;
+            const auto shapedB = shape(dry) / normalisation;
+            previousInput[channel] = dry;
+            const auto shaped = 0.5f * (shapedA + shapedB);
 
             toneState[channel] += toneAlpha * (shaped - toneState[channel]);
             const auto highPass = toneState[channel] - previousToneInput[channel]
