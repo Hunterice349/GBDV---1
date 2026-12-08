@@ -283,6 +283,104 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     g.setColour(juce::Colours::white.withAlpha(0.32f));
     g.strokePath(highlightArc, juce::PathStrokeType(1.2f));
 
+    // Give each finish a different knob construction: machined, illuminated,
+    // glass, circuit, gothic, distressed, grip-textured, or engraved.
+    if (!isModuleSelector)
+    {
+        if (currentSkin == 1) // knurled stainless-steel rim
+        {
+            for (int i = 0; i < 28; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 28.0f;
+                g.setColour(juce::Colours::white.withAlpha(0.30f));
+                g.drawLine(cx + std::cos(a) * r * 0.84f, cy + std::sin(a) * r * 0.84f,
+                           cx + std::cos(a) * r * 0.96f, cy + std::sin(a) * r * 0.96f, 1.0f);
+            }
+        }
+        else if (currentSkin == 2) // red illuminated inner collar
+        {
+            g.setColour(accent.withAlpha(0.32f + 0.06f * std::sin(animationPhase)));
+            g.drawEllipse(cx - r * 0.78f, cy - r * 0.78f, r * 1.56f, r * 1.56f, 2.2f);
+            g.setColour(juce::Colour(0xffffb0a1).withAlpha(0.34f));
+            g.drawArc(cx - r * 0.66f, cy - r * 0.66f, r * 1.32f, r * 1.32f,
+                      -2.45f, -0.75f, true, 1.4f);
+        }
+        else if (currentSkin == 3) // layered prismatic glass rings
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                const float hue = std::fmod(0.52f + 0.17f * i + 0.02f * std::sin(animationPhase), 1.0f);
+                g.setColour(juce::Colour::fromHSV(hue, 0.62f, 1.0f, 0.58f));
+                g.drawArc(cx - r * (0.78f - i * 0.10f), cy - r * (0.78f - i * 0.10f),
+                          r * (1.56f - i * 0.20f), r * (1.56f - i * 0.20f),
+                          -2.8f + i * 0.55f, -1.0f + i * 0.55f, true, 1.5f);
+            }
+        }
+        else if (currentSkin == 4) // exposed electronic contact pads
+        {
+            for (int i = 0; i < 4; ++i)
+            {
+                const float a = juce::MathConstants<float>::halfPi * static_cast<float>(i);
+                const float px = cx + std::cos(a) * r * 0.78f - 2.0f;
+                const float py = cy + std::sin(a) * r * 0.78f - 2.0f;
+                g.setColour(accent.withAlpha(0.82f));
+                g.fillRect(px, py, 4.0f, 4.0f);
+                g.setColour(juce::Colours::white.withAlpha(0.55f));
+                g.drawRect(px, py, 4.0f, 4.0f, 0.7f);
+            }
+        }
+        else if (currentSkin == 5) // four-point gothic crest
+        {
+            for (int i = 0; i < 4; ++i)
+            {
+                const float a = juce::MathConstants<float>::halfPi * static_cast<float>(i);
+                const float px = cx + std::cos(a) * r * 0.70f;
+                const float py = cy + std::sin(a) * r * 0.70f;
+                juce::Path diamond;
+                diamond.startNewSubPath(px, py - 3.2f);
+                diamond.lineTo(px + 2.2f, py);
+                diamond.lineTo(px, py + 3.2f);
+                diamond.lineTo(px - 2.2f, py);
+                diamond.closeSubPath();
+                g.setColour(accent.withAlpha(0.75f));
+                g.fillPath(diamond);
+            }
+        }
+        else if (currentSkin == 6) // distressed diagonal grip marks
+        {
+            for (int i = 0; i < 9; ++i)
+            {
+                const float a = -2.6f + static_cast<float>(i) * 0.65f;
+                const float px = cx + std::cos(a) * r * 0.73f;
+                const float py = cy + std::sin(a) * r * 0.73f;
+                g.setColour(juce::Colour(0xffffd34e).withAlpha(0.75f));
+                g.drawLine(px - 2.0f, py + 2.0f, px + 2.0f, py - 2.0f, 1.3f);
+            }
+        }
+        else if (currentSkin == 7) // skateboard-style radial grip grooves
+        {
+            for (int i = 0; i < 16; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 16.0f;
+                g.setColour(juce::Colours::black.withAlpha(0.30f));
+                g.drawLine(cx + std::cos(a) * r * 0.62f, cy + std::sin(a) * r * 0.62f,
+                           cx + std::cos(a) * r * 0.80f, cy + std::sin(a) * r * 0.80f, 1.0f);
+            }
+        }
+        else // bronze radial engraving
+        {
+            for (int i = 0; i < 20; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 20.0f;
+                const float inner = (i % 5 == 0 ? 0.76f : 0.82f) * r;
+                g.setColour(juce::Colour(0xffe5c28a).withAlpha(i % 5 == 0 ? 0.80f : 0.40f));
+                g.drawLine(cx + std::cos(a) * inner, cy + std::sin(a) * inner,
+                           cx + std::cos(a) * r * 0.92f, cy + std::sin(a) * r * 0.92f,
+                           i % 5 == 0 ? 1.5f : 0.8f);
+            }
+        }
+    }
+
     const float pointerLength = r * (isModuleSelector ? 0.76f : 0.72f);
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawLine(cx+1.2f, cy+1.5f, cx+std::sin(angle)*pointerLength+1.2f,
