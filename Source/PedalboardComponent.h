@@ -40,13 +40,16 @@ private:
     void itemDropped(const SourceDetails&) override;
     void selectEffect(int effectIndex);
     void refreshTiles();
+    void rebuildLibrary();
+    void updateLibraryStatus();
     static int effectIndexForCatalogueId(int catalogueId) noexcept;
     static juce::Colour pedalColour(int colourId) noexcept;
 
     UniversalFXEngineAudioProcessor& processorRef;
-    juce::Label sectionTitle, displayLabel, colourLabel;
-    juce::ComboBox librarySelector, colourSelector;
-    juce::TextButton addButton { "ADD MODULE" }, removeButton { "REMOVE" };
+    juce::Label sectionTitle, displayLabel, colourLabel, libraryStatus;
+    juce::TextEditor librarySearch;
+    juce::ComboBox categorySelector, librarySelector, colourSelector;
+    juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
     std::array<std::unique_ptr<PedalTile>, 3> tiles;
     int selectedEffect = 0;
     bool modularRack = false;

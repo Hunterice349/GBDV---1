@@ -48,19 +48,34 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     const int position = static_cast<int>(std::find(order.begin(), order.end(), effectIndex) - order.begin()) + 1;
     const auto colour = pedalColour(owner.processorRef.getPedalColorId(effectIndex));
     auto b = getLocalBounds().toFloat().reduced(3.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.55f));
-    g.fillRoundedRectangle(b.translated(0, 3), owner.modularRack ? 5.0f : 10.0f);
-    g.setGradientFill(juce::ColourGradient(colour.brighter(selected ? 0.48f : 0.22f),
-        b.getTopLeft(), colour.darker(0.72f), b.getBottomRight(), false));
-    g.fillRoundedRectangle(b, owner.modularRack ? 5.0f : 10.0f);
-    g.setColour(selected ? juce::Colour(0xffffd18a) : juce::Colours::white.withAlpha(0.28f));
-    g.drawRoundedRectangle(b.reduced(1), owner.modularRack ? 5.0f : 10.0f, selected ? 2.2f : 1.0f);
+    const float radius = owner.modularRack ? 5.0f : 10.0f;
+    if (selected)
+    {
+        g.setColour(colour.withAlpha(0.16f));
+        g.fillRoundedRectangle(b.expanded(5.0f), radius + 5.0f);
+    }
+    g.setColour(juce::Colours::black.withAlpha(0.62f));
+    g.fillRoundedRectangle(b.translated(0, 5), radius);
+    g.setGradientFill(juce::ColourGradient(colour.brighter(selected ? 0.62f : 0.34f),
+        b.getTopLeft(), colour.darker(0.78f), b.getBottomRight(), false));
+    g.fillRoundedRectangle(b, radius);
+    g.setColour(juce::Colours::white.withAlpha(0.25f));
+    g.drawLine(b.getX()+radius, b.getY()+1.0f, b.getRight()-radius, b.getY()+1.0f, 1.2f);
+    g.setColour(selected ? juce::Colour(0xffffd8a2) : juce::Colours::white.withAlpha(0.24f));
+    g.drawRoundedRectangle(b.reduced(1), radius, selected ? 2.3f : 1.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.30f));
+    g.drawRoundedRectangle(b.reduced(3), juce::jmax(2.0f, radius-2.0f), 0.8f);
     g.setColour(juce::Colours::white.withAlpha(active ? 0.98f : 0.42f));
     g.setFont(juce::Font(juce::FontOptions(owner.modularRack ? 11.5f : 13.0f).withStyle("Bold")));
     g.drawFittedText(juce::String(position).paddedLeft('0', 2) + "  " + effectName(effectIndex),
                      getLocalBounds().reduced(8, 8), juce::Justification::centred, 1);
-    g.setColour(active ? juce::Colour(0xffa7ffb5) : juce::Colour(0xffffa69b));
+    const auto led = active ? juce::Colour(0xff8dffbd) : juce::Colour(0xffff8c86);
+    g.setColour(led.withAlpha(active ? 0.18f : 0.10f));
+    g.fillEllipse(b.getRight()-19, b.getY()+5, 14, 14);
+    g.setColour(led);
     g.fillEllipse(b.getRight() - 15, b.getY() + 9, 6, 6);
+    g.setColour(juce::Colours::white.withAlpha(0.58f));
+    g.drawEllipse(b.getRight() - 15, b.getY() + 9, 6, 6, 0.7f);
     g.setColour(juce::Colours::white.withAlpha(0.72f));
     g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
     g.drawText(active ? (selected ? "SELECTED  /  ACTIVE" : "IN SIGNAL CHAIN") : "AVAILABLE MODULE",
@@ -96,23 +111,37 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     displayLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
     addAndMakeVisible(displayLabel);
 
-    const auto catalogue = ufx::getEffectCatalogue();
-    int itemId = 1, firstAvailable = 0;
-    for (const auto& effect : catalogue)
-    {
-        const auto available = ufx::isEffectAvailable(effect);
-        const auto suffix = available ? "  •  READY" :
-            (effect.status == ufx::EffectStatus::inDevelopment ? "  •  IN DEVELOPMENT" : "  •  PLANNED");
-        librarySelector.addItem(juce::String(effect.name.data()) + suffix, itemId);
-        if (available && firstAvailable == 0) firstAvailable = itemId;
-        ++itemId;
-    }
-    if (firstAvailable == 0) firstAvailable = 1;
-    librarySelector.setSelectedId(firstAvailable, juce::dontSendNotification);
-    librarySelector.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff11151b));
+    librarySearch.setTextToShowWhenEmpty("SEARCH EFFECTS  /  e.g. fuzz, delay, space", juce::Colour(0xff8d8798));
+    librarySearch.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff11101a));
+    librarySearch.setColour(juce::TextEditor::textColourId, juce::Colours::white);
+    librarySearch.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff6f4a91));
+    librarySearch.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colour(0xffbd83ff));
+    librarySearch.onTextChange = [this] { rebuildLibrary(); };
+    addAndMakeVisible(librarySearch);
+
+    categorySelector.addItem("ALL CATEGORIES", 1);
+    categorySelector.addItem("DRIVE", 2);
+    categorySelector.addItem("AMP / CAB", 3);
+    categorySelector.addItem("MODULATION", 4);
+    categorySelector.addItem("TIME / SPACE", 5);
+    categorySelector.addItem("DYNAMICS", 6);
+    categorySelector.addItem("STEREO", 7);
+    categorySelector.addItem("VOCAL", 8);
+    categorySelector.addItem("RESTORATION", 9);
+    categorySelector.setSelectedId(1, juce::dontSendNotification);
+    categorySelector.onChange = [this] { rebuildLibrary(); };
+    addAndMakeVisible(categorySelector);
+
+    librarySelector.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff11101a));
     librarySelector.setColour(juce::ComboBox::textColourId, juce::Colours::white);
-    librarySelector.onChange = [this] { refreshTiles(); };
+    librarySelector.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff6f4a91));
+    librarySelector.onChange = [this] { updateLibraryStatus(); refreshTiles(); };
     addAndMakeVisible(librarySelector);
+    libraryStatus.setColour(juce::Label::textColourId, juce::Colour(0xffc6b3db));
+    libraryStatus.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
+    libraryStatus.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(libraryStatus);
+    rebuildLibrary();
 
     addButton.onClick = [this]
     {
@@ -124,7 +153,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         }
         refreshTiles();
     };
-    addButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff783b42));
+    addButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff65418a));
     addButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     addAndMakeVisible(addButton);
 
@@ -201,10 +230,20 @@ void GBDVPedalboardComponent::selectEffectByIndex(int index)
 void GBDVPedalboardComponent::selectNextEffect(int direction)
 {
     const auto order = processorRef.getEffectOrder();
-    auto it = std::find(order.begin(), order.end(), selectedEffect);
-    int slot = it == order.end() ? 0 : static_cast<int>(it - order.begin());
-    slot = (slot + (direction < 0 ? 2 : 1)) % 3;
-    selectEffect(order[static_cast<std::size_t>(slot)]);
+    std::array<int, 3> active {};
+    int count = 0;
+    for (const int effect : order)
+        if (processorRef.isEffectInChain(effect))
+            active[static_cast<std::size_t>(count++)] = effect;
+    if (count == 0)
+    {
+        selectEffect(0);
+        return;
+    }
+    auto it = std::find(active.begin(), active.begin() + count, selectedEffect);
+    int slot = it == active.begin() + count ? 0 : static_cast<int>(it - active.begin());
+    slot = (slot + (direction < 0 ? count - 1 : 1)) % count;
+    selectEffect(active[static_cast<std::size_t>(slot)]);
 }
 
 void GBDVPedalboardComponent::setDisplayMode(bool rack)
@@ -212,6 +251,56 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
     modularRack = rack;
     repaint();
     for (auto& tile : tiles) if (tile) tile->repaint();
+}
+
+void GBDVPedalboardComponent::rebuildLibrary()
+{
+    const auto catalogue = ufx::getEffectCatalogue();
+    std::array<const ufx::EffectDescriptor*, 14> matches {};
+    const auto query = librarySearch.getText().trim().toStdString();
+    const auto count = ufx::searchEffects(query, matches);
+    const int category = categorySelector.getSelectedId();
+    const int previousSelection = librarySelector.getSelectedId();
+    librarySelector.clear(juce::dontSendNotification);
+    int firstItem = 0;
+    int newId = 1;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const auto* effect = matches[i];
+        if (effect == nullptr) continue;
+        const auto cat = juce::String(effect->category.data());
+        const bool categoryMatches = category == 1
+            || (category == 2 && cat == "Drive")
+            || (category == 3 && cat == "Amp & Cabinet")
+            || (category == 4 && cat == "Modulation")
+            || (category == 5 && cat == "Time & Space")
+            || (category == 6 && cat == "Dynamics")
+            || (category == 7 && cat == "Stereo")
+            || (category == 8 && cat == "Vocal")
+            || (category == 9 && cat == "Restoration");
+        if (!categoryMatches) continue;
+        const auto catalogueIndex = static_cast<int>(effect - catalogue.data());
+        const auto status = ufx::isEffectAvailable(*effect) ? "  •  READY"
+            : (effect->status == ufx::EffectStatus::inDevelopment ? "  •  IN DEV" : "  •  PLANNED");
+        librarySelector.addItem(juce::String(effect->name.data()) + status, catalogueIndex + 1);
+        if (firstItem == 0) firstItem = catalogueIndex + 1;
+    }
+    const bool previousStillVisible = librarySelector.indexOfItemId(previousSelection) >= 0;
+    librarySelector.setSelectedId(previousStillVisible ? previousSelection : firstItem,
+                                  juce::dontSendNotification);
+    updateLibraryStatus();
+}
+
+void GBDVPedalboardComponent::updateLibraryStatus()
+{
+    const int catalogueId = librarySelector.getSelectedId();
+    const int index = effectIndexForCatalogueId(catalogueId);
+    if (index >= 0)
+        libraryStatus.setText("READY  /  CLICK ADD FX TO INSERT", juce::dontSendNotification);
+    else if (catalogueId > 0)
+        libraryStatus.setText("COMING SOON  /  DSP NOT AVAILABLE YET", juce::dontSendNotification);
+    else
+        libraryStatus.setText("NO MATCHES  /  TRY ANOTHER SEARCH", juce::dontSendNotification);
 }
 
 void GBDVPedalboardComponent::refreshTiles()
@@ -258,13 +347,21 @@ void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 void GBDVPedalboardComponent::paint(juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced(2);
-    const auto top = modularRack ? juce::Colour(0xff252b35) : juce::Colour(0xff171b22);
-    const auto bottom = modularRack ? juce::Colour(0xff10151e) : juce::Colour(0xff080b10);
-    g.setGradientFill(juce::ColourGradient(top, b.getTopLeft(), bottom, b.getBottomRight(), false));
+    const int skin = processorRef.getUiSkinId();
+    const auto accent = skin == 3 ? juce::Colour(0xffb77aff)
+        : (skin == 1 ? juce::Colour(0xffc3cbd3) : juce::Colour(0xffff786e));
+    const auto top = modularRack ? juce::Colour(0xff252333)
+        : (skin == 3 ? juce::Colour(0xff241333) : juce::Colour(0xff171b22));
+    const auto bottom = modularRack ? juce::Colour(0xff0d1019) : juce::Colour(0xff080b10);
+    g.setColour(juce::Colours::black.withAlpha(0.58f));
+    g.fillRoundedRectangle(b.translated(0, 4), modularRack ? 7.0f : 13.0f);
+    g.setGradientFill(juce::ColourGradient(top.brighter(0.12f), b.getTopLeft(), bottom, b.getBottomRight(), false));
     g.fillRoundedRectangle(b, modularRack ? 7.0f : 13.0f);
-    g.setColour(juce::Colour(0xffff786e).withAlpha(0.62f));
-    g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.2f);
-    g.setColour(juce::Colours::white.withAlpha(0.035f));
+    g.setColour(juce::Colours::white.withAlpha(0.12f));
+    g.drawRoundedRectangle(b.reduced(1.0f), modularRack ? 6.0f : 12.0f, 1.0f);
+    g.setColour(accent.withAlpha(0.68f));
+    g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
+    g.setColour(juce::Colours::white.withAlpha(0.025f));
     for (float y = b.getY() + 4; y < b.getBottom(); y += 5)
         g.drawLine(b.getX() + 4, y, b.getRight() - 4, y, 0.5f);
 }
@@ -300,11 +397,16 @@ void GBDVPedalboardComponent::resized()
             tile->setBounds({});
         }
     }
-    area.removeFromTop(10);
-    auto controls = area.removeFromTop(30);
-    librarySelector.setBounds(controls.removeFromLeft(juce::jmin(310, controls.getWidth() / 2)).reduced(2));
-    addButton.setBounds(controls.removeFromLeft(112).reduced(2));
-    removeButton.setBounds(controls.removeFromLeft(82).reduced(2));
-    colourLabel.setBounds(controls.removeFromLeft(92));
-    colourSelector.setBounds(controls.removeFromLeft(120).reduced(2));
+    area.removeFromTop(7);
+    auto searchRow = area.removeFromTop(27);
+    librarySearch.setBounds(searchRow.removeFromLeft(juce::jmin(280, searchRow.getWidth() / 2)).reduced(2));
+    categorySelector.setBounds(searchRow.removeFromLeft(148).reduced(2));
+    librarySelector.setBounds(searchRow.reduced(2));
+    area.removeFromTop(1);
+    auto actionRow = area.removeFromTop(26);
+    addButton.setBounds(actionRow.removeFromLeft(112).reduced(2));
+    removeButton.setBounds(actionRow.removeFromLeft(82).reduced(2));
+    colourLabel.setBounds(actionRow.removeFromLeft(92));
+    colourSelector.setBounds(actionRow.removeFromLeft(120).reduced(2));
+    libraryStatus.setBounds(actionRow.reduced(4, 0));
 }

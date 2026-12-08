@@ -6,21 +6,21 @@ namespace
 juce::Colour backgroundFor(int skin)
 {
     if (skin == 1) return juce::Colour(0xff11161b);
-    if (skin == 3) return juce::Colour(0xff101827);
+    if (skin == 3) return juce::Colour(0xff100b20);
     if (skin == 4) return juce::Colour(0xff07140f);
     return juce::Colour(0xff120b0e);
 }
 juce::Colour panelFor(int skin)
 {
     if (skin == 1) return juce::Colour(0xff303943);
-    if (skin == 3) return juce::Colour(0xff1a2940);
+    if (skin == 3) return juce::Colour(0xff26143f);
     if (skin == 4) return juce::Colour(0xff173329);
     return juce::Colour(0xff30191e);
 }
 juce::Colour accentFor(int skin, float phase)
 {
     if (skin == 1) return juce::Colour(0xffc3cbd3);
-    if (skin == 3) return juce::Colour::fromHSV(0.53f + 0.025f * std::sin(phase), 0.65f, 1.0f, 1.0f);
+    if (skin == 3) return juce::Colour::fromHSV(0.765f + 0.018f * std::sin(phase), 0.78f, 1.0f, 1.0f);
     if (skin == 4) return juce::Colour(0xff70e5ac);
     return juce::Colour(0xffff685d);
 }
@@ -46,36 +46,81 @@ void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                                 float pos, float start, float end, juce::Slider& s)
 {
+    const bool isModuleSelector = s.getName() == "module-selector";
     const float d = static_cast<float>(juce::jmin(w, h));
-    const float r = d * 0.36f;
-    const float cx = x + w * 0.5f, cy = y + h * 0.43f;
+    const float r = d * (isModuleSelector ? 0.385f : 0.36f);
+    const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.46f : 0.43f);
     const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
-    const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35) : juce::Colour(0xff17171d);
-    const auto light = currentSkin == 1 ? juce::Colour(0xffc5cbd0) : juce::Colour(0xff85828a);
-    g.setColour(juce::Colours::black.withAlpha(0.62f));
-    g.fillEllipse(cx-r-2, cy-r+3, (r+2)*2, (r+2)*2);
+    const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35)
+        : (currentSkin == 3 ? juce::Colour(0xff1a102b) : juce::Colour(0xff17171d));
+    const auto mid = currentSkin == 1 ? juce::Colour(0xff89939d)
+        : (currentSkin == 3 ? juce::Colour(0xff6c4a8f) : juce::Colour(0xff77727e));
+    const auto light = currentSkin == 1 ? juce::Colour(0xffe0e5e9)
+        : (currentSkin == 3 ? juce::Colour(0xffd5b9ff) : juce::Colour(0xffaaa4b0));
+
+    if (isModuleSelector)
+    {
+        for (int layer = 4; layer >= 1; --layer)
+        {
+            g.setColour(accent.withAlpha((0.025f + 0.012f * std::sin(animationPhase)) / layer));
+            g.drawEllipse(cx-r-layer*2.4f, cy-r-layer*2.4f,
+                          (r+layer*2.4f)*2.0f, (r+layer*2.4f)*2.0f, 2.0f);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.58f));
+        g.fillEllipse(cx-r-4.0f, cy-r+5.0f, (r+4.0f)*2.0f, (r+4.0f)*2.0f);
+    }
+    else
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.58f));
+        g.fillEllipse(cx-r-2.0f, cy-r+3.0f, (r+2.0f)*2.0f, (r+2.0f)*2.0f);
+    }
+
+    const float ringRadius = r * (isModuleSelector ? 1.30f : 1.22f);
     juce::Path track;
-    track.addCentredArc(cx, cy, r*1.22f, r*1.22f, 0, start, end, true);
-    g.setColour(accent.withAlpha(0.24f));
-    g.strokePath(track, juce::PathStrokeType(3.0f));
+    track.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, end, true);
+    g.setColour(accent.withAlpha(isModuleSelector ? 0.24f : 0.20f));
+    g.strokePath(track, juce::PathStrokeType(isModuleSelector ? 5.0f : 3.2f,
+        juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
     const float angle = start + pos * (end-start);
     juce::Path value;
-    value.addCentredArc(cx, cy, r*1.22f, r*1.22f, 0, start, angle, true);
-    g.setColour(accent);
-    g.strokePath(value, juce::PathStrokeType(3.4f));
-    g.setGradientFill(juce::ColourGradient(light, cx-r*0.55f, cy-r*0.7f,
-                                           dark, cx+r*0.7f, cy+r*0.8f, true));
-    g.fillEllipse(cx-r, cy-r, r*2, r*2);
-    g.setColour(juce::Colours::white.withAlpha(0.25f));
-    g.drawEllipse(cx-r, cy-r, r*2, r*2, 1.0f);
-    g.setColour(juce::Colours::white);
-    g.drawLine(cx, cy, cx+std::sin(angle)*r*0.72f, cy-std::cos(angle)*r*0.72f,
-               juce::jmax(1.5f, r*0.07f));
-    if (currentSkin > 2)
+    value.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, angle, true);
+    g.setColour(accent.withAlpha(0.96f));
+    g.strokePath(value, juce::PathStrokeType(isModuleSelector ? 5.4f : 3.5f,
+        juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    if (isModuleSelector)
     {
-        g.setColour(accent.withAlpha(0.10f + 0.04f*std::sin(animationPhase)));
-        g.drawEllipse(cx-r-2, cy-r-2, (r+2)*2, (r+2)*2, 1.2f);
+        for (int tick = 0; tick <= 12; ++tick)
+        {
+            const float a = start + (end-start) * static_cast<float>(tick) / 12.0f;
+            const float inner = ringRadius + 5.0f;
+            const float outer = inner + (tick % 3 == 0 ? 5.0f : 2.5f);
+            g.setColour(juce::Colours::white.withAlpha(tick % 3 == 0 ? 0.62f : 0.25f));
+            g.drawLine(cx + std::sin(a)*inner, cy - std::cos(a)*inner,
+                       cx + std::sin(a)*outer, cy - std::cos(a)*outer, 1.1f);
+        }
     }
+
+    g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
+                                           dark, cx+r*0.78f, cy+r*0.82f, true));
+    g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
+    g.setColour(mid.withAlpha(0.92f));
+    g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
+                  isModuleSelector ? 2.4f : 1.2f);
+    g.setColour(juce::Colours::white.withAlpha(0.32f));
+    g.drawArc(cx-r*0.82f, cy-r*0.82f, r*1.64f, r*1.64f,
+              start+0.18f, end-0.18f, 0.0f, 1.2f);
+
+    const float pointerLength = r * (isModuleSelector ? 0.76f : 0.72f);
+    g.setColour(juce::Colours::black.withAlpha(0.55f));
+    g.drawLine(cx+1.2f, cy+1.5f, cx+std::sin(angle)*pointerLength+1.2f,
+               cy-std::cos(angle)*pointerLength+1.5f, isModuleSelector ? 5.0f : 3.4f);
+    g.setColour(juce::Colours::white.withAlpha(0.96f));
+    g.drawLine(cx, cy, cx+std::sin(angle)*pointerLength,
+               cy-std::cos(angle)*pointerLength, isModuleSelector ? 3.0f : 2.0f);
+    g.setColour(accent.brighter(0.55f));
+    g.fillEllipse(cx-2.6f, cy-2.6f, 5.2f, 5.2f);
 }
 
 UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(UniversalFXEngineAudioProcessor& p)
@@ -132,6 +177,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     selectorLabel.setText("MODULE SELECT", juce::dontSendNotification);
     selectorLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(selectorLabel);
+    selectorKnob.setName("module-selector");
+    selectorKnob.setLookAndFeel(&materialLookAndFeel);
     selectorKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     selectorKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
     selectorKnob.setRange(0, 2, 1);
@@ -268,6 +315,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
     statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
+    selectorKnob.setColour(juce::Slider::rotarySliderFillColourId, accent);
+    selectorKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
     repaint();
     if (skin == 3 || skin == 4) startTimerHz(30);
 }
@@ -294,14 +343,32 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(outer.reduced(3.0f * scaleFactor), 19.0f * scaleFactor, 5.0f * scaleFactor);
+    g.setColour(juce::Colours::white.withAlpha(0.10f));
+    g.drawRoundedRectangle(outer.reduced(2.0f * scaleFactor), 20.0f * scaleFactor, 1.0f * scaleFactor);
     g.setColour(accent.withAlpha(0.78f));
     g.drawRoundedRectangle(outer, 22.0f * scaleFactor, 1.4f * scaleFactor);
+    // Four recessed chassis fasteners make the enclosure read as a physical unit.
+    for (const auto point : { outer.getTopLeft().translated(17.0f, 17.0f),
+                              outer.getTopRight().translated(-17.0f, 17.0f),
+                              outer.getBottomLeft().translated(17.0f, -17.0f),
+                              outer.getBottomRight().translated(-17.0f, -17.0f) })
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.52f));
+        g.fillEllipse(point.x - 4.0f, point.y - 4.0f, 8.0f, 8.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.28f));
+        g.drawLine(point.x - 2.0f, point.y - 1.5f, point.x + 2.0f, point.y + 1.5f, 0.8f);
+    }
 
     auto display = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
     g.setColour(juce::Colours::black.withAlpha(0.65f));
     g.fillRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor);
-    g.setColour(accent.withAlpha(0.20f));
-    g.drawRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor, 3.0f * scaleFactor);
+    g.setColour(accent.withAlpha(0.08f));
+    g.fillRoundedRectangle(display.expanded(9.0f * scaleFactor), 20.0f * scaleFactor);
+    g.setColour(accent.withAlpha(0.32f));
+    g.drawRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor, 2.0f * scaleFactor);
+    g.setColour(juce::Colours::white.withAlpha(0.12f));
+    g.drawLine(display.getX() + 14.0f, display.getY() + 2.0f,
+               display.getRight() - 14.0f, display.getY() + 2.0f, 1.0f);
 
     // Recessed hardware-control deck and engraved legends.
     auto deck = juce::Rectangle<float>(outer.getX() + 28.0f * scaleFactor,
