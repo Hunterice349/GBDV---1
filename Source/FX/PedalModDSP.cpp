@@ -132,6 +132,9 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
         const double increment = twoPi * std::clamp(lfoHz, 0.01, 4000.0) / sampleRateHz;
         const float filterAlpha = static_cast<float>(1.0 - std::exp(
             -twoPi * std::min(18000.0, 500.0 + 17500.0 * t) / sampleRateHz));
+        // Read both channels' previous filtered returns before either channel
+        // is updated, keeping ping-pong feedback symmetric and block-order safe.
+        const auto previousLowPassState = lowPassState;
 
         for (int ch = 0; ch < count; ++ch)
         {
@@ -203,7 +206,8 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
                     // delay is conventional stereo; at full depth it becomes
                     // a pronounced ping-pong return.
                     const float feedbackSource = count > 1
-                        ? processed * (1.0f - d) + lowPassState[static_cast<std::size_t>(1 - ch)] * d
+                        ? processed * (1.0f - d)
+                            + previousLowPassState[static_cast<std::size_t>(1 - ch)] * d
                         : processed;
                     writeDelay(ch, dry + feedbackSource * fb);
                     break;
