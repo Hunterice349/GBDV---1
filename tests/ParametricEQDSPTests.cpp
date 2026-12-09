@@ -195,7 +195,7 @@ void testAggressiveAutomationSettlesWithoutSelfOscillation()
                 }
         }
 
-        eq.setParameters({ 0.0f, 0.0f, 1000.0f, 0.9f, 0.0f, 0.0f, 0.0f, false });
+        eq.setParameters({ 0.0f, 0.0f, 1000.0f, 0.9f, 0.0f, 0.0f, 1.0f, true });
         const int settlingBlocks = static_cast<int>(sampleRate * 3.0 / blockSize);
         float tailPeak = 0.0f;
         for (int block = 0; block < settlingBlocks; ++block)
