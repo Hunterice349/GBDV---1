@@ -33,8 +33,8 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
             std::memory_order_relaxed);
     parameters.state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     parameters.state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
-    parameters.state.setProperty("effectOrderCode", effectOrderCode.load(), nullptr);
-    parameters.state.setProperty("activeEffectMask", activeEffectMask.load(), nullptr);
+    parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load()), nullptr);
+    parameters.state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load()), nullptr);
     for (int i = 0; i < 10; ++i)
         parameters.state.setProperty("pedalColor" + juce::String(i),
             pedalColorIds[static_cast<std::size_t>(i)].load(), nullptr);
@@ -185,7 +185,7 @@ int UniversalFXEngineAudioProcessor::getPedalColorId(int effectIndex) const noex
 
 void UniversalFXEngineAudioProcessor::setPedalColorId(int effectIndex, int colorId)
 {
-    if (effectIndex < 0 || effectIndex > 3) return;
+    if (effectIndex < 0 || effectIndex >= 10) return;
     const auto safeColor = juce::jlimit(1, 8, colorId);
     pedalColorIds[static_cast<std::size_t>(effectIndex)].store(safeColor, std::memory_order_relaxed);
     parameters.state.setProperty("pedalColor" + juce::String(effectIndex), safeColor, nullptr);
@@ -500,7 +500,7 @@ const juce::String UniversalFXEngineAudioProcessor::getName() const { return Juc
 bool UniversalFXEngineAudioProcessor::acceptsMidi() const { return false; }
 bool UniversalFXEngineAudioProcessor::producesMidi() const { return false; }
 bool UniversalFXEngineAudioProcessor::isMidiEffect() const { return false; }
-double UniversalFXEngineAudioProcessor::getTailLengthSeconds() const { return 0.65; }
+double UniversalFXEngineAudioProcessor::getTailLengthSeconds() const { return 2.5; }
 int UniversalFXEngineAudioProcessor::getNumPrograms() { return 1; }
 int UniversalFXEngineAudioProcessor::getCurrentProgram() { return 0; }
 void UniversalFXEngineAudioProcessor::setCurrentProgram(int index) { juce::ignoreUnused(index); }
