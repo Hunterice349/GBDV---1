@@ -106,27 +106,6 @@ void DelayDSP::setParameters(const Parameters& parameters) noexcept
     stereoSpreadAmount.setTarget(safeSpread, rampLength);
 }
 
-float DelayDSP::readDelaySample(
-    const std::vector<float>& buffer, float delaySamples) const noexcept
-{
-    if (buffer.size() < 4u)
-        return 0.0f;
-
-    const auto size = static_cast<float>(buffer.size());
-    const auto safeDelay = std::clamp(delaySamples, 1.0f, size - 2.0f);
-    auto readPosition = static_cast<float>(writePositions[0]) - safeDelay;
-
-    while (readPosition < 0.0f)
-        readPosition += size;
-    while (readPosition >= size)
-        readPosition -= size;
-
-    const auto index0 = static_cast<std::size_t>(readPosition);
-    const auto index1 = (index0 + 1u) % buffer.size();
-    const auto fraction = readPosition - static_cast<float>(index0);
-    return buffer[index0] + (buffer[index1] - buffer[index0]) * fraction;
-}
-
 void DelayDSP::processBlock(
     float* const* channels, int numChannels, int numSamples) noexcept
 {
