@@ -58,6 +58,20 @@ jobs:
           New-Item -ItemType Directory -Force -Path $package | Out-Null
           Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
 
+          # Enforce the installed VST3 bundle limit, not the compressed ZIP size.
+          $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
+          if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
+            throw "Expected VST3 bundle was not found: $pluginBundle"
+          }
+          $pluginBytes = (Get-ChildItem -LiteralPath $pluginBundle -File -Recurse |
+            Measure-Object -Property Length -Sum).Sum
+          if ($null -eq $pluginBytes) { $pluginBytes = 0 }
+          $pluginMiB = [math]::Round($pluginBytes / 1MB, 2)
+          Write-Host "Uncompressed VST3 bundle size: $pluginMiB MiB (limit: 10.00 MiB)."
+          if ($pluginBytes -gt (10 * 1024 * 1024)) {
+            throw "VST3 bundle exceeds the strict 10 MiB size limit. Reduce embedded assets before publishing."
+          }
+
           @"
           HUNTERICE RECORDS - GBDV-1
           Windows x64 VST3 package
