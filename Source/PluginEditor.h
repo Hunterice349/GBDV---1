@@ -11,6 +11,7 @@ public:
     void setMaterial(int skin, float phase) noexcept;
     juce::Label* createSliderTextBox(juce::Slider&) override;
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
+    void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
 private:
     int currentSkin = 2;
     float animationPhase = 0.0f;
