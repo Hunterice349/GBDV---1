@@ -9,6 +9,7 @@ on:
       - feature/genre-skins-effects-catalogue
       - feature/artist-skins-3d-library
       - fix/full-panel-skins-safe-sorting
+      - feature/gbdv-pre94-pedalboard-rack
   pull_request:
     branches:
       - main
@@ -17,6 +18,7 @@ on:
       - feature/3d-studio-expansion
       - feature/genre-skins-effects-catalogue
       - fix/full-panel-skins-safe-sorting
+      - feature/gbdv-pre94-pedalboard-rack
   workflow_dispatch:
 
 permissions:
