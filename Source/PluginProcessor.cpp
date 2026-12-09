@@ -169,7 +169,7 @@ void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool act
     if (auto* parameter = parameters.getParameter(parameterId))
         parameter->setValueNotifyingHost(active ? 1.0f : 0.0f);
 
-    parameters.state.setProperty("activeEffectMask", mask, nullptr);
+    parameters.state.setProperty("activeEffectMask", static_cast<int>(mask), nullptr);
     if (uiSettingsFile != nullptr)
     {
         uiSettingsFile->setValue("activeEffectMask", static_cast<int>(mask));
@@ -520,7 +520,7 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
     state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
-    state.setProperty("activeEffectMask", activeEffectMask.load(std::memory_order_relaxed), nullptr);
+    state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load(std::memory_order_relaxed)), nullptr);
     for (int i = 0; i < 10; ++i)
         state.setProperty("pedalColor" + juce::String(i), getPedalColorId(i), nullptr);
     if (const auto xml = state.createXml())
