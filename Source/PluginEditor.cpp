@@ -1278,7 +1278,13 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     if (initialSkin >= 29 && initialSkin <= 68)
         artworkSelector.setSelectedId(initialSkin, juce::dontSendNotification);
     else
-        skinSelector.setSelectedId(juce::jlimit(1, 10, initialSkin), juce::dontSendNotification);
+    {
+        const int safeFactorySkin = juce::jlimit(1, 10, initialSkin);
+        skinSelector.setSelectedId(safeFactorySkin, juce::dontSendNotification);
+        // Retire hidden legacy collection IDs without leaving a stale visual selection.
+        if (initialSkin != safeFactorySkin)
+            processorRef.setUiSkinId(safeFactorySkin);
+    }
 
     skinGalleryButton.setTooltip("Browse artwork previews, import your own image skins, apply or remove custom skins");
     skinGalleryButton.onClick = [this]
