@@ -4,11 +4,13 @@
 #include <atomic>
 #include <array>
 #include <memory>
+#include <cstdint>
 
 #include "FX/OverdriveDSP.h"
 #include "FX/FuzzDSP.h"
 #include "FX/ChorusDSP.h"
 #include "FX/HardClipDSP.h"
+#include "FX/PedalModDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -47,8 +49,8 @@ public:
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
 
-    std::array<int, 4> getEffectOrder() const noexcept;
-    void setEffectOrder(const std::array<int, 4>& order);
+    std::array<int, 10> getEffectOrder() const noexcept;
+    void setEffectOrder(const std::array<int, 10>& order);
     bool isEffectInChain(int effectIndex) const noexcept;
     void setEffectInChain(int effectIndex, bool active);
     int getPedalColorId(int effectIndex) const noexcept;
@@ -61,9 +63,9 @@ private:
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
-    std::atomic<int> effectOrderCode { 0xe4 }; // [0, 1, 2, 3]
-    std::atomic<int> activeEffectMask { 0x07 };
-    std::array<std::atomic<int>, 4> pedalColorIds { 2, 4, 3, 1 };
+    std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
+    std::atomic<std::uint32_t> activeEffectMask { 0x07 };
+    std::array<std::atomic<int>, 10> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -95,6 +97,16 @@ private:
     std::atomic<float>* clipLevelParameter = nullptr;
     std::atomic<float>* clipMixParameter = nullptr;
     std::atomic<float>* clipEnabledParameter = nullptr;
+
+    std::array<std::array<std::atomic<float>*, 7>, 6> pedalModParameters {};
+    std::array<ufx::PedalModDSP, 6> pedalModEffects {
+        ufx::PedalModDSP(ufx::PedalModDSP::Mode::phaser),
+        ufx::PedalModDSP(ufx::PedalModDSP::Mode::ringModulator),
+        ufx::PedalModDSP(ufx::PedalModDSP::Mode::flanger),
+        ufx::PedalModDSP(ufx::PedalModDSP::Mode::tremolo),
+        ufx::PedalModDSP(ufx::PedalModDSP::Mode::vibrato),
+        ufx::PedalModDSP(ufx::PedalModDSP::Mode::delay)
+    };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(UniversalFXEngineAudioProcessor)
 };
