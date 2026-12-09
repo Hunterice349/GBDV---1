@@ -9,7 +9,7 @@ juce::String effectName(int index)
 {
     static const juce::StringArray names {
         "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
-        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB"
+        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ"
     };
     return names[juce::jlimit(0, names.size() - 1, index)];
 }
@@ -23,6 +23,7 @@ juce::StringArray parameterIds(int index)
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabMicBlend", "cabMicPosition", "cabMix" };
+    if (index == 11) return { "eqLow", "eqMidGain", "eqMidFrequency", "eqHigh", "eqOutput", "eqMix" };
     if (index >= 4 && index <= 9)
     {
         const auto prefix = modPrefixes[index - 4];
@@ -37,6 +38,7 @@ juce::StringArray parameterNames(int index)
     if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL", "MIX" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "MIC BLEND", "MIC POSITION", "MIX" };
+    if (index == 11) return { "LOW", "MID", "FREQ", "HIGH", "OUTPUT", "MIX" };
     if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 9) return { "TIME", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
@@ -525,6 +527,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     categorySelector.addItem("STEREO", 7);
     categorySelector.addItem("VOCAL", 8);
     categorySelector.addItem("RESTORATION", 9);
+    categorySelector.addItem("TONE / MASTERING", 10);
     categorySelector.setSelectedId(1, juce::dontSendNotification);
     categorySelector.onChange = [this] { rebuildLibrary(); };
     addAndMakeVisible(categorySelector);
@@ -576,7 +579,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     };
     addAndMakeVisible(colourSelector);
 
-    for (int i = 0; i < 11; ++i)
+    for (int i = 0; i < 12; ++i)
     {
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
@@ -627,12 +630,13 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     if (effectId == "fx.mod.vibrato") return 8;
     if (effectId == "fx.time.delay") return 9;
     if (effectId == "fx.amp.cabinet") return 10;
+    if (effectId == "fx.eq.parametric") return 11;
     return -1;
 }
 
 void GBDVPedalboardComponent::selectEffect(int index)
 {
-    selectedEffect = juce::jlimit(0, 10, index);
+    selectedEffect = juce::jlimit(0, 11, index);
     displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
@@ -714,7 +718,8 @@ void GBDVPedalboardComponent::rebuildLibrary()
             || (category == 6 && cat == "Dynamics")
             || (category == 7 && cat == "Stereo")
             || (category == 8 && cat == "Vocal")
-            || (category == 9 && cat == "Restoration");
+            || (category == 9 && cat == "Restoration")
+            || (category == 10 && cat == "Tone & Mastering");
         if (!categoryMatches) continue;
         const auto catalogueIndex = static_cast<int>(effect - catalogue.data());
         const auto status = ufx::isEffectAvailable(*effect) ? "  •  READY"
@@ -752,7 +757,7 @@ void GBDVPedalboardComponent::refreshTiles()
     const auto slotOrder = processorRef.getEffectOrder();
     static const juce::StringArray shortNames {
         "OD", "FUZZ", "CHORUS", "CLIP", "PHASER",
-        "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB"
+        "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB", "EQ"
     };
     for (int slot = 0; slot < 10; ++slot)
     {
@@ -761,7 +766,7 @@ void GBDVPedalboardComponent::refreshTiles()
         const bool occupied = processorRef.isEffectInChain(effect);
         button.setEnabled(occupied);
         button.setButtonText("S" + juce::String(slot + 1) + " "
-            + (occupied ? shortNames[juce::jlimit(0, 10, effect)] : juce::String("EMPTY")));
+            + (occupied ? shortNames[juce::jlimit(0, 11, effect)] : juce::String("EMPTY")));
         button.setTooltip(occupied
             ? "Slot " + juce::String(slot + 1) + " / " + effectName(effect)
                 + " — toggle this chain position"
@@ -778,16 +783,16 @@ void GBDVPedalboardComponent::refreshTiles()
 bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& d)
 {
     const int index = d.description.toString().getIntValue();
-    return d.sourceComponent != nullptr && index >= 0 && index < 11
+    return d.sourceComponent != nullptr && index >= 0 && index < 12
         && processorRef.isEffectInChain(index);
 }
 
 void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 {
     const int sourceIndex = d.description.toString().getIntValue();
-    if (sourceIndex < 0 || sourceIndex > 10) return;
+    if (sourceIndex < 0 || sourceIndex > 11) return;
     int targetIndex = sourceIndex;
-    for (int i = 0; i < 11; ++i)
+    for (int i = 0; i < 12; ++i)
         if (tiles[static_cast<std::size_t>(i)]->getBounds().contains(d.localPosition))
             targetIndex = i;
     auto order = processorRef.getEffectOrder();

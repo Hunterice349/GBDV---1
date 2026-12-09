@@ -1105,7 +1105,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     selectorKnob.setLookAndFeel(&materialLookAndFeel);
     selectorKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     selectorKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    selectorKnob.setRange(0, 2, 1);
+    selectorKnob.setRange(0, 11, 1);
     selectorKnob.setValue(0, juce::dontSendNotification);
     selectorKnob.onValueChange = [this]
     {
