@@ -460,35 +460,14 @@ void drawArtistCollage(juce::Graphics& g, juce::Rectangle<float> b, int skin,
     }
 }
 
-juce::Path makeArtistKnobCap(int skin, float cx, float cy, float r)
+juce::Path makeArtistKnobCap(int, float cx, float cy, float r)
 {
-    juce::Path p;
-    const int points = skin == 11 ? 8 : skin == 12 ? 12 : skin == 13 ? 5
-        : skin == 14 ? 10 : skin == 15 ? 8 : skin == 16 ? 6
-        : skin == 17 ? 4 : skin == 18 ? 9 : skin == 19 ? 8
-        : skin == 20 ? 10 : skin == 21 ? 12 : skin == 22 ? 6
-        : skin == 23 ? 8 : skin == 24 ? 5 : skin == 25 ? 10
-        : skin == 26 ? 8 : skin == 27 ? 4 : 16;
-    for (int i = 0; i < points; ++i)
-    {
-        const float a = -juce::MathConstants<float>::halfPi
-            + juce::MathConstants<float>::twoPi * static_cast<float>(i) / static_cast<float>(points);
-        float rr = r;
-        if (skin == 11 || skin == 14 || skin == 15 || skin == 21 || skin == 25)
-            rr *= (i % 2 == 0 ? 1.0f : 0.74f);
-        else if (skin == 12 || skin == 28)
-            rr *= (i % 2 == 0 ? 1.0f : 0.84f);
-        else if (skin == 13 || skin == 19)
-            rr *= (i == 0 ? 1.12f : (i == points - 1 ? 0.92f : 1.0f));
-        else if (skin == 16 || skin == 26)
-            rr *= (i % 2 == 0 ? 1.0f : 0.90f);
-        else if (skin == 17 || skin == 22 || skin == 27)
-            rr *= (i % 2 == 0 ? 1.0f : 0.82f);
-        const juce::Point<float> pt(cx + std::cos(a) * rr, cy + std::sin(a) * rr);
-        if (i == 0) p.startNewSubPath(pt); else p.lineTo(pt);
-    }
-    p.closeSubPath();
-    return p;
+    // Every skin uses the same true circular mechanical knob silhouette.
+    // Skin identity remains expressed through materials, rim details, lighting,
+    // grip marks and engraved accents drawn by drawRotarySlider().
+    juce::Path cap;
+    cap.addEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f);
+    return cap;
 }
 
 void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
