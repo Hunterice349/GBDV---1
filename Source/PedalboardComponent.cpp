@@ -257,10 +257,15 @@ void GBDVPedalboardComponent::PedalTile::refresh() { repaint(); }
 
 void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
 {
-    const bool active = owner.processorRef.isEffectInChain(effectIndex);
+    const bool inserted = owner.processorRef.isEffectInChain(effectIndex);
     const bool selected = owner.selectedEffect == effectIndex;
     const auto order = owner.processorRef.getEffectOrder();
-    const int position = static_cast<int>(std::find(order.begin(), order.end(), effectIndex) - order.begin()) + 1;
+    const auto slotIt = std::find(order.begin(), order.end(), effectIndex);
+    const int slotIndex = static_cast<int>(slotIt - order.begin());
+    const int position = slotIndex + 1;
+    const bool active = inserted && slotIndex >= 0
+        && slotIndex < static_cast<int>(order.size())
+        && owner.processorRef.isSlotEnabled(slotIndex);
     const auto colour = pedalColour(owner.processorRef.getPedalColorId(effectIndex));
     const int skin = owner.processorRef.getUiSkinId();
     auto b = getLocalBounds().toFloat().reduced(3.0f);
@@ -524,8 +529,11 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     g.drawEllipse(b.getRight() - 15, b.getY() + 9, 6, 6, 0.7f);
     g.setColour(juce::Colours::white.withAlpha(0.72f));
     g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
-    g.drawText(active ? (selected ? "SELECTED  /  ACTIVE" : "IN SIGNAL CHAIN") : "AVAILABLE MODULE",
-               getLocalBounds().reduced(5, 2).removeFromBottom(15), juce::Justification::centred, false);
+    const auto stateText = active ? (selected ? "SELECTED  /  ACTIVE" : "IN SIGNAL CHAIN")
+        : inserted ? (selected ? "SELECTED  /  BYPASSED" : "BYPASSED")
+                   : "AVAILABLE MODULE";
+    g.drawText(stateText, getLocalBounds().reduced(5, 2).removeFromBottom(15),
+               juce::Justification::centred, false);
 }
 
 void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e)
