@@ -689,6 +689,17 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 }
 }
 
+juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
+{
+    return juce::Font(juce::FontOptions(12.0f * uiScale).withStyle("Bold"));
+}
+
+juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
+{
+    const float size = juce::jmin(14.0f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
+    return juce::Font(juce::FontOptions(juce::jmax(6.0f, size)).withStyle("Bold"));
+}
+
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
     currentSkin = juce::jlimit(1, 28, skin);
@@ -1204,6 +1215,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         resized();
         repaint();
     };
+    modeSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(modeSelector);
 
     skinLabel.setText("FACTORY", juce::dontSendNotification);
@@ -1234,6 +1246,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         }
         applySkin();
     };
+    skinSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinSelector);
 
     artworkLabel.setText("ARTWORK", juce::dontSendNotification);
@@ -1272,6 +1285,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         }
         applySkin();
     };
+    artworkSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(artworkSelector);
 
     const int initialSkin = processorRef.getUiSkinId();
@@ -1478,6 +1492,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 {
     stopTimer();
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
+    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
     selectorKnob.setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
     for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
@@ -1580,6 +1595,7 @@ void UniversalFXEngineAudioProcessorEditor::applyUiScale()
 {
     const int scale = processorRef.getUiScalePercent();
     scaleFactor = static_cast<float>(scale) / 100.0f;
+    materialLookAndFeel.setUiScale(scaleFactor);
     for (std::size_t i = 0; i < scaleButtons.size(); ++i)
         scaleButtons[i].setToggleState(scaleValues[i] == scale, juce::dontSendNotification);
     setSize(juce::roundToInt(baseWidth * scaleFactor), juce::roundToInt(baseHeight * scaleFactor));
@@ -1596,9 +1612,13 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
     for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &selectorLabel, &categoryLabel })
+    {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
+        label->setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
+    }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
+        combo->setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
         combo->setColour(juce::ComboBox::backgroundColourId, panelFor(skin));
         combo->setColour(juce::ComboBox::textColourId, text);
         combo->setColour(juce::ComboBox::outlineColourId, accent);
@@ -1630,6 +1650,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
     statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
+    for (auto& label : encoderLabels)
+        label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
     selectorKnob.setColour(juce::Slider::rotarySliderFillColourId, accent);
     selectorKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
