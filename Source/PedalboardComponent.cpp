@@ -9,7 +9,7 @@ juce::String effectName(int index)
 {
     static const juce::StringArray names {
         "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
-        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY"
+        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB"
     };
     return names[juce::jlimit(0, names.size() - 1, index)];
 }
@@ -22,6 +22,7 @@ juce::StringArray parameterIds(int index)
     if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel", "fuzzMix" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
+    if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence", "cabMicBlend", "cabMix" };
     if (index >= 4 && index <= 9)
     {
         const auto prefix = modPrefixes[index - 4];
@@ -35,6 +36,7 @@ juce::StringArray parameterNames(int index)
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
     if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL", "MIX" };
+    if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE", "MIC BLEND", "MIX" };
     if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 9) return { "TIME", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
@@ -574,7 +576,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     };
     addAndMakeVisible(colourSelector);
 
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
     {
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
@@ -624,12 +626,13 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     if (effectId == "fx.mod.tremolo") return 7;
     if (effectId == "fx.mod.vibrato") return 8;
     if (effectId == "fx.time.delay") return 9;
+    if (effectId == "fx.amp.cabinet") return 10;
     return -1;
 }
 
 void GBDVPedalboardComponent::selectEffect(int index)
 {
-    selectedEffect = juce::jlimit(0, 9, index);
+    selectedEffect = juce::jlimit(0, 10, index);
     displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
@@ -749,13 +752,13 @@ void GBDVPedalboardComponent::refreshTiles()
     const auto slotOrder = processorRef.getEffectOrder();
     static const juce::StringArray shortNames {
         "OD", "FUZZ", "CHORUS", "CLIP", "PHASER",
-        "RING", "FLANGE", "TREM", "VIBE", "DELAY"
+        "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB"
     };
     for (int slot = 0; slot < 10; ++slot)
     {
         const int effect = slotOrder[static_cast<std::size_t>(slot)];
         auto& button = footswitches[static_cast<std::size_t>(slot)];
-        button.setButtonText("S" + juce::String(slot + 1) + " " + shortNames[juce::jlimit(0, 9, effect)]);
+        button.setButtonText("S" + juce::String(slot + 1) + " " + shortNames[juce::jlimit(0, 10, effect)]);
         button.setTooltip("Slot " + juce::String(slot + 1) + " / " + effectName(effect)
                           + " — toggle this chain position");
         button.setToggleState(processorRef.isSlotEnabled(slot), juce::dontSendNotification);
@@ -770,16 +773,16 @@ void GBDVPedalboardComponent::refreshTiles()
 bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& d)
 {
     const int index = d.description.toString().getIntValue();
-    return d.sourceComponent != nullptr && index >= 0 && index < 10
+    return d.sourceComponent != nullptr && index >= 0 && index < 11
         && processorRef.isEffectInChain(index);
 }
 
 void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 {
     const int sourceIndex = d.description.toString().getIntValue();
-    if (sourceIndex < 0 || sourceIndex > 9) return;
+    if (sourceIndex < 0 || sourceIndex > 10) return;
     int targetIndex = sourceIndex;
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
         if (tiles[static_cast<std::size_t>(i)]->getBounds().contains(d.localPosition))
             targetIndex = i;
     auto order = processorRef.getEffectOrder();
