@@ -8,6 +8,7 @@
 #include "FX/OverdriveDSP.h"
 #include "FX/FuzzDSP.h"
 #include "FX/ChorusDSP.h"
+#include "FX/HardClipDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -46,8 +47,8 @@ public:
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
 
-    std::array<int, 3> getEffectOrder() const noexcept;
-    void setEffectOrder(const std::array<int, 3>& order);
+    std::array<int, 4> getEffectOrder() const noexcept;
+    void setEffectOrder(const std::array<int, 4>& order);
     bool isEffectInChain(int effectIndex) const noexcept;
     void setEffectInChain(int effectIndex, bool active);
     int getPedalColorId(int effectIndex) const noexcept;
@@ -60,9 +61,9 @@ private:
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
-    std::atomic<int> effectOrderCode { 0x24 }; // [0, 1, 2]
+    std::atomic<int> effectOrderCode { 0xe4 }; // [0, 1, 2, 3]
     std::atomic<int> activeEffectMask { 0x07 };
-    std::array<std::atomic<int>, 3> pedalColorIds { 2, 4, 3 };
+    std::array<std::atomic<int>, 4> pedalColorIds { 2, 4, 3, 1 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -87,6 +88,13 @@ private:
     ufx::OverdriveDSP overdrive;
     ufx::FuzzDSP fuzz;
     ufx::ChorusDSP chorus;
+    ufx::HardClipDSP hardClip;
+
+    std::atomic<float>* clipInputGainParameter = nullptr;
+    std::atomic<float>* clipThresholdParameter = nullptr;
+    std::atomic<float>* clipLevelParameter = nullptr;
+    std::atomic<float>* clipMixParameter = nullptr;
+    std::atomic<float>* clipEnabledParameter = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(UniversalFXEngineAudioProcessor)
 };
