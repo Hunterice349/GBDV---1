@@ -596,11 +596,10 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
         footswitch.onClick = [this, i]
         {
-            static constexpr std::array<int, 10> effectMap { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
-            const int effect = effectMap[static_cast<std::size_t>(i)];
-            const bool nextState = !processorRef.isEffectInChain(effect);
-            processorRef.setEffectInChain(effect, nextState);
-            if (nextState) selectEffect(effect);
+            const int effect = processorRef.getSlotEffectIndex(i);
+            const bool nextState = !processorRef.isSlotEnabled(i);
+            processorRef.setSlotEnabled(i, nextState);
+            if (effect >= 0) selectEffect(effect);
             refreshTiles();
         };
         addAndMakeVisible(footswitch);
@@ -747,12 +746,19 @@ void GBDVPedalboardComponent::refreshTiles()
             tiles[i]->repaint();
         }
     removeButton.setEnabled(processorRef.isEffectInChain(selectedEffect));
-    static constexpr std::array<int, 10> switchEffectMap { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
-    for (int i = 0; i < 10; ++i)
+    const auto slotOrder = processorRef.getEffectOrder();
+    static const juce::StringArray shortNames {
+        "OD", "FUZZ", "CHORUS", "CLIP", "PHASER",
+        "RING", "FLANGE", "TREM", "VIBE", "DELAY"
+    };
+    for (int slot = 0; slot < 10; ++slot)
     {
-        const int effect = switchEffectMap[static_cast<std::size_t>(i)];
-        auto& button = footswitches[static_cast<std::size_t>(i)];
-        button.setToggleState(processorRef.isEffectInChain(effect), juce::dontSendNotification);
+        const int effect = slotOrder[static_cast<std::size_t>(slot)];
+        auto& button = footswitches[static_cast<std::size_t>(slot)];
+        button.setButtonText("S" + juce::String(slot + 1) + " " + shortNames[juce::jlimit(0, 9, effect)]);
+        button.setTooltip("Slot " + juce::String(slot + 1) + " / " + effectName(effect)
+                          + " — toggle this chain position");
+        button.setToggleState(processorRef.isSlotEnabled(slot), juce::dontSendNotification);
         button.setColour(juce::TextButton::buttonOnColourId,
                          pedalColour(processorRef.getPedalColorId(effect)).withAlpha(0.90f));
     }
@@ -1036,12 +1042,6 @@ void GBDVPedalboardComponent::resized()
         auto& footswitch = footswitches[static_cast<std::size_t>(i)];
         footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(1, 1));
         switchRow.removeFromLeft(switchGap);
-        if (i < 4)
-        {
-            const int effect = std::array<int, 10> { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 }[static_cast<std::size_t>(i)];
-            const auto led = pedalColour(processorRef.getPedalColorId(effect));
-            footswitch.setColour(juce::TextButton::buttonOnColourId, led.withAlpha(0.86f));
-            footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-        }
+        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
 }
