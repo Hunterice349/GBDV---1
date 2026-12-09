@@ -6,21 +6,27 @@ namespace ufx
 {
 namespace
 {
-constexpr std::array<EffectDescriptor, 14> catalogue {{
+constexpr std::array<EffectDescriptor, 20> catalogue {{
     { "fx.drive.overdrive", "Overdrive", "Drive", "Waveshaper", "drive guitar rock blues punk metalcore", "Dynamic overdrive with controllable soft saturation.", EffectStatus::tested },
     { "fx.drive.fuzz", "Fuzz", "Drive", "Nonlinear waveshaper", "fuzz guitar doom stoner grunge shoegaze noise", "Dense harmonic distortion with an aggressive character.", EffectStatus::tested },
     { "fx.drive.hard-clip", "Hard Clip", "Drive", "Hard clipping", "clipper distortion digital trap metal loud", "Symmetrical hard clipping with input drive, threshold, output and dry/wet mix.", EffectStatus::inDevelopment },
-    { "fx.amp.cabinet", "Cabinet Simulator", "Amp & Cabinet", "Cabinet convolution / filtering", "cabinet cab impulse response guitar amp metalcore", "Speaker cabinet and microphone coloration; optional IR packs.", EffectStatus::planned },
+    { "fx.amp.cabinet", "Amp & Dual Cabinet", "Amp & Cabinet", "Amp modelling / cabinet convolution", "cabinet cab impulse response guitar amp dual microphone mic placement stereo metalcore", "Amp and cabinet stage with two independently selectable microphones, level, character and stereo placement.", EffectStatus::planned },
     { "fx.mod.chorus", "Chorus", "Modulation", "Modulated delay", "chorus modulation wide dream pop gothic shoegaze", "Stereo modulated delay with independent channel motion, Rate, Depth and MIX.", EffectStatus::implemented },
     { "fx.mod.phaser", "Phaser", "Modulation", "All-pass modulation", "phaser modulation sweep psychedelic alternative", "Moving all-pass filtering with controllable feedback.", EffectStatus::planned },
+    { "fx.mod.ring-mod", "Ring Modulator", "Modulation", "Ring modulation", "ring modulator metallic bell sci-fi industrial electronic", "Carrier-frequency ring modulation for metallic and inharmonic tones.", EffectStatus::planned },
+    { "fx.mod.flanger", "Flanger", "Modulation", "Short modulated delay", "flanger jet sweep psychedelic rock shoegaze", "Through-zero style flanging with rate, depth, feedback and stereo controls.", EffectStatus::planned },
+    { "fx.mod.tremolo", "Tremolo", "Modulation", "Amplitude modulation", "tremolo pulse vintage surf indie", "Tempo-synchronised amplitude modulation with waveform and stereo phase.", EffectStatus::planned },
+    { "fx.mod.vibrato", "Vibrato", "Modulation", "Pitch-modulated delay", "vibrato pitch wobble tape vintage shoegaze", "Pitch-only modulation with rate, depth and smooth waveform controls.", EffectStatus::planned },
     { "fx.time.delay", "Delay", "Time & Space", "Delay line", "delay echo tape dub vaporwave darkwave", "Tempo-capable delay with feedback and tone controls.", EffectStatus::planned },
+    { "fx.eq.parametric", "Parametric EQ", "Tone & Mastering", "Parametric filters", "equalizer eq tone shaping mixing mastering guitar vocal", "Multi-band parametric equaliser with frequency, gain, Q and output controls.", EffectStatus::planned },
     { "fx.space.reverb", "Reverb", "Time & Space", "Algorithmic reverberation", "reverb room hall plate gothic dreamcore ambient", "Algorithmic room and space simulation.", EffectStatus::planned },
     { "fx.dynamics.compressor", "Compressor", "Dynamics", "Dynamics processor", "compressor dynamics vocal bass punch mastering", "Level control with attack, release, ratio and knee.", EffectStatus::planned },
     { "fx.stereo.width", "Stereo Width", "Stereo", "Mid-side processing", "stereo width imaging wide space mix mastering", "Stereo image control with mono-compatibility safeguards.", EffectStatus::planned },
     { "fx.vocal.pitch", "Vocal Pitch", "Vocal", "Pitch correction / shifting", "vocal autotune pitch correction singer trap pop", "Pitch processing; dedicated high-quality DSP is a later stage.", EffectStatus::planned },
     { "fx.vocal.formant", "Vocal Formant", "Vocal", "Formant processing", "vocal formant gender voice male female character", "Voice-character transformation independent of simple pitch shifting.", EffectStatus::planned },
     { "fx.vocal.vocoder", "Vocoder", "Vocal", "Band-based modulation", "vocoder robot synthetic voice electronic", "Carrier/modulator vocal effect requiring routing support.", EffectStatus::planned },
-    { "fx.restoration.denoise", "Noise Reduction", "Restoration", "Noise estimation / reduction", "denoise hiss hum recording cleanup restoration", "Noise reduction; advanced spectral processing may use optional resources.", EffectStatus::planned }
+    { "fx.restoration.denoise", "Noise Reduction", "Restoration", "Noise estimation / reduction", "denoise hiss hum recording cleanup restoration", "Noise reduction; advanced spectral processing may use optional resources.", EffectStatus::planned },
+    { "fx.dynamics.limiter", "Limiter", "Dynamics", "Peak limiting", "limiter peak safety loudness mastering", "Output peak control with ceiling, release and input gain.", EffectStatus::planned }
 }};
 
 constexpr char asciiLower(char value) noexcept

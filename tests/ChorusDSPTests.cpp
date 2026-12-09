@@ -164,8 +164,24 @@ void testSilenceRemainsSilent()
 }
 }
 
+void testExtremeSampleRateIsBounded()
+{
+    ufx::ChorusDSP dsp;
+    dsp.prepare(1.0e300, 2);
+    dsp.setParameters({ 1.0f, 0.7f, 0.5f, 0.2f, 0.7f, 0.8f, true });
+    std::vector<float> left(512, 0.4f), right(512, -0.4f);
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+    for (const auto sample : left)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise Chorus");
+    for (const auto sample : right)
+        require(std::isfinite(sample), "Extreme sample rate must not destabilise stereo Chorus");
+}
+
 int main()
 {
+    testExtremeSampleRateIsBounded();
+
     testZeroMixIsTransparent();
     testDisabledChorusIsTransparent();
     testStereoWidthControlsChannelMotion();

@@ -73,7 +73,7 @@ float FuzzDSP::decibelsToGain(float decibels) noexcept
 void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
 {
     currentSampleRate = std::isfinite(sampleRate) && sampleRate >= 8000.0
-        ? sampleRate
+        ? std::min(sampleRate, 384000.0)
         : 44100.0;
 
     channelLimit = std::clamp(maximumChannels, 1, 2);
@@ -161,8 +161,8 @@ void FuzzDSP::processBlock(
                 continue;
 
             const auto dry = finiteOrZero(channels[channel][sample]);
-            // Two interpolated waveshaper evaluations provide a lightweight
-            // 2x oversampled path while preserving a zero-allocation audio thread.
+            // Evaluate the waveshaper at the previous and current input samples.
+            // This is a lightweight two-point interpolation, not true oversampling.
             const auto previous = finiteOrZero(previousInput[channel]);
             const auto shape = [drive, biasCompensation](float input) noexcept
             {

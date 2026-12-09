@@ -5,11 +5,15 @@ on:
     branches:
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
+      - feature/3d-studio-expansion
+      - feature/genre-skins-effects-catalogue
   pull_request:
     branches:
       - main
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
+      - feature/3d-studio-expansion
+      - feature/genre-skins-effects-catalogue
   workflow_dispatch:
 
 permissions:

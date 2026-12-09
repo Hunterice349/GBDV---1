@@ -15,7 +15,7 @@ juce::Colour backgroundFor(int skin)
         case 6: return juce::Colour(0xff201015); // Punk Riot
         case 7: return juce::Colour(0xff0c1519); // Skate Underground
         case 8: return juce::Colour(0xff100d0b); // Doom Ritual
-        case 9: return juce::Colour(0xff05090d); // Black Electron
+        case 9: return juce::Colour(0xff010207); // Black Electron: near-black violet/cyan neon
         case 10: return juce::Colour(0xffd9dde1); // Porcelain Studio
         default: return juce::Colour(0xff120b0e);
     }
@@ -32,7 +32,7 @@ juce::Colour panelFor(int skin)
         case 6: return juce::Colour(0xff3b2020);
         case 7: return juce::Colour(0xff18323a);
         case 8: return juce::Colour(0xff29231d);
-        case 9: return juce::Colour(0xff111c25);
+        case 9: return juce::Colour(0xff080611);
         case 10: return juce::Colour(0xfff0f2f4);
         default: return juce::Colour(0xff30191e);
     }
@@ -49,7 +49,7 @@ juce::Colour accentFor(int skin, float phase)
         case 6: return juce::Colour(0xffffd34e);
         case 7: return juce::Colour(0xff49d8e8);
         case 8: return juce::Colour(0xffd6a56c);
-        case 9: return juce::Colour(0xff35e6ff);
+        case 9: return juce::Colour::fromHSV(0.79f + 0.035f * std::sin(phase), 0.92f, 1.0f, 1.0f);
         case 10: return juce::Colour(0xffa66a32);
         default: return juce::Colour(0xffff685d);
     }
@@ -275,7 +275,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 6 ? juce::Colour(0xff1a1010)
         : currentSkin == 7 ? juce::Colour(0xff0c1a21)
         : currentSkin == 8 ? juce::Colour(0xff1b1712)
-        : currentSkin == 9 ? juce::Colour(0xff02070b)
+        : currentSkin == 9 ? juce::Colour(0xff010108)
         : currentSkin == 10 ? juce::Colour(0xffc7cdd2)
         : juce::Colour(0xff17171d);
     const auto mid = currentSkin == 1 ? juce::Colour(0xff89939d)
@@ -284,7 +284,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 6 ? juce::Colour(0xffa33a2c)
         : currentSkin == 7 ? juce::Colour(0xff357b8c)
         : currentSkin == 8 ? juce::Colour(0xff806b4e)
-        : currentSkin == 9 ? juce::Colour(0xff176c82)
+        : currentSkin == 9 ? juce::Colour(0xff32106b)
         : currentSkin == 10 ? juce::Colour(0xffaeb7bf)
         : juce::Colour(0xff77727e);
     const auto light = currentSkin == 1 ? juce::Colour(0xffe0e5e9)
@@ -293,7 +293,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 6 ? juce::Colour(0xffffe1a0)
         : currentSkin == 7 ? juce::Colour(0xffb6f3f5)
         : currentSkin == 8 ? juce::Colour(0xffe5d1a6)
-        : currentSkin == 9 ? juce::Colour(0xffa7f5ff)
+        : currentSkin == 9 ? juce::Colour(0xffc7a6ff)
         : currentSkin == 10 ? juce::Colour(0xffffffff)
         : juce::Colour(0xffaaa4b0);
 
