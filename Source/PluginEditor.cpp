@@ -676,7 +676,9 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 {
     s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 68, 18);
+    // The value field is intentionally editable: click it to type an exact value.
+    s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 74, 20);
+    s.setTooltip("Drag to adjust, or click the value field to type an exact value.");
     s.setColour(juce::Slider::rotarySliderFillColourId, accent);
     s.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff55505a));
     s.setColour(juce::Slider::thumbColourId, text);
@@ -1133,11 +1135,6 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         knob.setRange(0.0, 1.0, 0.0001);
         knob.setTextValueSuffix("");
         styleKnob(knob, juce::Colour(0xffff786e), juce::Colours::white);
-        knob.onValueChange = [this, i]
-        {
-            if (auto* parameter = mappedParameters[static_cast<std::size_t>(i)])
-                parameter->setValueNotifyingHost(static_cast<float>(encoders[static_cast<std::size_t>(i)].getValue()));
-        };
         addAndMakeVisible(knob);
     }
 
@@ -1155,6 +1152,16 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(previousButton);
     addAndMakeVisible(nextButton);
+    parameterPageButton.onClick = [this]
+    {
+        const int pageCount = juce::jmax(1, (pedalboard.getSelectedParameterCount() + 5) / 6);
+        if (pageCount > 1)
+        {
+            parameterPage = (parameterPage + 1) % pageCount;
+            refreshHardwareControls();
+        }
+    };
+    addAndMakeVisible(parameterPageButton);
 
     statusLabel.setText("MASTER BYPASS  /  HOST CONTROL", juce::dontSendNotification);
     statusLabel.setJustificationType(juce::Justification::centredRight);
@@ -1177,38 +1184,57 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
 {
     const int selected = pedalboard.getSelectedEffectIndex();
+    if (selected != lastSelectedEffect)
+    {
+        lastSelectedEffect = selected;
+        parameterPage = 0;
+    }
+
+    const int parameterCount = pedalboard.getSelectedParameterCount();
+    const int pageCount = juce::jmax(1, (parameterCount + 5) / 6);
+    parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
+    parameterPageButton.setVisible(pageCount > 1);
+    parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
+                                      + "/" + juce::String(pageCount));
+
     selectorKnob.setValue(selected, juce::dontSendNotification);
     for (int i = 0; i < 6; ++i)
     {
-        auto* parameter = pedalboard.getSelectedParameter(i);
-        mappedParameters[static_cast<std::size_t>(i)] = parameter;
-        auto& label = encoderLabels[static_cast<std::size_t>(i)];
-        auto& knob = encoders[static_cast<std::size_t>(i)];
+        const auto slot = static_cast<std::size_t>(i);
+        const auto parameterId = pedalboard.getSelectedParameterId(i, parameterPage);
+        auto& label = encoderLabels[slot];
+        auto& knob = encoders[slot];
         label.setText(juce::String::charToString(static_cast<juce::juce_wchar>('A' + i))
-                      + "  " + pedalboard.getSelectedParameterName(i), juce::dontSendNotification);
-        knob.setEnabled(parameter != nullptr);
-        // Do not overwrite the value while the user is typing into the slider's
-        // text editor. The timer may continue refreshing the other controls.
-        if (parameter != nullptr && !knob.isMouseButtonDown()
-            && !knob.hasKeyboardFocus(true))
-            knob.setValue(parameter->getValue(), juce::dontSendNotification);
+                      + "  " + pedalboard.getSelectedParameterName(i, parameterPage),
+                      juce::dontSendNotification);
 
-        if (parameter != nullptr)
+        if (mappedParameterIds[slot] != parameterId)
         {
-            knob.textFromValueFunction = [parameter](double v)
+            // Detach the old parameter before binding the new module/page.
+            // SliderAttachment also supplies correct host gestures and native
+            // engineering-unit text conversion for typed values.
+            encoderAttachments[slot].reset();
+            mappedParameterIds[slot] = parameterId;
+            if (parameterId.isNotEmpty()
+                && processorRef.getParameterState().getParameter(parameterId) != nullptr)
             {
-                return parameter->getText(static_cast<float>(v), 8);
-            };
-            knob.valueFromTextFunction = [parameter](const juce::String& text)
-            {
-                return static_cast<double>(parameter->getValueForText(text));
-            };
+                encoderAttachments[slot] =
+                    std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+                        processorRef.getParameterState(), parameterId, knob);
+            }
         }
-        else
+
+        const bool available = encoderAttachments[slot] != nullptr;
+        knob.setEnabled(available);
+        if (!available)
         {
+            knob.setRange(0.0, 1.0, 0.001);
             knob.textFromValueFunction = [](double) { return juce::String(); };
             knob.valueFromTextFunction = [](const juce::String&) { return 0.0; };
+            knob.setValue(0.0, juce::dontSendNotification);
         }
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false,
+                             juce::jmax(36, juce::jmin(74, knob.getWidth() - 4)), 20);
     }
 }
 
@@ -1247,10 +1273,11 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.82f));
         b.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
-    for (auto* b : { &previousButton, &nextButton })
+    for (auto* b : { &previousButton, &nextButton, &parameterPageButton })
     {
         b->setColour(juce::TextButton::buttonColourId, panelFor(skin));
         b->setColour(juce::TextButton::textColourOffId, text);
+        b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     }
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
     statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
@@ -1381,6 +1408,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto hardware = area;
     auto left = hardware.removeFromLeft(220);
     selectorLabel.setBounds(left.removeFromTop(20));
+    parameterPageButton.setBounds(left.removeFromBottom(24).withSizeKeepingCentre(132, 20));
     selectorKnob.setBounds(left.withSizeKeepingCentre(116, 105));
     auto right = hardware.reduced(12, 0);
     right.removeFromLeft(220);
@@ -1394,7 +1422,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         auto& knob = encoders[static_cast<std::size_t>(i)];
         knob.setBounds(knobBounds);
         const int valueBoxWidth = juce::jmax(36, juce::jmin(68, knobBounds.getWidth() - 4));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 18);
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 20);
     }
     auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(24);
     previousButton.setBounds(footer.removeFromLeft(90));
