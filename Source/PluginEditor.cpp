@@ -710,7 +710,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
 {
     const bool isModuleSelector = s.getName() == "module-selector";
     const float d = static_cast<float>(juce::jmin(w, h));
-    const float r = d * (isModuleSelector ? 0.385f : 0.36f);
+    const float r = d * (isModuleSelector ? 0.435f : 0.36f);
     const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.46f : 0.43f);
     const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
     const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35)
@@ -758,7 +758,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         g.fillEllipse(cx-r-2.0f, cy-r+3.0f, (r+2.0f)*2.0f, (r+2.0f)*2.0f);
     }
 
-    const float ringRadius = r * (isModuleSelector ? 1.30f : 1.22f);
+    const float ringRadius = r * (isModuleSelector ? 1.34f : 1.22f);
     juce::Path track;
     track.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, end, true);
     g.setColour(accent.withAlpha(isModuleSelector ? 0.24f : 0.20f));
@@ -1445,7 +1445,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto left = hardware.removeFromLeft(220);
     selectorLabel.setBounds(left.removeFromTop(20));
     parameterPageButton.setBounds(left.removeFromBottom(24).withSizeKeepingCentre(132, 20));
-    selectorKnob.setBounds(left.withSizeKeepingCentre(116, 105));
+    selectorKnob.setBounds(left.withSizeKeepingCentre(154, 145));
     auto right = hardware.reduced(12, 0);
     right.removeFromLeft(220);
     right.removeFromRight(8);
