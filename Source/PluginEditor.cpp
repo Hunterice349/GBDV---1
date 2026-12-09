@@ -1314,6 +1314,20 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         }
         repaint();
     };
+    skinGallery->onDelete = [this](const juce::File& file)
+    {
+        if (customSkinFile == file)
+        {
+            customSkinFile = {};
+            customSkinImage = {};
+            if (skinGallerySettings != nullptr)
+            {
+                skinGallerySettings->removeValue("selectedCustomSkin");
+                skinGallerySettings->saveIfNeeded();
+            }
+            repaint();
+        }
+    };
     addAndMakeVisible(*skinGallery);
     skinGallery->setVisible(false);
 
@@ -1399,7 +1413,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     moveRightButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(1); refreshHardwareControls(); };
 
     masterSwitch.setName("master-footswitch");
-    masterSwitch.setButtonText("POWER");
+    masterSwitch.setButtonText({});
     masterSwitch.setClickingTogglesState(true);
     masterSwitch.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     masterSwitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
