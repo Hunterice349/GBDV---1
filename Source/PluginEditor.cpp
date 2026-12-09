@@ -17,6 +17,24 @@ juce::Colour backgroundFor(int skin)
         case 8: return juce::Colour(0xff100d0b); // Doom Ritual
         case 9: return juce::Colour(0xff010207); // Black Electron: near-black violet/cyan neon
         case 10: return juce::Colour(0xffd9dde1); // Porcelain Studio
+        case 11: return juce::Colour(0xff080d1a); // Evanescence Gothic Emo
+        case 12: return juce::Colour(0xff09070a); // Marilyn Manson Dark Gothic
+        case 13: return juce::Colour(0xff07070a); // Sisters of Mercy
+        case 14: return juce::Colour(0xff170b10); // My Chemical Romance
+        case 15: return juce::Colour(0xff160d16); // Avril Lavigne Pop Punk
+        case 16: return juce::Colour(0xff030712); // Crystal Castles
+        case 17: return juce::Colour(0xff080b10); // Joy Division
+        case 18: return juce::Colour(0xff090817); // SALEM Witch House
+        case 19: return juce::Colour(0xff100c0c); // Ghost
+        case 20: return juce::Colour(0xff09090c); // Ghostemane
+        case 21: return juce::Colour(0xff1a100b); // Limp Bizkit
+        case 22: return juce::Colour(0xff0b1115); // Linkin Park
+        case 23: return juce::Colour(0xff0b0b0d); // Korn
+        case 24: return juce::Colour(0xff0d1016); // Deftones
+        case 25: return juce::Colour(0xff1a1016); // Paramore
+        case 26: return juce::Colour(0xff15132a); // Dreamcore
+        case 27: return juce::Colour(0xff0d1226); // Vaporwave
+        case 28: return juce::Colour(0xff121313); // Industrial Archive
         default: return juce::Colour(0xff120b0e);
     }
 }
@@ -34,6 +52,24 @@ juce::Colour panelFor(int skin)
         case 8: return juce::Colour(0xff29231d);
         case 9: return juce::Colour(0xff080611);
         case 10: return juce::Colour(0xfff0f2f4);
+        case 11: return juce::Colour(0xff162238);
+        case 12: return juce::Colour(0xff28121b);
+        case 13: return juce::Colour(0xff21131b);
+        case 14: return juce::Colour(0xff32111b);
+        case 15: return juce::Colour(0xff322035);
+        case 16: return juce::Colour(0xff0a1930);
+        case 17: return juce::Colour(0xff171d25);
+        case 18: return juce::Colour(0xff1d1530);
+        case 19: return juce::Colour(0xff2a1c19);
+        case 20: return juce::Colour(0xff1e1e25);
+        case 21: return juce::Colour(0xff392018);
+        case 22: return juce::Colour(0xff1b252b);
+        case 23: return juce::Colour(0xff252126);
+        case 24: return juce::Colour(0xff252a34);
+        case 25: return juce::Colour(0xff3b1b2b);
+        case 26: return juce::Colour(0xff29234a);
+        case 27: return juce::Colour(0xff1c2450);
+        case 28: return juce::Colour(0xff292e30);
         default: return juce::Colour(0xff30191e);
     }
 }
@@ -51,9 +87,323 @@ juce::Colour accentFor(int skin, float phase)
         case 8: return juce::Colour(0xffd6a56c);
         case 9: return juce::Colour::fromHSV(0.79f + 0.035f * std::sin(phase), 0.92f, 1.0f, 1.0f);
         case 10: return juce::Colour(0xffa66a32);
+        case 11: return juce::Colour(0xff68a8e8);
+        case 12: return juce::Colour(0xffc7a6a8);
+        case 13: return juce::Colour(0xffa53d58);
+        case 14: return juce::Colour(0xffe34c53);
+        case 15: return juce::Colour(0xffff71b7);
+        case 16: return juce::Colour(0xff55c9f2);
+        case 17: return juce::Colour(0xffd5d9de);
+        case 18: return juce::Colour(0xff8c79c8);
+        case 19: return juce::Colour(0xffd9c09a);
+        case 20: return juce::Colour(0xffd7dce5);
+        case 21: return juce::Colour(0xffff783d);
+        case 22: return juce::Colour(0xffb7d4d8);
+        case 23: return juce::Colour(0xffb3a5b8);
+        case 24: return juce::Colour(0xffd5a5b2);
+        case 25: return juce::Colour(0xffff6d8d);
+        case 26: return juce::Colour(0xfff0a8ff);
+        case 27: return juce::Colour(0xff57dbe6);
+        case 28: return juce::Colour(0xffd17c54);
         default: return juce::Colour(0xffff685d);
     }
 }
+
+juce::String artistNameForSkin(int skin)
+{
+    switch (skin)
+    {
+        case 11: return "EVANESCENCE";
+        case 12: return "MARILYN MANSON";
+        case 13: return "THE SISTERS OF MERCY";
+        case 14: return "MY CHEMICAL ROMANCE";
+        case 15: return "AVRIL LAVIGNE";
+        case 16: return "CRYSTAL CASTLES";
+        case 17: return "JOY DIVISION";
+        case 18: return "SALEM";
+        case 19: return "GHOST";
+        case 20: return "GHOSTEMANE";
+        case 21: return "LIMP BIZKIT";
+        case 22: return "LINKIN PARK";
+        case 23: return "KORN";
+        case 24: return "DEFTONES";
+        case 25: return "PARAMORE";
+        case 26: return "DREAMCORE ARCHIVE";
+        case 27: return "VAPORWAVE ARCHIVE";
+        default: return "INDUSTRIAL ARCHIVE";
+    }
+}
+
+juce::String albumNameForSkin(int skin, bool second)
+{
+    switch (skin)
+    {
+        case 11: return second ? "THE OPEN DOOR" : "FALLEN";
+        case 12: return second ? "MECHANICAL ANIMALS" : "ANTICHRIST SUPERSTAR";
+        case 13: return second ? "FIRST AND LAST..." : "FLOODLAND";
+        case 14: return second ? "THE BLACK PARADE" : "THREE CHEERS";
+        case 15: return second ? "UNDER MY SKIN" : "LET GO";
+        case 16: return second ? "CRYSTAL CASTLES" : "(II)";
+        case 17: return second ? "CLOSER" : "UNKNOWN PLEASURES";
+        case 18: return second ? "FIRES IN HEAVEN" : "KING NIGHT";
+        case 19: return second ? "PREQUELLE" : "MELIORA";
+        case 20: return second ? "ANTI-ICON" : "N/O/I/S/E";
+        case 21: return second ? "CHOCOLATE STARFISH" : "SIGNIFICANT OTHER";
+        case 22: return second ? "METEORA" : "HYBRID THEORY";
+        case 23: return second ? "ISSUES" : "FOLLOW THE LEADER";
+        case 24: return second ? "AROUND THE FUR" : "WHITE PONY";
+        case 25: return second ? "BRAND NEW EYES" : "RIOT!";
+        case 26: return second ? "LIMINAL DREAMS" : "DREAM MOTEL";
+        case 27: return second ? "MARBLE DREAMS" : "VHS PARADISE";
+        default: return second ? "PRETTY HATE MACHINE" : "THE DOWNWARD SPIRAL";
+    }
+}
+
+void drawAlbumSticker(juce::Graphics& g, juce::Rectangle<float> r, float angle,
+                      juce::Colour accent, int skin, const juce::String& album)
+{
+    juce::Graphics::ScopedSaveState save(g);
+    g.addTransform(juce::AffineTransform::rotation(angle, r.getCentreX(), r.getCentreY()));
+    g.setColour(juce::Colours::black.withAlpha(0.62f));
+    g.fillRoundedRectangle(r.translated(3.0f, 4.0f), 4.0f);
+    const auto paper = skin == 15 || skin == 25 ? juce::Colour(0xfff1dce7)
+        : skin == 26 ? juce::Colour(0xffd8d1ee)
+        : skin == 27 ? juce::Colour(0xffd5e5ee)
+        : juce::Colour(0xffd8d4d0);
+    g.setColour(paper.withAlpha(0.96f));
+    g.fillRoundedRectangle(r, 3.0f);
+    g.setColour(juce::Colours::white.withAlpha(0.68f));
+    g.drawRoundedRectangle(r.reduced(1.0f), 3.0f, 1.0f);
+    auto art = r.reduced(5.0f);
+    art.removeFromBottom(juce::jmax(12.0f, r.getHeight() * 0.22f));
+    g.setGradientFill(juce::ColourGradient(accent.brighter(0.42f), art.getTopLeft(),
+        juce::Colour(0xff080a12), art.getBottomRight(), false));
+    g.fillRect(art);
+    const float cx = art.getCentreX(), cy = art.getCentreY();
+    g.setColour(juce::Colours::white.withAlpha(0.16f));
+    for (int i = 0; i < 5; ++i)
+        g.drawLine(art.getX() + i * art.getWidth() * 0.22f, art.getY(),
+                   art.getRight() - i * art.getWidth() * 0.11f, art.getBottom(), 0.8f);
+    g.setColour(accent.withAlpha(0.78f));
+    if (skin == 11 || skin == 16 || skin == 26)
+    {
+        g.fillEllipse(cx - art.getWidth() * 0.20f, cy - art.getHeight() * 0.22f,
+                      art.getWidth() * 0.20f, art.getHeight() * 0.34f);
+        g.fillEllipse(cx, cy - art.getHeight() * 0.22f,
+                      art.getWidth() * 0.20f, art.getHeight() * 0.34f);
+        g.fillRect(cx - 1.2f, cy - art.getHeight() * 0.20f, 2.4f, art.getHeight() * 0.50f);
+    }
+    else if (skin == 13 || skin == 19 || skin == 18)
+    {
+        juce::Path crest;
+        crest.startNewSubPath(cx, art.getY() + 3.0f);
+        crest.lineTo(cx + art.getWidth() * 0.25f, cy);
+        crest.lineTo(cx, art.getBottom() - 3.0f);
+        crest.lineTo(cx - art.getWidth() * 0.25f, cy);
+        crest.closeSubPath();
+        g.strokePath(crest, juce::PathStrokeType(2.0f));
+        g.drawLine(cx, art.getY() + 5.0f, cx, art.getBottom() - 4.0f, 1.2f);
+    }
+    else if (skin == 17 || skin == 22 || skin == 28)
+    {
+        juce::Path waveform;
+        waveform.startNewSubPath(art.getX() + 3.0f, cy);
+        for (int i = 1; i < 18; ++i)
+        {
+            const float x = art.getX() + art.getWidth() * static_cast<float>(i) / 18.0f;
+            const float y = cy + std::sin(static_cast<float>(i) * 1.7f + skin) * art.getHeight() * 0.30f;
+            waveform.lineTo(x, y);
+        }
+        g.strokePath(waveform, juce::PathStrokeType(1.7f));
+    }
+    else if (skin == 20 || skin == 23 || skin == 24)
+    {
+        g.drawEllipse(cx - art.getWidth() * 0.22f, cy - art.getHeight() * 0.25f,
+                      art.getWidth() * 0.44f, art.getHeight() * 0.48f, 2.0f);
+        g.fillEllipse(cx - art.getWidth() * 0.12f, cy - art.getHeight() * 0.04f, 3.0f, 3.0f);
+        g.fillEllipse(cx + art.getWidth() * 0.08f, cy - art.getHeight() * 0.04f, 3.0f, 3.0f);
+    }
+    else if (skin == 14 || skin == 15 || skin == 21 || skin == 25)
+    {
+        juce::Path star;
+        for (int i = 0; i < 10; ++i)
+        {
+            const float a = -juce::MathConstants<float>::halfPi
+                + juce::MathConstants<float>::pi * static_cast<float>(i) / 5.0f;
+            const float rr = (i % 2 == 0 ? 1.0f : 0.42f) * art.getHeight() * 0.36f;
+            const juce::Point<float> pt(cx + std::cos(a) * rr, cy + std::sin(a) * rr);
+            if (i == 0) star.startNewSubPath(pt); else star.lineTo(pt);
+        }
+        star.closeSubPath();
+        g.fillPath(star);
+    }
+    else
+    {
+        g.drawEllipse(cx - art.getWidth() * 0.25f, cy - art.getHeight() * 0.25f,
+                      art.getWidth() * 0.50f, art.getHeight() * 0.50f, 1.8f);
+        g.drawLine(art.getX() + 3.0f, art.getBottom() - 4.0f,
+                   art.getRight() - 3.0f, art.getY() + 4.0f, 1.4f);
+    }
+    auto caption = r.removeFromBottom(juce::jmax(12.0f, r.getHeight() * 0.22f));
+    g.setColour(juce::Colour(0xff15151b));
+    g.setFont(juce::Font(juce::FontOptions(juce::jmax(5.5f, caption.getHeight() * 0.52f)).withStyle("Bold")));
+    g.drawFittedText(album, caption.toNearestInt().reduced(2, 0), juce::Justification::centred, 1);
+}
+
+void drawArtistCollage(juce::Graphics& g, juce::Rectangle<float> b, int skin,
+                       juce::Colour accent, float phase)
+{
+    juce::Graphics::ScopedSaveState save(g);
+    g.reduceClipRegion(b.toNearestInt());
+    const float w = b.getWidth(), h = b.getHeight();
+    for (int i = 0; i < 22; ++i)
+    {
+        const float y = b.getY() + h * static_cast<float>(i) / 22.0f;
+        g.setColour(juce::Colours::white.withAlpha(0.012f));
+        g.drawLine(b.getX() + 8.0f, y, b.getRight() - 8.0f, y, 0.6f);
+    }
+    auto tape = juce::Rectangle<float>(b.getX() + w * 0.38f, b.getY() + h * 0.13f,
+                                       w * 0.34f, h * 0.055f);
+    g.setColour(juce::Colours::white.withAlpha(0.10f));
+    g.fillRect(tape);
+    g.setColour(accent.withAlpha(0.24f));
+    g.drawLine(tape.getX() + 5.0f, tape.getY() + 2.0f, tape.getRight() - 5.0f,
+               tape.getBottom() - 2.0f, 1.0f);
+
+    const float cardW = juce::jlimit(78.0f, 150.0f, w * 0.145f);
+    const float cardH = juce::jlimit(88.0f, 178.0f, h * 0.36f);
+    drawAlbumSticker(g, { b.getX() + w * 0.055f, b.getY() + h * 0.18f, cardW, cardH },
+                     -0.095f, accent, skin, albumNameForSkin(skin, false));
+    drawAlbumSticker(g, { b.getX() + w * 0.78f - cardW * 0.45f, b.getY() + h * 0.42f,
+                          cardW * 0.88f, cardH * 0.88f },
+                     0.105f, accent.brighter(0.25f), skin, albumNameForSkin(skin, true));
+
+    juce::Path scrap;
+    scrap.startNewSubPath(b.getX() + w * 0.30f, b.getY() + h * 0.76f);
+    scrap.lineTo(b.getX() + w * 0.50f, b.getY() + h * 0.70f);
+    scrap.lineTo(b.getX() + w * 0.55f, b.getY() + h * 0.86f);
+    scrap.lineTo(b.getX() + w * 0.34f, b.getY() + h * 0.91f);
+    scrap.closeSubPath();
+    g.setColour(accent.withAlpha(0.13f));
+    g.fillPath(scrap);
+    g.setColour(accent.withAlpha(0.58f));
+    g.strokePath(scrap, juce::PathStrokeType(1.0f));
+    g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f, h * 0.027f)).withStyle("Bold")));
+    g.drawText(artistNameForSkin(skin), juce::Rectangle<int>(
+        juce::roundToInt(b.getX() + w * 0.31f), juce::roundToInt(b.getY() + h * 0.23f),
+        juce::roundToInt(w * 0.43f), juce::roundToInt(h * 0.07f)),
+        juce::Justification::centred, false);
+
+    const float cx = b.getX() + w * 0.52f;
+    const float cy = b.getY() + h * 0.57f;
+    g.setColour(accent.withAlpha(0.46f));
+    if (skin == 11 || skin == 16 || skin == 26)
+    {
+        g.fillEllipse(cx - 34.0f, cy - 20.0f, 28.0f, 42.0f);
+        g.fillEllipse(cx + 6.0f, cy - 20.0f, 28.0f, 42.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.42f));
+        g.drawLine(cx, cy - 24.0f, cx, cy + 24.0f, 2.0f);
+        g.drawLine(cx, cy - 18.0f, cx - 10.0f, cy - 30.0f, 1.0f);
+        g.drawLine(cx, cy - 18.0f, cx + 10.0f, cy - 30.0f, 1.0f);
+    }
+    else if (skin == 12 || skin == 13 || skin == 19)
+    {
+        juce::Path bat;
+        bat.startNewSubPath(cx, cy - 22.0f);
+        bat.lineTo(cx - 14.0f, cy - 7.0f);
+        bat.lineTo(cx - 38.0f, cy - 18.0f);
+        bat.lineTo(cx - 30.0f, cy + 12.0f);
+        bat.lineTo(cx - 8.0f, cy + 20.0f);
+        bat.lineTo(cx, cy + 9.0f);
+        bat.lineTo(cx + 8.0f, cy + 20.0f);
+        bat.lineTo(cx + 30.0f, cy + 12.0f);
+        bat.lineTo(cx + 38.0f, cy - 18.0f);
+        bat.lineTo(cx + 14.0f, cy - 7.0f);
+        bat.closeSubPath();
+        g.fillPath(bat);
+    }
+    else if (skin == 17 || skin == 22 || skin == 28)
+    {
+        juce::Path wave;
+        wave.startNewSubPath(cx - 58.0f, cy);
+        for (int i = 1; i <= 24; ++i)
+        {
+            const float x = cx - 58.0f + static_cast<float>(i) * 4.8f;
+            wave.lineTo(x, cy + std::sin(static_cast<float>(i) * 0.88f + phase) * (8.0f + (i % 3) * 4.0f));
+        }
+        g.strokePath(wave, juce::PathStrokeType(2.0f));
+    }
+    else if (skin == 18 || skin == 20 || skin == 23)
+    {
+        juce::Path sigil;
+        sigil.startNewSubPath(cx, cy - 35.0f);
+        sigil.lineTo(cx + 28.0f, cy + 24.0f);
+        sigil.lineTo(cx, cy + 8.0f);
+        sigil.lineTo(cx - 28.0f, cy + 24.0f);
+        sigil.closeSubPath();
+        g.strokePath(sigil, juce::PathStrokeType(2.0f));
+        g.drawEllipse(cx - 17.0f, cy - 17.0f, 34.0f, 34.0f, 1.3f);
+    }
+    else if (skin == 21 || skin == 14 || skin == 15 || skin == 25)
+    {
+        juce::Path star;
+        for (int i = 0; i < 10; ++i)
+        {
+            const float a = -juce::MathConstants<float>::halfPi
+                + juce::MathConstants<float>::pi * static_cast<float>(i) / 5.0f;
+            const float r = (i % 2 == 0 ? 34.0f : 14.0f);
+            const juce::Point<float> pt(cx + std::cos(a) * r, cy + std::sin(a) * r);
+            if (i == 0) star.startNewSubPath(pt); else star.lineTo(pt);
+        }
+        star.closeSubPath();
+        g.fillPath(star);
+    }
+    else
+    {
+        g.drawEllipse(cx - 30.0f, cy - 30.0f, 60.0f, 60.0f, 2.0f);
+        g.drawEllipse(cx - 15.0f, cy - 15.0f, 30.0f, 30.0f, 1.0f);
+        g.drawLine(cx - 38.0f, cy + 26.0f, cx + 38.0f, cy - 26.0f, 1.4f);
+    }
+    g.setColour(accent.withAlpha(0.24f));
+    for (int i = 0; i < 7; ++i)
+    {
+        const float x = b.getX() + w * 0.61f + static_cast<float>(i) * 9.0f;
+        const float y = b.getY() + h * 0.88f + std::sin(static_cast<float>(i) * 0.7f) * 4.0f;
+        g.drawEllipse(x, y, 10.0f, 4.0f, 1.0f);
+    }
+}
+
+juce::Path makeArtistKnobCap(int skin, float cx, float cy, float r)
+{
+    juce::Path p;
+    const int points = skin == 11 ? 8 : skin == 12 ? 12 : skin == 13 ? 5
+        : skin == 14 ? 10 : skin == 15 ? 8 : skin == 16 ? 6
+        : skin == 17 ? 4 : skin == 18 ? 9 : skin == 19 ? 8
+        : skin == 20 ? 10 : skin == 21 ? 12 : skin == 22 ? 6
+        : skin == 23 ? 8 : skin == 24 ? 5 : skin == 25 ? 10
+        : skin == 26 ? 8 : skin == 27 ? 4 : 16;
+    for (int i = 0; i < points; ++i)
+    {
+        const float a = -juce::MathConstants<float>::halfPi
+            + juce::MathConstants<float>::twoPi * static_cast<float>(i) / static_cast<float>(points);
+        float rr = r;
+        if (skin == 11 || skin == 14 || skin == 15 || skin == 21 || skin == 25)
+            rr *= (i % 2 == 0 ? 1.0f : 0.74f);
+        else if (skin == 12 || skin == 28)
+            rr *= (i % 2 == 0 ? 1.0f : 0.84f);
+        else if (skin == 13 || skin == 19)
+            rr *= (i == 0 ? 1.12f : (i == points - 1 ? 0.92f : 1.0f));
+        else if (skin == 16 || skin == 26)
+            rr *= (i % 2 == 0 ? 1.0f : 0.90f);
+        else if (skin == 17 || skin == 22 || skin == 27)
+            rr *= (i % 2 == 0 ? 1.0f : 0.82f);
+        const juce::Point<float> pt(cx + std::cos(a) * rr, cy + std::sin(a) * rr);
+        if (i == 0) p.startNewSubPath(pt); else p.lineTo(pt);
+    }
+    p.closeSubPath();
+    return p;
+}
+
 void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
                      int skin, juce::Colour accent, float phase)
 {
@@ -209,6 +559,10 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
             g.fillEllipse(left + width * 0.40f - 3.0f, y - 4.0f, 6.0f, 6.0f);
         }
     }
+    else if (skin >= 11)
+    {
+        drawArtistCollage(g, b, skin, accent, phase);
+    }
     else // Porcelain Studio: satin ceramic, fine engraved pinstripes and warm inlays
     {
         for (float y = top + 9.0f; y < bottom; y += 15.0f)
@@ -257,7 +611,7 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
-    currentSkin = juce::jlimit(1, 10, skin);
+    currentSkin = juce::jlimit(1, 28, skin);
     animationPhase = phase;
 }
 
@@ -343,10 +697,17 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
 
     g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
                                            dark, cx+r*0.78f, cy+r*0.82f, true));
-    g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
+    const auto artistCap = currentSkin >= 11 ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
+    if (currentSkin >= 11)
+        g.fillPath(artistCap);
+    else
+        g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
     g.setColour(mid.withAlpha(0.92f));
-    g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
-                  isModuleSelector ? 2.4f : 1.2f);
+    if (currentSkin >= 11)
+        g.strokePath(artistCap, juce::PathStrokeType(isModuleSelector ? 2.4f : 1.2f));
+    else
+        g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
+                      isModuleSelector ? 2.4f : 1.2f);
     juce::Path highlightArc;
     highlightArc.addCentredArc(cx, cy, r*0.82f, r*0.82f, 0.0f,
                                start+0.18f, end-0.18f, true);
@@ -472,6 +833,61 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
                               cy + std::sin(a) * r * 0.82f - 1.8f, 3.6f, 3.6f);
             }
         }
+        else if (currentSkin >= 11)
+        {
+            g.setColour(accent.withAlpha(0.22f));
+            g.fillEllipse(cx - r * 0.40f, cy - r * 0.40f, r * 0.80f, r * 0.80f);
+            g.setColour(juce::Colours::white.withAlpha(0.38f));
+            g.drawEllipse(cx - r * 0.40f, cy - r * 0.40f, r * 0.80f, r * 0.80f, 1.0f);
+            g.setColour(accent.withAlpha(0.92f));
+            if (currentSkin == 11 || currentSkin == 16 || currentSkin == 26)
+            {
+                g.fillEllipse(cx - r * 0.25f, cy - r * 0.15f, r * 0.22f, r * 0.28f);
+                g.fillEllipse(cx + r * 0.03f, cy - r * 0.15f, r * 0.22f, r * 0.28f);
+                g.drawLine(cx, cy - r * 0.18f, cx, cy + r * 0.25f, 1.5f);
+            }
+            else if (currentSkin == 13 || currentSkin == 18 || currentSkin == 19)
+            {
+                juce::Path crest;
+                crest.startNewSubPath(cx, cy - r * 0.28f);
+                crest.lineTo(cx + r * 0.22f, cy);
+                crest.lineTo(cx, cy + r * 0.28f);
+                crest.lineTo(cx - r * 0.22f, cy);
+                crest.closeSubPath();
+                g.strokePath(crest, juce::PathStrokeType(1.8f));
+            }
+            else if (currentSkin == 17 || currentSkin == 22 || currentSkin == 28)
+            {
+                for (int i = 0; i < 5; ++i)
+                {
+                    const float x = cx - r * 0.25f + static_cast<float>(i) * r * 0.12f;
+                    const float hh = r * (0.18f + 0.12f * static_cast<float>((i * 3) % 4));
+                    g.drawLine(x, cy + hh, x, cy - hh, 1.6f);
+                }
+            }
+            else if (currentSkin == 20 || currentSkin == 23 || currentSkin == 24)
+            {
+                g.drawEllipse(cx - r * 0.20f, cy - r * 0.22f, r * 0.40f, r * 0.44f, 1.6f);
+                g.fillEllipse(cx - r * 0.10f, cy - r * 0.04f, 2.2f, 2.2f);
+                g.fillEllipse(cx + r * 0.06f, cy - r * 0.04f, 2.2f, 2.2f);
+            }
+            else
+            {
+                juce::Path star;
+                for (int i = 0; i < 10; ++i)
+                {
+                    const float a = -juce::MathConstants<float>::halfPi
+                        + juce::MathConstants<float>::pi * static_cast<float>(i) / 5.0f;
+                    const float rr = (i % 2 == 0 ? r * 0.25f : r * 0.11f);
+                    const juce::Point<float> pt(cx + std::cos(a) * rr, cy + std::sin(a) * rr);
+                    if (i == 0) star.startNewSubPath(pt); else star.lineTo(pt);
+                }
+                star.closeSubPath();
+                g.fillPath(star);
+            }
+            g.setColour(juce::Colours::white.withAlpha(0.30f));
+            g.drawLine(cx - r * 0.45f, cy - r * 0.40f, cx + r * 0.30f, cy - r * 0.55f, 1.0f);
+        }
         else // satin ceramic with champagne-metal index marks
         {
             g.setColour(juce::Colour(0xff707a83).withAlpha(0.35f));
@@ -535,6 +951,24 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("DOOM RITUAL", 8);
     skinSelector.addItem("BLACK ELECTRON", 9);
     skinSelector.addItem("PORCELAIN STUDIO", 10);
+    skinSelector.addItem("EVANESCENCE / GOTHIC EMO", 11);
+    skinSelector.addItem("MARILYN MANSON / DARK GOTHIC", 12);
+    skinSelector.addItem("SISTERS OF MERCY / GOTHIC ROCK", 13);
+    skinSelector.addItem("MY CHEMICAL ROMANCE / EMO", 14);
+    skinSelector.addItem("AVRIL LAVIGNE / POP PUNK", 15);
+    skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 16);
+    skinSelector.addItem("JOY DIVISION / POST-PUNK", 17);
+    skinSelector.addItem("SALEM / WITCH HOUSE", 18);
+    skinSelector.addItem("GHOST / OCCULT ROCK", 19);
+    skinSelector.addItem("GHOSTEMANE / DARK TRAP", 20);
+    skinSelector.addItem("LIMP BIZKIT / NU METAL", 21);
+    skinSelector.addItem("LINKIN PARK / NU METAL", 22);
+    skinSelector.addItem("KORN / NU METAL", 23);
+    skinSelector.addItem("DEFTONES / ALT METAL", 24);
+    skinSelector.addItem("PARAMORE / ALT PUNK", 25);
+    skinSelector.addItem("DREAMCORE / LIMINAL", 26);
+    skinSelector.addItem("VAPORWAVE / RETRO", 27);
+    skinSelector.addItem("INDUSTRIAL / NIN", 28);
     skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
