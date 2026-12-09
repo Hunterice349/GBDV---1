@@ -21,6 +21,116 @@ juce::StringArray parameterNames(int index)
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
     return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
 }
+
+const char* screenCaptionForSkin(int skin) noexcept
+{
+    switch (skin)
+    {
+        case 1: return "INDUSTRIAL METAL  /  FORGED SIGNAL";
+        case 2: return "DARKWAVE  /  NEON EMBER";
+        case 3: return "DREAMCORE  /  SOFT FOCUS";
+        case 4: return "VAPORWAVE  /  RETRO DIGITAL";
+        case 5: return "GOTHIC ROCK  /  ROSE & SHADOW";
+        case 6: return "PUNK  /  DIY STATIC";
+        case 7: return "SKATE UNDERGROUND  /  RAW MOTION";
+        case 8: return "WITCH HOUSE  /  OCCULT RITUAL";
+        default: return "SIGNAL LAB  /  GBDV-1";
+    }
+}
+
+void drawScreenMotif(juce::Graphics& g, juce::Rectangle<float> area,
+                     int skin, juce::Colour accent)
+{
+    const auto cx = area.getCentreX();
+    const auto cy = area.getCentreY();
+    const auto faint = accent.withAlpha(0.42f);
+
+    if (skin == 5 || skin == 8) // Gothic roses / occult geometry
+    {
+        const float radius = skin == 5 ? 7.0f : 5.5f;
+        g.setColour(faint);
+        g.drawLine(cx, cy + 10.0f, cx - 3.0f, area.getBottom() - 2.0f, 1.4f);
+        g.drawLine(cx - 2.0f, cy + 17.0f, cx - 12.0f, cy + 12.0f, 1.1f);
+        g.drawLine(cx - 2.0f, cy + 20.0f, cx + 9.0f, cy + 15.0f, 1.1f);
+        for (int petal = 0; petal < 5; ++petal)
+        {
+            const float angle = juce::MathConstants<float>::twoPi
+                * static_cast<float>(petal) / 5.0f;
+            const float px = cx + std::sin(angle) * radius * 0.72f;
+            const float py = cy + std::cos(angle) * radius * 0.72f;
+            g.drawEllipse(px - radius * 0.58f, py - radius * 0.58f,
+                          radius * 1.16f, radius * 1.16f, 1.2f);
+        }
+        g.drawEllipse(cx - 3.0f, cy - 3.0f, 6.0f, 6.0f, 1.2f);
+        if (skin == 8)
+        {
+            juce::Path sigil;
+            sigil.startNewSubPath(cx, cy - 18.0f);
+            sigil.lineTo(cx - 15.0f, cy + 12.0f);
+            sigil.lineTo(cx + 15.0f, cy + 12.0f);
+            sigil.closeSubPath();
+            g.strokePath(sigil, juce::PathStrokeType(1.0f));
+            g.drawEllipse(cx - 20.0f, cy - 20.0f, 40.0f, 40.0f, 0.9f);
+        }
+    }
+    else if (skin == 6) // Punk mohawk and anarchy-inspired A
+    {
+        juce::Path crest;
+        crest.startNewSubPath(cx - 18.0f, cy + 16.0f);
+        crest.lineTo(cx - 7.0f, cy - 18.0f);
+        crest.lineTo(cx + 1.0f, cy + 16.0f);
+        crest.closeSubPath();
+        g.setColour(faint);
+        g.strokePath(crest, juce::PathStrokeType(1.6f));
+        juce::Path mark;
+        mark.startNewSubPath(cx + 4.0f, cy + 15.0f);
+        mark.lineTo(cx + 15.0f, cy - 14.0f);
+        mark.lineTo(cx + 26.0f, cy + 15.0f);
+        mark.startNewSubPath(cx + 9.0f, cy + 4.0f);
+        mark.lineTo(cx + 21.0f, cy + 4.0f);
+        g.strokePath(mark, juce::PathStrokeType(1.8f));
+        g.drawEllipse(cx + 1.0f, cy - 18.0f, 29.0f, 37.0f, 0.9f);
+    }
+    else if (skin == 3) // Dreamcore stars
+    {
+        g.setColour(faint);
+        for (int i = 0; i < 4; ++i)
+        {
+            const float x = cx + static_cast<float>((i % 2) * 22 - 11);
+            const float y = cy + static_cast<float>((i / 2) * 20 - 10);
+            g.drawLine(x - 5.0f, y, x + 5.0f, y, 1.0f);
+            g.drawLine(x, y - 5.0f, x, y + 5.0f, 1.0f);
+            g.drawEllipse(x - 2.0f, y - 2.0f, 4.0f, 4.0f, 0.8f);
+        }
+    }
+    else if (skin == 4) // Vaporwave / digital grid
+    {
+        g.setColour(faint);
+        for (int i = -2; i <= 2; ++i)
+        {
+            const float x = cx + static_cast<float>(i) * 9.0f;
+            g.drawLine(x, cy - 18.0f, x, cy + 18.0f, 0.8f);
+        }
+        for (int i = 0; i < 4; ++i)
+        {
+            const float y = cy - 12.0f + static_cast<float>(i) * 8.0f;
+            g.drawLine(cx - 20.0f, y, cx + 20.0f, y, 0.8f);
+        }
+        g.drawEllipse(cx - 15.0f, cy - 15.0f, 30.0f, 30.0f, 1.0f);
+    }
+    else // industrial / darkwave / skate: signal bars and bolts
+    {
+        g.setColour(faint);
+        for (int i = 0; i < 5; ++i)
+        {
+            const float x = cx - 18.0f + static_cast<float>(i) * 9.0f;
+            const float height = 8.0f + static_cast<float>((i * 7) % 17);
+            g.fillRoundedRectangle(x, cy + 13.0f - height, 3.0f, height, 1.0f);
+        }
+        g.drawEllipse(cx - 22.0f, cy - 22.0f, 44.0f, 44.0f, 0.9f);
+    }
+}
+
 }
 
 GBDVPedalboardComponent::PedalTile::PedalTile(GBDVPedalboardComponent& o, int i)
@@ -379,6 +489,25 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.setColour(juce::Colours::white.withAlpha(0.025f));
     for (float y = b.getY() + 4; y < b.getBottom(); y += 5)
         g.drawLine(b.getX() + 4, y, b.getRight() - 4, y, 0.5f);
+
+    // A compact genre identity strip turns the signal-chain panel into a
+    // skin-aware display without changing its layout or audio/host state.
+    const auto footer = juce::Rectangle<float>(
+        b.getX() + 12.0f, b.getBottom() - 39.0f,
+        juce::jmax(80.0f, b.getWidth() - 24.0f), 27.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.28f));
+    g.fillRoundedRectangle(footer, 5.0f);
+    g.setColour(accent.withAlpha(0.24f));
+    g.drawRoundedRectangle(footer, 5.0f, 0.8f);
+    g.setColour(accent.withAlpha(0.88f));
+    g.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
+    g.drawText(screenCaptionForSkin(skin),
+               footer.withWidth(footer.getWidth() - 66.0f).reduced(8.0f, 0.0f),
+               juce::Justification::centredLeft, false);
+
+    const auto motifArea = juce::Rectangle<float>(
+        footer.getRight() - 52.0f, footer.getY() - 5.0f, 42.0f, 34.0f);
+    drawScreenMotif(g, motifArea, skin, accent);
 }
 
 void GBDVPedalboardComponent::resized()
