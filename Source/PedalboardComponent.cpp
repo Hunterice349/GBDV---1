@@ -713,9 +713,32 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
 void GBDVPedalboardComponent::selectEffect(int index)
 {
     selectedEffect = juce::jlimit(0, 11, index);
-    displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
+
+    const auto order = processorRef.getEffectOrder();
+    int chainPosition = -1;
+    int activeCount = 0;
+    for (std::size_t slot = 0; slot < order.size(); ++slot)
+    {
+        const int effect = order[slot];
+        if (!processorRef.isEffectInChain(effect))
+            continue;
+        if (effect == selectedEffect)
+            chainPosition = static_cast<int>(slot);
+        ++activeCount;
+    }
+
+    const bool inserted = chainPosition >= 0;
+    const bool enabled = inserted && processorRef.isSlotEnabled(chainPosition);
+    const auto chainState = !inserted ? "LIBRARY / NOT INSERTED"
+        : enabled ? "ACTIVE IN CHAIN" : "BYPASSED IN CHAIN";
+    const auto positionText = inserted
+        ? "  /  SLOT " + juce::String(chainPosition + 1).paddedLeft('0', 2)
+            + "  /  " + juce::String(activeCount) + " ACTIVE"
+        : "  /  " + juce::String(activeCount) + " ACTIVE";
+    displayLabel.setText((modularRack ? "MODULE RACK  /  " : "PEDALBOARD  /  ")
         + categorySelector.getText().toUpperCase() + "  >  "
-        + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
+        + effectName(selectedEffect) + positionText + "  /  " + chainState,
+        juce::dontSendNotification);
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
     refreshTiles();
 }
