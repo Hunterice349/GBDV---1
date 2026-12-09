@@ -766,42 +766,35 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
     }
 
     auto bounds = button.getLocalBounds().toFloat().reduced(1.5f);
-    const bool powerOn = text == "SWITCH" && button.getToggleState();
     const bool enabled = button.isEnabled();
-    auto body = button.findColour(juce::TextButton::buttonColourId);
-    if (powerOn) body = juce::Colour(0xff6d2636);
-    if (!enabled) body = body.darker(0.38f).withAlpha(0.72f);
-    else if (down) body = body.darker(0.30f);
-    else if (highlighted) body = body.brighter(0.12f);
+    const auto glow = accentFor(currentSkin, animationPhase);
+    const auto silicone = enabled ? juce::Colour(0xfff7f6f7) : juce::Colour(0xffaaa7ac);
 
-    // Recessed silicone key with a deep shadow, machined bezel and a soft
-    // top reflection. Disabled actions are visibly dim instead of looking live.
-    g.setColour(juce::Colours::black.withAlpha(enabled ? 0.78f : 0.42f));
-    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.2f : 3.0f), 7.0f);
-    g.setGradientFill(juce::ColourGradient(body.brighter(enabled ? 0.38f : 0.10f),
-        bounds.getTopLeft(), body.darker(0.58f), bounds.getBottomRight(), false));
-    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.0f : 0.0f), 7.0f);
-    g.setColour(juce::Colours::white.withAlpha(enabled ? (down ? 0.08f : 0.25f) : 0.06f));
-    g.drawRoundedRectangle(bounds.reduced(0.8f), 6.2f, 1.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.46f));
-    g.drawRoundedRectangle(bounds.reduced(2.4f), 5.0f, 0.8f);
+    // White soft-touch silicone cap: coloured underglow, milky highlights,
+    // a dark recessed socket and a small state lamp. No skin can recolour it dark.
+    g.setColour(glow.withAlpha(enabled ? (highlighted ? 0.30f : 0.19f) : 0.045f));
+    g.fillRoundedRectangle(bounds.expanded(3.0f), 10.0f);
+    g.setColour(juce::Colours::black.withAlpha(enabled ? 0.78f : 0.38f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.0f : 3.0f), 7.5f);
+    const auto top = down ? silicone.darker(0.055f) : silicone;
+    const auto bottom = enabled ? juce::Colour(0xffd9d6dc) : juce::Colour(0xff77747a);
+    g.setGradientFill(juce::ColourGradient(top, bounds.getTopLeft(),
+        bottom, bounds.getBottomLeft(), false));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.0f : 0.0f), 7.5f);
+    g.setColour(juce::Colours::white.withAlpha(enabled ? 0.92f : 0.22f));
+    g.drawRoundedRectangle(bounds.reduced(0.8f), 6.7f, 1.1f);
+    g.setColour(glow.withAlpha(enabled ? 0.82f : 0.16f));
+    g.drawRoundedRectangle(bounds.reduced(1.8f), 6.0f, 0.8f);
     auto gloss = bounds.reduced(4.0f);
-    gloss.setHeight(juce::jmax(2.0f, gloss.getHeight() * 0.18f));
-    g.setColour(juce::Colours::white.withAlpha(enabled && !down ? 0.13f : 0.035f));
-    g.fillRoundedRectangle(gloss, 2.0f);
+    gloss.setHeight(juce::jmax(2.0f, gloss.getHeight() * 0.22f));
+    g.setColour(juce::Colours::white.withAlpha(enabled && !down ? 0.72f : 0.18f));
+    g.fillRoundedRectangle(gloss, 2.5f);
 
-    const auto pilot = enabled ? (down ? juce::Colour(0xffffb1a9)
-        : juce::Colour(0xffff6477)) : juce::Colour(0xff55515a);
-    g.setColour(pilot.withAlpha(enabled ? 0.22f : 0.08f));
-    g.fillEllipse(bounds.getRight() - 11.0f, bounds.getY() + 5.0f, 7.0f, 7.0f);
-    g.setColour(pilot.withAlpha(enabled ? 0.95f : 0.48f));
+    const auto pilot = enabled ? glow.brighter(0.48f) : juce::Colour(0xff77727a);
+    g.setColour(pilot.withAlpha(enabled ? 0.30f : 0.08f));
+    g.fillEllipse(bounds.getRight() - 12.0f, bounds.getY() + 4.0f, 9.0f, 9.0f);
+    g.setColour(pilot.withAlpha(enabled ? 1.0f : 0.38f));
     g.fillEllipse(bounds.getRight() - 9.0f, bounds.getY() + 7.0f, 3.0f, 3.0f);
-
-    if (powerOn)
-    {
-        g.setColour(juce::Colour(0xffff6d78).withAlpha(0.55f));
-        g.drawRoundedRectangle(bounds.expanded(1.0f), 8.0f, 1.1f);
-    }
 }
 
 void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
@@ -1660,6 +1653,8 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     modeSelector.setVisible(powered);
     skinLabel.setVisible(powered);
     skinSelector.setVisible(powered);
+    artworkLabel.setVisible(powered);
+    artworkSelector.setVisible(powered);
     skinGalleryButton.setVisible(powered);
     if (!powered && skinGallery != nullptr) skinGallery->setVisible(false);
     scaleLabel.setVisible(powered);
