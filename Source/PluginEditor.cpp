@@ -705,6 +705,47 @@ juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
     return label;
 }
 
+void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
+                                                    const juce::Colour& backgroundColour,
+                                                    bool highlighted, bool down)
+{
+    auto* textButton = dynamic_cast<juce::TextButton*>(&button);
+    const auto text = textButton != nullptr ? textButton->getButtonText() : juce::String();
+    const bool hardwareKey = text == "ADD FX" || text == "REMOVE"
+        || text == "MOVE LEFT" || text == "MOVE RIGHT" || text == "SWITCH";
+    if (!hardwareKey)
+    {
+        juce::LookAndFeel_V4::drawButtonBackground(g, button, backgroundColour, highlighted, down);
+        return;
+    }
+
+    auto bounds = button.getLocalBounds().toFloat().reduced(1.5f);
+    const bool powerOn = text == "SWITCH" && button.getToggleState();
+    auto body = button.findColour(juce::TextButton::buttonColourId);
+    if (powerOn) body = juce::Colour(0xff6d2636);
+    if (down) body = body.darker(0.30f);
+    else if (highlighted) body = body.brighter(0.12f);
+
+    g.setColour(juce::Colours::black.withAlpha(0.72f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 7.0f);
+    g.setGradientFill(juce::ColourGradient(body.brighter(0.34f), bounds.getTopLeft(),
+        body.darker(0.58f), bounds.getBottomRight(), false));
+    g.fillRoundedRectangle(bounds, 7.0f);
+    g.setColour(juce::Colours::white.withAlpha(down ? 0.08f : 0.24f));
+    g.drawRoundedRectangle(bounds.reduced(0.8f), 6.2f, 1.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.42f));
+    g.drawRoundedRectangle(bounds.reduced(2.4f), 5.0f, 0.8f);
+    auto gloss = bounds.reduced(4.0f);
+    gloss.setHeight(juce::jmax(2.0f, gloss.getHeight() * 0.18f));
+    g.setColour(juce::Colours::white.withAlpha(down ? 0.04f : 0.12f));
+    g.fillRoundedRectangle(gloss, 2.0f);
+    if (powerOn)
+    {
+        g.setColour(juce::Colour(0xffff6d78).withAlpha(0.55f));
+        g.drawRoundedRectangle(bounds.expanded(1.0f), 8.0f, 1.1f);
+    }
+}
+
 void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                                 float pos, float start, float end, juce::Slider& s)
 {
@@ -787,13 +828,14 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
 
     g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
                                            dark, cx+r*0.78f, cy+r*0.82f, true));
-    const auto artistCap = currentSkin >= 11 ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
-    if (currentSkin >= 11)
+    const auto artistCap = currentSkin >= 11 && !isModuleSelector
+        ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
+    if (currentSkin >= 11 && !isModuleSelector)
         g.fillPath(artistCap);
     else
         g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
     g.setColour(mid.withAlpha(0.92f));
-    if (currentSkin >= 11)
+    if (currentSkin >= 11 && !isModuleSelector)
         g.strokePath(artistCap, juce::PathStrokeType(isModuleSelector ? 2.4f : 1.2f));
     else
         g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
@@ -1020,15 +1062,47 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         }
     }
 
-    const float pointerLength = r * (isModuleSelector ? 0.76f : 0.72f);
-    g.setColour(juce::Colours::black.withAlpha(0.55f));
-    g.drawLine(cx+1.2f, cy+1.5f, cx+std::sin(angle)*pointerLength+1.2f,
-               cy-std::cos(angle)*pointerLength+1.5f, isModuleSelector ? 5.0f : 3.4f);
-    g.setColour(juce::Colours::white.withAlpha(0.96f));
-    g.drawLine(cx, cy, cx+std::sin(angle)*pointerLength,
-               cy-std::cos(angle)*pointerLength, isModuleSelector ? 3.0f : 2.0f);
+    if (isModuleSelector)
+    {
+        // The large selector has a rotating machined top plate. Its grip cuts,
+        // index notch and specular hotspot rotate with the value, not just a
+        // painted pointer, while the recessed base and neon track stay aligned.
+        juce::Graphics::ScopedSaveState rotatingCap(g);
+        g.addTransform(juce::AffineTransform::rotation(angle, cx, cy));
+        for (int i = 0; i < 32; ++i)
+        {
+            const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 32.0f;
+            const float inner = r * 0.84f;
+            const float outer = r * 0.96f;
+            g.setColour(i % 2 == 0 ? juce::Colours::white.withAlpha(0.30f)
+                                   : juce::Colours::black.withAlpha(0.36f));
+            g.drawLine(cx + std::cos(a) * inner, cy + std::sin(a) * inner,
+                       cx + std::cos(a) * outer, cy + std::sin(a) * outer, 1.15f);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.68f));
+        g.drawLine(cx + 1.2f, cy - r * 0.77f + 1.5f, cx + 1.2f, cy - r * 0.48f + 1.5f, 5.2f);
+        g.setColour(juce::Colours::white.withAlpha(0.96f));
+        g.drawLine(cx, cy - r * 0.78f, cx, cy - r * 0.48f, 2.4f);
+        g.setColour(accent.brighter(0.62f));
+        g.fillEllipse(cx - 2.5f, cy - r * 0.86f - 2.5f, 5.0f, 5.0f);
+    }
+    else
+    {
+        const float pointerLength = r * 0.72f;
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.drawLine(cx + 1.2f, cy + 1.5f, cx + std::sin(angle) * pointerLength + 1.2f,
+                   cy - std::cos(angle) * pointerLength + 1.5f, 3.4f);
+        g.setColour(juce::Colours::white.withAlpha(0.96f));
+        g.drawLine(cx, cy, cx + std::sin(angle) * pointerLength,
+                   cy - std::cos(angle) * pointerLength, 2.0f);
+    }
+    const float hotspotX = cx - std::sin(angle) * r * 0.28f;
+    const float hotspotY = cy - std::cos(angle) * r * 0.28f;
+    g.setColour(juce::Colours::white.withAlpha(isModuleSelector ? 0.17f : 0.0f));
+    g.fillEllipse(hotspotX - r * 0.20f, hotspotY - r * 0.12f,
+                  r * 0.40f, r * 0.24f);
     g.setColour(accent.brighter(0.55f));
-    g.fillEllipse(cx-2.6f, cy-2.6f, 5.2f, 5.2f);
+    g.fillEllipse(cx - 2.6f, cy - 2.6f, 5.2f, 5.2f);
 }
 
 UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(UniversalFXEngineAudioProcessor& p)
@@ -1137,24 +1211,35 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(b);
     }
 
-    selectorLabel.setText("MODULE SELECT", juce::dontSendNotification);
+    categoryLabel.setText("ALL CATEGORIES", juce::dontSendNotification);
+    categoryLabel.setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(categoryLabel);
+    categoryKnob.setName("category-selector");
+    categoryKnob.setLookAndFeel(&materialLookAndFeel);
+    categoryKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    categoryKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    categoryKnob.setRange(0, 9, 1);
+    categoryKnob.setValue(0, juce::dontSendNotification);
+    categoryKnob.onValueChange = [this]
+    {
+        pedalboard.setLibraryCategoryId(juce::roundToInt(categoryKnob.getValue()) + 1);
+        refreshHardwareControls();
+    };
+    addAndMakeVisible(categoryKnob);
+
+    selectorLabel.setText("EFFECT SELECT", juce::dontSendNotification);
     selectorLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(selectorLabel);
     selectorKnob.setName("module-selector");
     selectorKnob.setLookAndFeel(&materialLookAndFeel);
     selectorKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     selectorKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    selectorKnob.setRange(0, 11, 1);
-    selectorKnob.setValue(0, juce::dontSendNotification);
+    selectorKnob.setRange(0, juce::jmax(0, pedalboard.getLibraryEffectCount() - 1), 1);
+    selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
     selectorKnob.onValueChange = [this]
     {
-        const int target = juce::roundToInt(selectorKnob.getValue());
-        const int current = pedalboard.getSelectedEffectIndex();
-        if (target != current)
-        {
-            pedalboard.selectEffectByIndex(target);
-            selectorKnob.setValue(pedalboard.getSelectedEffectIndex(), juce::dontSendNotification);
-        }
+        pedalboard.selectLibraryEffectPosition(juce::roundToInt(selectorKnob.getValue()));
+        refreshHardwareControls();
     };
     addAndMakeVisible(selectorKnob);
 
@@ -1175,20 +1260,29 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(knob);
     }
 
-    previousButton.onClick = [this]
+    auto configureHardwareKey = [this](juce::TextButton& button, const juce::String& tooltip)
     {
-        pedalboard.selectNextEffect(-1);
-        selectorKnob.setValue(pedalboard.getSelectedEffectIndex(), juce::dontSendNotification);
-        refreshHardwareControls();
+        button.setLookAndFeel(&materialLookAndFeel);
+        button.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff38333e));
+        button.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff8c3446));
+        button.setColour(juce::TextButton::textColourOffId, juce::Colour(0xfff5edf0));
+        button.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        button.setTooltip(tooltip);
+        addAndMakeVisible(button);
     };
-    nextButton.onClick = [this]
-    {
-        pedalboard.selectNextEffect(1);
-        selectorKnob.setValue(pedalboard.getSelectedEffectIndex(), juce::dontSendNotification);
-        refreshHardwareControls();
-    };
-    addAndMakeVisible(previousButton);
-    addAndMakeVisible(nextButton);
+    configureHardwareKey(addFxButton, "Insert the effect selected by the large EFFECT SELECT knob");
+    configureHardwareKey(removeFxButton, "Remove the selected effect from the active chain");
+    configureHardwareKey(moveLeftButton, "Move the selected effect one place earlier in the chain");
+    configureHardwareKey(moveRightButton, "Move the selected effect one place later in the chain");
+    addFxButton.onClick = [this] { pedalboard.addSelectedLibraryEffect(); refreshHardwareControls(); };
+    removeFxButton.onClick = [this] { pedalboard.removeSelectedEffectFromChain(); refreshHardwareControls(); };
+    moveLeftButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(-1); refreshHardwareControls(); };
+    moveRightButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(1); refreshHardwareControls(); };
+
+    masterSwitch.setClickingTogglesState(true);
+    configureHardwareKey(masterSwitch, "Global pedalboard power and transparent audio bypass");
+    masterPowerAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        processorRef.getParameterState(), "masterEnabled", masterSwitch);
     parameterPageButton.onClick = [this]
     {
         const int pageCount = juce::jmax(1, (pedalboard.getSelectedParameterCount() + 5) / 6);
@@ -1200,7 +1294,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(parameterPageButton);
 
-    statusLabel.setText("MASTER BYPASS  /  HOST CONTROL", juce::dontSendNotification);
+    statusLabel.setText("MASTER POWER  /  ACTIVE", juce::dontSendNotification);
     statusLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(statusLabel);
 
@@ -1208,6 +1302,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     applyUiScale();
     applySkin();
     refreshHardwareControls();
+    refreshPowerState();
     startTimerHz(12);
 }
 
@@ -1216,6 +1311,9 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     stopTimer();
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
     selectorKnob.setLookAndFeel(nullptr);
+    categoryKnob.setLookAndFeel(nullptr);
+    for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch })
+        button->setLookAndFeel(nullptr);
 }
 
 void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
@@ -1234,7 +1332,11 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
-    selectorKnob.setValue(selected, juce::dontSendNotification);
+    const int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
+    categoryKnob.setValue(categoryId - 1, juce::dontSendNotification);
+    const int libraryCount = pedalboard.getLibraryEffectCount();
+    selectorKnob.setRange(0, juce::jmax(0, libraryCount - 1), 1);
+    selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
     for (int i = 0; i < 6; ++i)
     {
         const auto slot = static_cast<std::size_t>(i);
@@ -1293,7 +1395,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
-    for (auto* label : { &modeLabel, &skinLabel, &scaleLabel, &selectorLabel })
+    for (auto* label : { &modeLabel, &skinLabel, &scaleLabel, &selectorLabel, &categoryLabel })
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
     for (auto* combo : { &modeSelector, &skinSelector })
     {
@@ -1309,7 +1411,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.82f));
         b.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
-    for (auto* b : { &previousButton, &nextButton, &parameterPageButton })
+    for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &parameterPageButton })
     {
         b->setColour(juce::TextButton::buttonColourId, panelFor(skin));
         b->setColour(juce::TextButton::textColourOffId, text);
@@ -1320,6 +1422,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     selectorKnob.setColour(juce::Slider::rotarySliderFillColourId, accent);
     selectorKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
+    categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
+    categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
     if (skin == 3 || skin == 4) startTimerHz(30);
 }
@@ -1330,15 +1434,37 @@ void UniversalFXEngineAudioProcessorEditor::timerCallback()
     if (animationPhase > 6.2831853f) animationPhase -= 6.2831853f;
     materialLookAndFeel.setMaterial(processorRef.getUiSkinId(), animationPhase);
     refreshHardwareControls();
+    refreshPowerState();
+    repaint();
+}
+
+void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
+{
+    const auto* enabled = processorRef.getParameterState().getRawParameterValue("masterEnabled");
+    const bool powered = enabled == nullptr || enabled->load(std::memory_order_relaxed) >= 0.5f;
+    if (powered == lastPowerState) return;
+    lastPowerState = powered;
+    for (auto* component : { static_cast<juce::Component*>(&pedalboard), &modeLabel, &modeSelector,
+                             &skinLabel, &skinSelector, &scaleLabel, &categoryLabel, &categoryKnob,
+                             &selectorLabel, &selectorKnob, &parameterPageButton, &statusLabel,
+                             &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton })
+        component->setVisible(powered);
+    for (auto& button : scaleButtons) button.setVisible(powered);
+    for (auto& label : encoderLabels) label.setVisible(powered);
+    for (auto& knob : encoders) knob.setVisible(powered);
+    masterSwitch.setVisible(true);
+    statusLabel.setText(powered ? "MASTER POWER  /  ACTIVE" : "MASTER POWER  /  OFF", juce::dontSendNotification);
     repaint();
 }
 
 void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 {
     const int skin = processorRef.getUiSkinId();
-    const auto bg = backgroundFor(skin);
-    const auto panel = panelFor(skin);
-    const auto accent = accentFor(skin, animationPhase);
+    const auto* master = processorRef.getParameterState().getRawParameterValue("masterEnabled");
+    const bool powered = master == nullptr || master->load(std::memory_order_relaxed) >= 0.5f;
+    const auto bg = powered ? backgroundFor(skin) : juce::Colour(0xff030305);
+    const auto panel = powered ? panelFor(skin) : juce::Colour(0xff09090c);
+    const auto accent = powered ? accentFor(skin, animationPhase) : juce::Colour(0xff29272d);
     g.fillAll(bg);
     auto outer = getLocalBounds().toFloat().reduced(12.0f * scaleFactor);
     g.setGradientFill(juce::ColourGradient(panel.brighter(0.16f), outer.getTopLeft(),
@@ -1418,8 +1544,19 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     g.drawText("DEDICATED MODULE SELECTOR", selectorLabel.getBounds().translated(0, -13),
                juce::Justification::centred, false);
-    g.drawText("ASSIGNABLE HARDWARE ENCODERS", deck.removeFromRight(350.0f * scaleFactor),
+    g.drawText("CHASSIS CONTROL  /  SIGNAL ROUTING", deck.removeFromRight(350.0f * scaleFactor),
                juce::Justification::centred, false);
+
+    if (!powered)
+    {
+        auto darkScreen = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
+        g.setColour(juce::Colour(0xff010102).withAlpha(0.98f));
+        g.fillRoundedRectangle(darkScreen, 16.0f * scaleFactor);
+        g.setColour(juce::Colour(0xff77717b));
+        g.setFont(juce::Font(juce::FontOptions(15.0f * scaleFactor).withStyle("Bold")));
+        g.drawText("POWER OFF  /  PRESS SWITCH", darkScreen.toNearestInt(),
+                   juce::Justification::centred, false);
+    }
 }
 
 void UniversalFXEngineAudioProcessorEditor::resized()
@@ -1435,19 +1572,33 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     for (auto& b : scaleButtons) b.setBounds(header.removeFromRight(39).reduced(1));
 
     area.removeFromTop(14);
-    auto screenArea = area.removeFromTop(juce::roundToInt((modularRack ? 300.0f : 270.0f) * scaleFactor));
-    const int screenWidth = juce::jmin(area.getWidth() - 140, modularRack ? 930 : 850);
+    auto screenArea = area.removeFromTop(juce::roundToInt(286.0f * scaleFactor));
+    const int screenWidth = juce::jmin(area.getWidth() - 140, 900);
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(10);
     auto hardware = area;
-    auto left = hardware.removeFromLeft(220);
-    selectorLabel.setBounds(left.removeFromTop(20));
-    parameterPageButton.setBounds(left.removeFromBottom(24).withSizeKeepingCentre(132, 20));
-    selectorKnob.setBounds(left.withSizeKeepingCentre(154, 145));
+    auto left = hardware.removeFromLeft(340);
+    auto selectorRow = left.removeFromTop(176);
+    auto categoryArea = selectorRow.removeFromLeft(126);
+    categoryLabel.setBounds(categoryArea.removeFromTop(20));
+    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(112, 112));
+    selectorLabel.setBounds(selectorRow.removeFromTop(20));
+    selectorKnob.setBounds(selectorRow.withSizeKeepingCentre(166, 150));
+
+    auto actionRow = left.removeFromTop(34);
+    const int actionWidth = actionRow.getWidth() / 4;
+    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
+    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
+    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
+    moveRightButton.setBounds(actionRow.reduced(2));
+    auto powerRow = left.removeFromTop(44);
+    masterSwitch.setBounds(powerRow.removeFromLeft(116).withSizeKeepingCentre(108, 38));
+    parameterPageButton.setBounds(powerRow.withSizeKeepingCentre(132, 22));
+
     auto right = hardware.reduced(12, 0);
-    right.removeFromLeft(220);
+    right.removeFromLeft(340);
     right.removeFromRight(8);
     const int colWidth = right.getWidth() / 6;
     for (int i = 0; i < 6; ++i)
@@ -1461,8 +1612,5 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 20);
     }
     auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(24);
-    previousButton.setBounds(footer.removeFromLeft(90));
-    footer.removeFromLeft(8);
-    nextButton.setBounds(footer.removeFromLeft(90));
-    statusLabel.setBounds(footer.removeFromRight(220));
+    statusLabel.setBounds(footer.removeFromRight(250));
 }
