@@ -1618,7 +1618,6 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
-        combo->setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
         combo->setColour(juce::ComboBox::backgroundColourId, panelFor(skin));
         combo->setColour(juce::ComboBox::textColourId, text);
         combo->setColour(juce::ComboBox::outlineColourId, accent);
