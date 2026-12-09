@@ -53,6 +53,7 @@ private:
     std::array<juce::TextButton, 10> footswitches;
     std::array<std::unique_ptr<PedalTile>, 4> tiles;
     int selectedEffect = 0;
+    juce::Rectangle<int> cabinetBounds;
     bool modularRack = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GBDVPedalboardComponent)
