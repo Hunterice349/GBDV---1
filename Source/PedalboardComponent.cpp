@@ -758,10 +758,15 @@ void GBDVPedalboardComponent::refreshTiles()
     {
         const int effect = slotOrder[static_cast<std::size_t>(slot)];
         auto& button = footswitches[static_cast<std::size_t>(slot)];
-        button.setButtonText("S" + juce::String(slot + 1) + " " + shortNames[juce::jlimit(0, 10, effect)]);
-        button.setTooltip("Slot " + juce::String(slot + 1) + " / " + effectName(effect)
-                          + " — toggle this chain position");
-        button.setToggleState(processorRef.isSlotEnabled(slot), juce::dontSendNotification);
+        const bool occupied = processorRef.isEffectInChain(effect);
+        button.setEnabled(occupied);
+        button.setButtonText("S" + juce::String(slot + 1) + " "
+            + (occupied ? shortNames[juce::jlimit(0, 10, effect)] : juce::String("EMPTY")));
+        button.setTooltip(occupied
+            ? "Slot " + juce::String(slot + 1) + " / " + effectName(effect)
+                + " — toggle this chain position"
+            : "Slot " + juce::String(slot + 1) + " is empty — add an effect from the library");
+        button.setToggleState(occupied && processorRef.isSlotEnabled(slot), juce::dontSendNotification);
         button.setColour(juce::TextButton::buttonOnColourId,
                          pedalColour(processorRef.getPedalColorId(effect)).withAlpha(0.90f));
     }
