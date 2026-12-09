@@ -13,6 +13,7 @@ on:
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
       - feature/gbdv-20-slot-premium-upgrade
+      - test/effect-dsp-hardening
   pull_request:
     branches:
       - main
