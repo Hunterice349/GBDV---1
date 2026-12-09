@@ -23,6 +23,7 @@ public:
     void selectEffectByIndex(int index);
     void setDisplayMode(bool modularRack);
     int getLibraryCategoryId() const noexcept;
+    juce::String getLibraryCategoryName() const;
     int getLibraryEffectCount() const noexcept;
     int getLibraryEffectPosition() const noexcept;
     juce::String getLibraryEffectName() const;
