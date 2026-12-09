@@ -1340,7 +1340,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int parameterCount = pedalboard.getSelectedParameterCount();
     const int pageCount = juce::jmax(1, (parameterCount + 5) / 6);
     parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
-    parameterPageButton.setVisible(pageCount > 1);
+    parameterPageButton.setVisible(pageCount > 1 && lastPowerState);
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
