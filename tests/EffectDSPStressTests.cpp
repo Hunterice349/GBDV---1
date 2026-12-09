@@ -28,7 +28,7 @@ template <typename Prepare, typename SetParameters, typename Process>
 void exerciseAtRate(const char* name, double sampleRate, float outputLimit,
                     Prepare prepare, SetParameters setParameters, Process process)
 {
-    constexpr int sampleCount = 4096;
+    const int sampleCount = std::max(4096, static_cast<int>(std::ceil(sampleRate * 0.03)) + 64);
     constexpr std::array<int, 4> blockPattern { 1, 17, 64, 257 };
 
     prepare(sampleRate, 2);
