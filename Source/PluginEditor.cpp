@@ -1271,6 +1271,52 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(skinSelector);
 
+    skinGalleryButton.setTooltip("Browse artwork previews, import your own image skins, apply or remove custom skins");
+    skinGalleryButton.onClick = [this]
+    {
+        if (skinGallery != nullptr)
+        {
+            skinGallery->refresh();
+            skinGallery->setVisible(true);
+            skinGallery->toFront(true);
+        }
+    };
+    addAndMakeVisible(skinGalleryButton);
+
+    juce::PropertiesFile::Options skinOptions;
+    skinOptions.applicationName = "GBDV1SkinGallery";
+    skinOptions.filenameSuffix = ".settings";
+    skinOptions.folderName = "Hunterice Audio";
+    skinOptions.osxLibrarySubFolder = "Application Support";
+    skinGallerySettings = std::make_unique<juce::PropertiesFile>(skinOptions);
+    const auto storedCustomSkin = skinGallerySettings->getValue("selectedCustomSkin");
+    if (storedCustomSkin.isNotEmpty())
+    {
+        customSkinFile = juce::File(storedCustomSkin);
+        if (customSkinFile.existsAsFile())
+            customSkinImage = juce::ImageFileFormat::loadFrom(customSkinFile);
+        else
+            customSkinFile = {};
+    }
+
+    const auto customSkinDirectory = juce::File::getSpecialLocation(
+        juce::File::userApplicationDataDirectory)
+        .getChildFile("Hunterice Audio").getChildFile("GBDV-1").getChildFile("CustomSkins");
+    skinGallery = std::make_unique<SkinGalleryComponent>(customSkinDirectory);
+    skinGallery->onApply = [this](const juce::File& file)
+    {
+        customSkinFile = file;
+        customSkinImage = file.existsAsFile() ? juce::ImageFileFormat::loadFrom(file) : juce::Image();
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->setValue("selectedCustomSkin", customSkinFile.getFullPathName());
+            skinGallerySettings->saveIfNeeded();
+        }
+        repaint();
+    };
+    addAndMakeVisible(*skinGallery);
+    skinGallery->setVisible(false);
+
     scaleLabel.setText("SCALE", juce::dontSendNotification);
     scaleLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(scaleLabel);
@@ -1391,7 +1437,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
     selectorKnob.setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
-    for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch })
+    for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
         button->setLookAndFeel(nullptr);
 }
 
@@ -1500,6 +1546,9 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         combo->setColour(juce::ComboBox::outlineColourId, accent);
         combo->setColour(juce::ComboBox::arrowColourId, accent);
     }
+    skinGalleryButton.setColour(juce::TextButton::buttonColourId, panelFor(skin));
+    skinGalleryButton.setColour(juce::TextButton::textColourOffId, text);
+    skinGalleryButton.setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     for (auto& b : scaleButtons)
     {
         b.setColour(juce::TextButton::buttonColourId, panelFor(skin));
@@ -1545,6 +1594,8 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     modeSelector.setVisible(powered);
     skinLabel.setVisible(powered);
     skinSelector.setVisible(powered);
+    skinGalleryButton.setVisible(powered);
+    if (!powered && skinGallery != nullptr) skinGallery->setVisible(false);
     scaleLabel.setVisible(powered);
     categoryLabel.setVisible(powered);
     categoryKnob.setVisible(powered);
@@ -1610,6 +1661,26 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             g.fillRect(outer.toNearestInt());
         }
     }
+    // User artwork is rendered as a removable chassis decal in the reserved
+    // left-side bay. It never overlaps the display or interactive controls.
+    if (customSkinImage.isValid())
+    {
+        auto decal = juce::Rectangle<float>(outer.getX() + 20.0f * scaleFactor,
+            outer.getY() + 112.0f * scaleFactor, 112.0f * scaleFactor, 142.0f * scaleFactor);
+        g.setColour(juce::Colours::black.withAlpha(0.62f));
+        g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor, 4.0f * scaleFactor), 5.0f);
+        g.setColour(juce::Colour(0xffded8d2));
+        g.fillRoundedRectangle(decal, 5.0f);
+        g.drawImageWithin(customSkinImage,
+            juce::roundToInt(decal.getX() + 4.0f * scaleFactor),
+            juce::roundToInt(decal.getY() + 4.0f * scaleFactor),
+            juce::roundToInt(decal.getWidth() - 8.0f * scaleFactor),
+            juce::roundToInt(decal.getHeight() - 8.0f * scaleFactor),
+            juce::RectanglePlacement::centred, false);
+        g.setColour(juce::Colours::white.withAlpha(0.62f));
+        g.drawRoundedRectangle(decal, 5.0f, 1.0f);
+    }
+
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(outer.reduced(3.0f * scaleFactor), 19.0f * scaleFactor, 5.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.10f));
@@ -1674,6 +1745,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     masterSwitch.setBounds(header.removeFromRight(76).withSizeKeepingCentre(70, 50));
     modeSelector.setBounds(header.removeFromRight(154).reduced(2));
     modeLabel.setBounds(header.removeFromRight(82));
+    skinGalleryButton.setBounds(header.removeFromRight(118).reduced(2));
     skinSelector.setBounds(header.removeFromRight(148).reduced(2));
     skinLabel.setBounds(header.removeFromRight(52));
 
@@ -1724,4 +1796,5 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     }
     auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(20);
     statusLabel.setBounds(footer.removeFromRight(250));
+    if (skinGallery != nullptr) skinGallery->setBounds(getLocalBounds());
 }
