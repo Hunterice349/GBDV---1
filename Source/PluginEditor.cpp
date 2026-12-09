@@ -711,8 +711,54 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
 {
     auto* textButton = dynamic_cast<juce::TextButton*>(&button);
     const auto text = textButton != nullptr ? textButton->getButtonText() : juce::String();
+
+    // Dedicated stompbox-style master footswitch: recessed metal bezel,
+    // raised knurled actuator, and a state-linked pilot lamp.
+    if (button.getName() == "master-footswitch")
+    {
+        auto r = button.getLocalBounds().toFloat().reduced(3.0f);
+        const auto centre = r.getCentre();
+        const float radius = juce::jmin(r.getWidth(), r.getHeight()) * 0.46f;
+        const bool active = button.getToggleState();
+        g.setColour(juce::Colours::black.withAlpha(0.78f));
+        g.fillEllipse(centre.x - radius, centre.y - radius + 3.0f,
+                      radius * 2.0f, radius * 2.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffc7cbd0),
+            centre.x - radius, centre.y - radius,
+            juce::Colour(0xff34383e), centre.x + radius, centre.y + radius, false));
+        g.fillEllipse(centre.x - radius, centre.y - radius,
+                      radius * 2.0f, radius * 2.0f);
+        g.setColour(juce::Colour(0xff090a0d));
+        g.drawEllipse(centre.x - radius + 2.0f, centre.y - radius + 2.0f,
+                      radius * 2.0f - 4.0f, radius * 2.0f - 4.0f, 3.0f);
+        const float capRadius = radius * (down ? 0.68f : 0.73f);
+        auto cap = juce::Rectangle<float>(centre.x - capRadius, centre.y - capRadius,
+                                          capRadius * 2.0f, capRadius * 2.0f)
+                       .translated(0.0f, down ? 1.5f : 0.0f);
+        g.setGradientFill(juce::ColourGradient(
+            down ? juce::Colour(0xff555960) : juce::Colour(0xffaeb4bb),
+            cap.getTopLeft(), juce::Colour(0xff282c32), cap.getBottomRight(), false));
+        g.fillEllipse(cap);
+        g.setColour(juce::Colours::white.withAlpha(0.32f));
+        g.drawEllipse(cap.reduced(1.0f), 1.2f);
+        for (int tick = 0; tick < 16; ++tick)
+        {
+            const float a = juce::MathConstants<float>::twoPi * tick / 16.0f;
+            const float inner = radius * 0.80f, outer = radius * 0.91f;
+            g.setColour(juce::Colours::black.withAlpha(0.42f));
+            g.drawLine(centre.x + std::cos(a) * inner, centre.y + std::sin(a) * inner,
+                       centre.x + std::cos(a) * outer, centre.y + std::sin(a) * outer, 1.0f);
+        }
+        const auto lamp = active ? juce::Colour(0xffff536b) : juce::Colour(0xff51464b);
+        g.setColour(lamp.withAlpha(active ? 0.28f : 0.10f));
+        g.fillEllipse(centre.x - 6.0f, centre.y - radius * 0.48f - 6.0f, 12.0f, 12.0f);
+        g.setColour(lamp);
+        g.fillEllipse(centre.x - 3.2f, centre.y - radius * 0.48f - 3.2f, 6.4f, 6.4f);
+        return;
+    }
+
     const bool hardwareKey = text == "ADD FX" || text == "REMOVE"
-        || text == "MOVE LEFT" || text == "MOVE RIGHT" || text == "SWITCH";
+        || text == "MOVE LEFT" || text == "MOVE RIGHT";
     if (!hardwareKey)
     {
         juce::LookAndFeel_V4::drawButtonBackground(g, button, backgroundColour, highlighted, down);
@@ -1306,8 +1352,14 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     moveLeftButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(-1); refreshHardwareControls(); };
     moveRightButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(1); refreshHardwareControls(); };
 
+    masterSwitch.setName("master-footswitch");
+    masterSwitch.setButtonText("POWER");
     masterSwitch.setClickingTogglesState(true);
-    configureHardwareKey(masterSwitch, "Global pedalboard power and transparent audio bypass");
+    masterSwitch.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    masterSwitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+    masterSwitch.setTooltip("Master pedalboard footswitch: global power and transparent audio bypass");
+    masterSwitch.setLookAndFeel(&materialLookAndFeel);
+    addAndMakeVisible(masterSwitch);
     masterPowerAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         processorRef.getParameterState(), "masterEnabled", masterSwitch);
     parameterPageButton.onClick = [this]
@@ -1589,8 +1641,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 
     // Recessed hardware-control deck and engraved legends.
     auto deck = juce::Rectangle<float>(outer.getX() + 28.0f * scaleFactor,
-        outer.getBottom() - 190.0f * scaleFactor, outer.getWidth() - 56.0f * scaleFactor,
-        150.0f * scaleFactor);
+        outer.getBottom() - 164.0f * scaleFactor, outer.getWidth() - 56.0f * scaleFactor,
+        126.0f * scaleFactor);
     g.setColour(juce::Colours::black.withAlpha(0.26f));
     g.fillRoundedRectangle(deck, 13.0f * scaleFactor);
     g.setColour(accent.withAlpha(0.18f));
@@ -1616,31 +1668,37 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 
 void UniversalFXEngineAudioProcessorEditor::resized()
 {
-    auto area = getLocalBounds().reduced(28, 20);
-    auto header = area.removeFromTop(38);
-    titleLabel.setBounds(header.removeFromLeft(340));
-    modeLabel.setBounds(header.removeFromRight(90));
-    modeSelector.setBounds(header.removeFromRight(175).reduced(2));
-    skinLabel.setBounds(header.removeFromRight(55));
-    skinSelector.setBounds(header.removeFromRight(145).reduced(2));
-    scaleLabel.setBounds(header.removeFromRight(45));
-    for (auto& b : scaleButtons) b.setBounds(header.removeFromRight(39).reduced(1));
+    auto area = getLocalBounds().reduced(28, 16);
+    auto header = area.removeFromTop(54);
+    titleLabel.setBounds(header.removeFromLeft(300));
+    masterSwitch.setBounds(header.removeFromRight(76).withSizeKeepingCentre(70, 50));
+    modeSelector.setBounds(header.removeFromRight(154).reduced(2));
+    modeLabel.setBounds(header.removeFromRight(82));
+    skinSelector.setBounds(header.removeFromRight(148).reduced(2));
+    skinLabel.setBounds(header.removeFromRight(52));
 
-    area.removeFromTop(14);
-    auto screenArea = area.removeFromTop(juce::roundToInt(286.0f * scaleFactor));
-    const int screenWidth = juce::jmin(area.getWidth() - 140, 900);
+    auto scaleRow = area.removeFromTop(25);
+    scaleLabel.setBounds(scaleRow.removeFromLeft(52));
+    for (auto& b : scaleButtons) b.setBounds(scaleRow.removeFromLeft(42).reduced(1));
+
+    area.removeFromTop(7);
+    auto screenArea = area.removeFromTop(juce::roundToInt(252.0f * scaleFactor));
+    // Keep a visible chassis margin on both sides for artwork/decal placement.
+    const int screenWidth = juce::jmin(area.getWidth() - 260, 820);
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
-    area.removeFromTop(10);
+    area.removeFromTop(8);
     auto hardware = area;
     auto left = hardware.removeFromLeft(340);
-    auto selectorRow = left.removeFromTop(204);
-    auto categoryArea = selectorRow.removeFromLeft(126);
-    categoryLabel.setBounds(categoryArea.removeFromTop(20));
-    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(112, 112));
-    selectorLabel.setBounds(selectorRow.removeFromTop(20));
-    selectorKnob.setBounds(selectorRow.withSizeKeepingCentre(190, 180));
+    auto selectorRow = left.removeFromTop(150);
+    // The effect selector is now the largest control and sits at the far left.
+    auto selectorArea = selectorRow.removeFromLeft(184);
+    selectorLabel.setBounds(selectorArea.removeFromTop(18));
+    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(148, 128));
+    auto categoryArea = selectorRow;
+    categoryLabel.setBounds(categoryArea.removeFromTop(18));
+    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(82, 82));
 
     auto actionRow = left.removeFromTop(34);
     const int actionWidth = actionRow.getWidth() / 4;
@@ -1648,23 +1706,22 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
     moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
     moveRightButton.setBounds(actionRow.reduced(2));
-    auto powerRow = left.removeFromTop(44);
-    masterSwitch.setBounds(powerRow.removeFromLeft(116).withSizeKeepingCentre(108, 38));
-    parameterPageButton.setBounds(powerRow.withSizeKeepingCentre(132, 22));
+    parameterPageButton.setBounds(left.withSizeKeepingCentre(132, 22));
 
-    auto right = hardware.reduced(12, 0);
+    auto right = hardware.reduced(10, 0);
     right.removeFromRight(8);
     const int colWidth = right.getWidth() / 6;
     for (int i = 0; i < 6; ++i)
     {
         auto col = right.removeFromLeft(colWidth);
-        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(18));
-        auto knobBounds = col.reduced(3, 0);
+        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(17));
+        auto knobBounds = juce::Rectangle<int>(0, 0, 82, 82)
+            .withCentre(col.getCentre());
         auto& knob = encoders[static_cast<std::size_t>(i)];
         knob.setBounds(knobBounds);
-        const int valueBoxWidth = juce::jmax(36, juce::jmin(68, knobBounds.getWidth() - 4));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 20);
+        const int valueBoxWidth = juce::jmax(36, juce::jmin(68, col.getWidth() - 4));
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 18);
     }
-    auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(24);
+    auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(20);
     statusLabel.setBounds(footer.removeFromRight(250));
 }
