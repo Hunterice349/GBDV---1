@@ -1021,10 +1021,10 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     titleLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(titleLabel);
 
-    modeLabel.setText("DEVICE MODE", juce::dontSendNotification);
+    modeLabel.setText("WORKSPACE", juce::dontSendNotification);
     modeLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(modeLabel);
-    modeSelector.addItem("GUITAR PROCESSOR", 1);
+    modeSelector.addItem("PEDALBOARD", 1);
     modeSelector.addItem("MODULAR RACK", 2);
     modeSelector.setSelectedId(1, juce::dontSendNotification);
     modeSelector.onChange = [this]
