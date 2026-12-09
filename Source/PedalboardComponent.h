@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <vector>
 #include "PluginProcessor.h"
 
 class GBDVPedalboardComponent final : public juce::Component,
@@ -67,6 +68,9 @@ private:
     std::array<juce::TextButton, 10> footswitches;
     std::array<std::unique_ptr<PedalTile>, 12> tiles;
     int selectedEffect = 0;
+    // Stable catalogue-index mapping: the rotary position is never inferred from ComboBox internals.
+    std::vector<int> libraryEffectIds;
+    int selectedLibraryEffectPosition = -1;
     juce::Rectangle<int> cabinetBounds;
     bool modularRack = false;
 
