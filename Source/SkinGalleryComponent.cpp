@@ -149,8 +149,8 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     g.drawText(entry.name, bounds.reduced(px(8), 0), juce::Justification::centredLeft, true);
     g.setColour(juce::Colour(0xffb9aab2));
     g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
-    g.drawText(entry.factorySkinId > 0 ? "FACTORY ARTWORK  /  READ ONLY"
-                                       : "USER DECAL  /  CAN DELETE",
+    g.drawText(entry.factorySkinId > 0 ? "ATTACHED ARTWORK  /  BUILT-IN"
+                                       : "IMPORTED DECAL  /  CAN DELETE",
                bounds.reduced(8, 0).withTrimmedTop(43), juce::Justification::centredLeft, false);
 }
 
