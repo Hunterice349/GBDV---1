@@ -56,7 +56,7 @@ void PedalModDSP::prepare(double sampleRate, int maximumChannels)
     else
         for (auto& channel : delay) channel.clear();
 
-    rate.reset(effectMode == Mode::ringModulator ? 4.0f : 0.8f);
+    rate.reset(effectMode == Mode::ringModulator ? 440.0f : (effectMode == Mode::delay ? 420.0f : 0.8f));
     depth.reset(0.5f);
     wet.reset(0.0f);
     feedback.reset(0.15f);
@@ -77,7 +77,13 @@ void PedalModDSP::reset() noexcept
 
 void PedalModDSP::setParameters(const Parameters& p) noexcept
 {
-    rate.set(safe(p.rateHz, 0.05f, 20.0f, 0.8f), rampSamples);
+    const float rateFallback = effectMode == Mode::ringModulator ? 440.0f
+        : (effectMode == Mode::delay ? 420.0f : 0.8f);
+    const float rateLow = effectMode == Mode::ringModulator ? 30.0f
+        : (effectMode == Mode::delay ? 80.0f : 0.05f);
+    const float rateHigh = effectMode == Mode::ringModulator ? 2000.0f
+        : (effectMode == Mode::delay ? 1500.0f : 20.0f);
+    rate.set(safe(p.rateHz, rateLow, rateHigh, rateFallback), rampSamples);
     depth.set(safe(p.depth, 0.0f, 1.0f, 0.5f), rampSamples);
     wet.set(p.enabled ? safe(p.mix, 0.0f, 1.0f, 0.35f) : 0.0f, rampSamples);
     feedback.set(safe(p.feedback, 0.0f, 0.75f, 0.15f), rampSamples);
@@ -122,9 +128,7 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
         const float fb = feedback.next();
         const float t = tone.next();
         const float w = width.next();
-        const double lfoHz = effectMode == Mode::ringModulator
-            ? static_cast<double>(30.0f + r * 95.0f)
-            : static_cast<double>(r);
+        const double lfoHz = effectMode == Mode::delay ? 0.0 : static_cast<double>(r);
         const double increment = twoPi * std::clamp(lfoHz, 0.01, 4000.0) / sampleRateHz;
         const float modulation = static_cast<float>(std::sin(phase));
         const float filterAlpha = static_cast<float>(1.0 - std::exp(
@@ -187,7 +191,7 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
                 }
                 case Mode::delay:
                 {
-                    const double seconds = 0.08 + 1.42 * (20.0 - r) / 20.0;
+                    const double seconds = static_cast<double>(r) * 0.001;
                     const float delayed = readDelay(ch, seconds * sampleRateHz);
                     lowPassState[static_cast<std::size_t>(ch)] += filterAlpha
                         * (delayed - lowPassState[static_cast<std::size_t>(ch)]);
