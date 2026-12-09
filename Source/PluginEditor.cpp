@@ -751,8 +751,8 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
 {
     const bool isModuleSelector = s.getName() == "module-selector";
     const float d = static_cast<float>(juce::jmin(w, h));
-    const float r = d * (isModuleSelector ? 0.435f : 0.36f);
-    const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.46f : 0.43f);
+    const float r = d * (isModuleSelector ? 0.32f : 0.36f);
+    const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.50f : 0.43f);
     const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
     const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35)
         : currentSkin == 3 ? juce::Colour(0xff1a102b)
@@ -802,6 +802,12 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     const float ringRadius = r * (isModuleSelector ? 1.34f : 1.22f);
     juce::Path track;
     track.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, end, true);
+    if (isModuleSelector)
+    {
+        g.setColour(accent.withAlpha(0.10f));
+        g.strokePath(track, juce::PathStrokeType(10.0f, juce::PathStrokeType::curved,
+            juce::PathStrokeType::rounded));
+    }
     g.setColour(accent.withAlpha(isModuleSelector ? 0.24f : 0.20f));
     g.strokePath(track, juce::PathStrokeType(isModuleSelector ? 5.0f : 3.2f,
         juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
@@ -809,6 +815,12 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     const float angle = start + pos * (end-start);
     juce::Path value;
     value.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, angle, true);
+    if (isModuleSelector)
+    {
+        g.setColour(accent.withAlpha(0.22f));
+        g.strokePath(value, juce::PathStrokeType(11.0f, juce::PathStrokeType::curved,
+            juce::PathStrokeType::rounded));
+    }
     g.setColour(accent.withAlpha(0.96f));
     g.strokePath(value, juce::PathStrokeType(isModuleSelector ? 5.4f : 3.5f,
         juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
@@ -1591,12 +1603,12 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     area.removeFromTop(10);
     auto hardware = area;
     auto left = hardware.removeFromLeft(340);
-    auto selectorRow = left.removeFromTop(176);
+    auto selectorRow = left.removeFromTop(204);
     auto categoryArea = selectorRow.removeFromLeft(126);
     categoryLabel.setBounds(categoryArea.removeFromTop(20));
     categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(112, 112));
     selectorLabel.setBounds(selectorRow.removeFromTop(20));
-    selectorKnob.setBounds(selectorRow.withSizeKeepingCentre(166, 150));
+    selectorKnob.setBounds(selectorRow.withSizeKeepingCentre(190, 180));
 
     auto actionRow = left.removeFromTop(34);
     const int actionWidth = actionRow.getWidth() / 4;
@@ -1609,7 +1621,6 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     parameterPageButton.setBounds(powerRow.withSizeKeepingCentre(132, 22));
 
     auto right = hardware.reduced(12, 0);
-    right.removeFromLeft(340);
     right.removeFromRight(8);
     const int colWidth = right.getWidth() / 6;
     for (int i = 0; i < 6; ++i)
