@@ -57,11 +57,18 @@ private:
     static Coefficients makeLowShelf(double sampleRate, float frequency, float gainDb) noexcept;
     static Coefficients makePeak(double sampleRate, float frequency, float q, float gainDb) noexcept;
     static Coefficients makeHighShelf(double sampleRate, float frequency, float gainDb) noexcept;
+    static Coefficients interpolate(const Coefficients& from, const Coefficients& to,
+                                    float amount) noexcept;
 
+    static constexpr int coefficientUpdateSamples = 16;
     double sampleRateHz = 44100.0;
     int channelLimit = 2;
     int rampSamples = 882;
+    int coefficientRampPosition = coefficientUpdateSamples;
     std::array<std::array<BiquadState, 3>, 2> states {};
+    std::array<Coefficients, 3> activeCoefficients {};
+    std::array<Coefficients, 3> coefficientStart {};
+    std::array<Coefficients, 3> coefficientTarget {};
 
     SmoothedValue lowGain, midGain, midFrequency, midQ, highGain, outputGain, wetMix;
 };
