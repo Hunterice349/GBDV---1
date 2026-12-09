@@ -10,6 +10,7 @@ on:
       - feature/artist-skins-3d-library
       - fix/full-panel-skins-safe-sorting
       - feature/gbdv-pre94-pedalboard-rack
+      - feature/gbdv-10-footswitches-pedalboard
   pull_request:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - feature/genre-skins-effects-catalogue
       - fix/full-panel-skins-safe-sorting
       - feature/gbdv-pre94-pedalboard-rack
+      - feature/gbdv-10-footswitches-pedalboard
   workflow_dispatch:
 
 permissions:
