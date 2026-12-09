@@ -7,23 +7,37 @@ namespace
 {
 juce::String effectName(int index)
 {
-    if (index == 0) return "OVERDRIVE";
-    if (index == 1) return "FUZZ";
-    if (index == 2) return "CHORUS";
-    return "HARD CLIP";
+    static const juce::StringArray names {
+        "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
+        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY"
+    };
+    return names[juce::jlimit(0, names.size() - 1, index)];
 }
 juce::StringArray parameterIds(int index)
 {
+    static const juce::StringArray modPrefixes {
+        "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
+    };
     if (index == 0) return { "drive", "tone", "level", "mix" };
     if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel", "fuzzMix" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
-    return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
+    if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
+    if (index >= 4 && index <= 9)
+    {
+        const auto prefix = modPrefixes[index - 4];
+        return { prefix + "Rate", prefix + "Depth", prefix + "Mix",
+                 prefix + "Feedback", prefix + "Tone", prefix + "Width" };
+    }
+    return {};
 }
 juce::StringArray parameterNames(int index)
 {
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
     if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
-    return { "INPUT", "THRESH", "LEVEL", "MIX" };
+    if (index == 3) return { "INPUT", "THRESH", "LEVEL", "MIX" };
+    if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
+    if (index == 9) return { "TIME", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
+    return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
 }
 void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
                    juce::Colour accent)
@@ -560,7 +574,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     };
     addAndMakeVisible(colourSelector);
 
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 10; ++i)
     {
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
@@ -575,29 +589,20 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         auto& footswitch = footswitches[static_cast<std::size_t>(i)];
         footswitch.setButtonText(switchNames[i]);
         footswitch.setClickingTogglesState(false);
-        footswitch.setTooltip(i < 4
-            ? "Toggle " + switchNames[i] + " in the signal chain"
-            : switchNames[i] + " — DSP module planned, not active yet");
+        footswitch.setTooltip("Toggle " + switchNames[i] + " in the signal chain");
         footswitch.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff171923));
         footswitch.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff65418a));
         footswitch.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffd8d2df));
         footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-        if (i < 4)
+        footswitch.onClick = [this, i]
         {
-            footswitch.onClick = [this, i]
-            {
-                static constexpr std::array<int, 4> effectMap { 0, 1, 3, 2 };
-                const int effect = effectMap[static_cast<std::size_t>(i)];
-                const bool nextState = !processorRef.isEffectInChain(effect);
-                processorRef.setEffectInChain(effect, nextState);
-                if (nextState) selectEffect(effect);
-                refreshTiles();
-            };
-        }
-        else
-        {
-            footswitch.setEnabled(false);
-        }
+            static constexpr std::array<int, 10> effectMap { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
+            const int effect = effectMap[static_cast<std::size_t>(i)];
+            const bool nextState = !processorRef.isEffectInChain(effect);
+            processorRef.setEffectInChain(effect, nextState);
+            if (nextState) selectEffect(effect);
+            refreshTiles();
+        };
         addAndMakeVisible(footswitch);
     }
 
@@ -614,12 +619,18 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     if (effectId == "fx.drive.fuzz") return 1;
     if (effectId == "fx.mod.chorus") return 2;
     if (effectId == "fx.drive.hard-clip") return 3;
+    if (effectId == "fx.mod.phaser") return 4;
+    if (effectId == "fx.mod.ring-mod") return 5;
+    if (effectId == "fx.mod.flanger") return 6;
+    if (effectId == "fx.mod.tremolo") return 7;
+    if (effectId == "fx.mod.vibrato") return 8;
+    if (effectId == "fx.time.delay") return 9;
     return -1;
 }
 
 void GBDVPedalboardComponent::selectEffect(int index)
 {
-    selectedEffect = juce::jlimit(0, 3, index);
+    selectedEffect = juce::jlimit(0, 9, index);
     displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
@@ -649,7 +660,7 @@ void GBDVPedalboardComponent::selectEffectByIndex(int index)
 void GBDVPedalboardComponent::selectNextEffect(int direction)
 {
     const auto order = processorRef.getEffectOrder();
-    std::array<int, 4> active {};
+    std::array<int, 10> active {};
     int count = 0;
     for (const int effect : order)
         if (processorRef.isEffectInChain(effect) && count < static_cast<int>(active.size()))
@@ -681,7 +692,7 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 void GBDVPedalboardComponent::rebuildLibrary()
 {
     const auto catalogue = ufx::getEffectCatalogue();
-    std::array<const ufx::EffectDescriptor*, 14> matches {};
+    std::array<const ufx::EffectDescriptor*, 20> matches {};
     const auto query = librarySearch.getText().trim().toStdString();
     const auto count = ufx::searchEffects(query, matches);
     const int category = categorySelector.getSelectedId();
@@ -736,11 +747,15 @@ void GBDVPedalboardComponent::refreshTiles()
             tiles[i]->repaint();
         }
     removeButton.setEnabled(processorRef.isEffectInChain(selectedEffect));
-    static constexpr std::array<int, 4> switchEffectMap { 0, 1, 3, 2 };
-    for (int i = 0; i < 4; ++i)
-        footswitches[static_cast<std::size_t>(i)].setToggleState(
-            processorRef.isEffectInChain(switchEffectMap[static_cast<std::size_t>(i)]),
-            juce::dontSendNotification);
+    static constexpr std::array<int, 10> switchEffectMap { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
+    for (int i = 0; i < 10; ++i)
+    {
+        const int effect = switchEffectMap[static_cast<std::size_t>(i)];
+        auto& button = footswitches[static_cast<std::size_t>(i)];
+        button.setToggleState(processorRef.isEffectInChain(effect), juce::dontSendNotification);
+        button.setColour(juce::TextButton::buttonOnColourId,
+                         pedalColour(processorRef.getPedalColorId(effect)).withAlpha(0.90f));
+    }
     const int libraryIndex = effectIndexForCatalogueId(librarySelector.getSelectedId());
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
     resized();
@@ -749,16 +764,16 @@ void GBDVPedalboardComponent::refreshTiles()
 bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& d)
 {
     const int index = d.description.toString().getIntValue();
-    return d.sourceComponent != nullptr && index >= 0 && index < 4
+    return d.sourceComponent != nullptr && index >= 0 && index < 10
         && processorRef.isEffectInChain(index);
 }
 
 void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 {
     const int sourceIndex = d.description.toString().getIntValue();
-    if (sourceIndex < 0 || sourceIndex > 3) return;
+    if (sourceIndex < 0 || sourceIndex > 9) return;
     int targetIndex = sourceIndex;
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 10; ++i)
         if (tiles[static_cast<std::size_t>(i)]->getBounds().contains(d.localPosition))
             targetIndex = i;
     auto order = processorRef.getEffectOrder();
