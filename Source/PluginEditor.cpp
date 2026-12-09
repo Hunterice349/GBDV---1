@@ -804,6 +804,32 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     g.setColour(juce::Colours::white.withAlpha(0.32f));
     g.strokePath(highlightArc, juce::PathStrokeType(1.2f));
 
+    // Subtle optical clearcoat: a soft specular hotspot and lower-edge shade
+    // add lens depth without changing component bounds, hit testing or values.
+    {
+        const float lensRadius = r * 0.78f;
+        juce::ColourGradient clearcoat(
+            juce::Colours::white.withAlpha(isModuleSelector ? 0.16f : 0.12f),
+            cx - r * 0.30f, cy - r * 0.43f,
+            juce::Colours::transparentBlack,
+            cx + r * 0.42f, cy + r * 0.46f, true);
+        g.setGradientFill(clearcoat);
+        g.fillEllipse(cx - lensRadius, cy - lensRadius,
+                      lensRadius * 2.0f, lensRadius * 2.0f);
+
+        juce::Path lowerBevel;
+        lowerBevel.addCentredArc(cx, cy, r * 0.88f, r * 0.88f, 0.0f,
+                                 0.55f, 2.48f, true);
+        g.setColour(juce::Colours::black.withAlpha(0.13f));
+        g.strokePath(lowerBevel, juce::PathStrokeType(isModuleSelector ? 2.0f : 1.2f));
+
+        juce::Path upperReflection;
+        upperReflection.addCentredArc(cx, cy, r * 0.88f, r * 0.88f, 0.0f,
+                                      -2.55f, -0.78f, true);
+        g.setColour(juce::Colours::white.withAlpha(0.20f));
+        g.strokePath(upperReflection, juce::PathStrokeType(isModuleSelector ? 1.8f : 1.0f));
+    }
+
     // Give each finish a different knob construction: machined, illuminated,
     // glass, circuit, gothic, distressed, grip-textured, or engraved.
     if (!isModuleSelector)
