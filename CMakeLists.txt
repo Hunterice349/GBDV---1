@@ -90,6 +90,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/FX/ChorusDSP.cpp
         Source/FX/HardClipDSP.cpp
         Source/FX/PedalModDSP.cpp
+        Source/FX/CabinetDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
@@ -161,6 +162,15 @@ if(BUILD_TESTING)
         target_compile_options(PedalModDSPTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME PedalModDSPTests COMMAND PedalModDSPTests)
+
+    add_executable(CabinetDSPTests tests/CabinetDSPTests.cpp Source/FX/CabinetDSP.cpp)
+    target_include_directories(CabinetDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(CabinetDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(CabinetDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME CabinetDSPTests COMMAND CabinetDSPTests)
 
     add_executable(EffectRegistryTests tests/EffectRegistryTests.cpp Source/FX/EffectRegistry.cpp)
     target_include_directories(EffectRegistryTests PRIVATE Source)
