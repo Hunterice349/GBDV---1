@@ -1343,9 +1343,10 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
                     g.excludeClipRegion(child->getBounds());
             }
 
+            const auto panelBounds = outer.toNearestInt();
             g.drawImageWithin(panelArtwork,
-                outer.getXAsInt(), outer.getYAsInt(),
-                outer.getWidthAsInt(), outer.getHeightAsInt(),
+                panelBounds.getX(), panelBounds.getY(),
+                panelBounds.getWidth(), panelBounds.getHeight(),
                 juce::RectanglePlacement::fillDestination, false);
 
             // A restrained print-on-enamel tint keeps the artwork integrated
