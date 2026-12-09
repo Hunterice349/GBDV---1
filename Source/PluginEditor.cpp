@@ -1039,6 +1039,9 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinLabel.setText("FINISH", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
+    // Smart catalogue: grouped by finish, artist/band, then visual genre.
+    // IDs remain stable so saved UI state and preset compatibility are preserved.
+    skinSelector.addSectionHeading("FACTORY FINISHES");
     skinSelector.addItem("IRONWORKS", 1);
     skinSelector.addItem("NEON EMBER", 2);
     skinSelector.addItem("AURORA", 3);
@@ -1049,6 +1052,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("DOOM RITUAL", 8);
     skinSelector.addItem("BLACK ELECTRON", 9);
     skinSelector.addItem("PORCELAIN STUDIO", 10);
+
+    skinSelector.addSectionHeading("ARTIST / BAND PRESETS");
     skinSelector.addItem("EVANESCENCE / GOTHIC EMO", 11);
     skinSelector.addItem("MARILYN MANSON / DARK GOTHIC", 12);
     skinSelector.addItem("SISTERS OF MERCY / GOTHIC ROCK", 13);
@@ -1064,32 +1069,42 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("KORN / NU METAL", 23);
     skinSelector.addItem("DEFTONES / ALT METAL", 24);
     skinSelector.addItem("PARAMORE / ALT PUNK", 25);
+
+    skinSelector.addSectionHeading("ATMOSPHERE / ELECTRONIC");
     skinSelector.addItem("DREAMCORE / LIMINAL", 26);
     skinSelector.addItem("VAPORWAVE / RETRO", 27);
     skinSelector.addItem("INDUSTRIAL / NIN", 28);
-    skinSelector.addItem("WITCH HOUSE / UNDERGROUND", 29);
+
+    skinSelector.addSectionHeading("FULL-PANEL ARTWORK — ARTISTS");
     skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 30);
+    skinSelector.addItem("MARILYN MANSON / PORTRAITS", 37);
+    skinSelector.addItem("MARILYN MANSON / HOLY WOOD", 39);
+    skinSelector.addItem("EVANESCENCE / BLUE", 46);
+    skinSelector.addItem("EVANESCENCE / STARS", 47);
+    skinSelector.addItem("EVANESCENCE / GOTHIC", 48);
+    skinSelector.addItem("EVANESCENCE / DARK BLUE", 49);
+    skinSelector.addItem("MARILYN MANSON / GREEN", 51);
+    skinSelector.addItem("CRYSTAL CASTLES / ARCHIVE", 60);
+    skinSelector.addItem("EVANESCENCE / GOTHIC ARCHIVE", 61);
+    skinSelector.addItem("CRYSTAL CASTLES / BLUE", 62);
+    skinSelector.addItem("SISTERS OF MERCY / GOTHIC", 64);
+
+    skinSelector.addSectionHeading("FULL-PANEL ARTWORK — GENRES & AESTHETICS");
+    skinSelector.addItem("WITCH HOUSE / UNDERGROUND", 29);
     skinSelector.addItem("POP-PUNK / EMO LOGOS", 31);
     skinSelector.addItem("EMO SKETCH / ALT", 32);
     skinSelector.addItem("INDUSTRIAL / CYBER", 33);
     skinSelector.addItem("GOTHIC METAL / LOGOS", 34);
     skinSelector.addItem("DARK SYNTH / SKULL", 35);
     skinSelector.addItem("GOTH / POST-PUNK ARCHIVE", 36);
-    skinSelector.addItem("MARILYN MANSON / PORTRAITS", 37);
     skinSelector.addItem("WITCH HOUSE / GLITCH", 38);
-    skinSelector.addItem("MARILYN MANSON / HOLY WOOD", 39);
     skinSelector.addItem("PUNK / INDUSTRIAL STREET", 40);
     skinSelector.addItem("INDUSTRIAL / GAS MASK", 41);
     skinSelector.addItem("GOTHIC TV / RITUAL", 42);
     skinSelector.addItem("VIOLET / MEDICAL DREAMCORE", 43);
     skinSelector.addItem("ALT ROCK / POP-PUNK LOGOS", 44);
     skinSelector.addItem("PASTEL GOTH / WITCH HOUSE", 45);
-    skinSelector.addItem("EVANESCENCE / BLUE", 46);
-    skinSelector.addItem("EVANESCENCE / STARS", 47);
-    skinSelector.addItem("EVANESCENCE / GOTHIC", 48);
-    skinSelector.addItem("EVANESCENCE / DARK BLUE", 49);
     skinSelector.addItem("BIOMECH / INDUSTRIAL", 50);
-    skinSelector.addItem("MARILYN MANSON / GREEN", 51);
     skinSelector.addItem("INDUSTRIAL / HARDWARE", 52);
     skinSelector.addItem("INDUSTRIAL / BAND LOGOS", 53);
     skinSelector.addItem("DARK ROMANTIC / CLASSICAL", 54);
@@ -1098,11 +1113,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("GOTH / BUTTERFLY", 57);
     skinSelector.addItem("WITCH HOUSE / DREAMCORE", 58);
     skinSelector.addItem("DREAMCORE / LIMINAL", 59);
-    skinSelector.addItem("CRYSTAL CASTLES / ARCHIVE", 60);
-    skinSelector.addItem("EVANESCENCE / GOTHIC ARCHIVE", 61);
-    skinSelector.addItem("CRYSTAL CASTLES / BLUE", 62);
     skinSelector.addItem("ROCK / GRUNGE", 63);
-    skinSelector.addItem("SISTERS OF MERCY / GOTHIC", 64);
     skinSelector.addItem("DARK GOTHIC / MOON", 65);
     skinSelector.addItem("GOTHIC SKELETON / ETCHING", 66);
     skinSelector.addItem("POST-HARDCORE / EMO", 67);
@@ -1313,59 +1324,35 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
     drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
 
-    // Embedded artist artwork is painted only on the empty chassis rails.
-    // The central display and all interactive controls remain unobstructed.
+    // Full-panel artwork: fill the entire chassis and crop excess edges without
+    // distorting the source image. Interactive child components are excluded
+    // from the decal clip, so knobs, switches, labels and the display keep their
+    // original bounds, hit areas and paint order.
     if (skin == 16 || (skin >= 29 && skin <= 68))
     {
-        static const juce::Image crystalCastlesSticker = juce::ImageCache::getFromMemory(
-            BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpg,
-            BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpgSize);
-        const auto stickerImage = skin == 16 ? crystalCastlesSticker : artistStickerForSkin(skin);
+        const auto panelArtwork = artistStickerForSkin(skin == 16 ? 30 : skin);
+        if (panelArtwork.isValid())
+        {
+            juce::Graphics::ScopedSaveState artworkState(g);
+            juce::Path chassisClip;
+            chassisClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
+            g.reduceClipRegion(chassisClip);
+            for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
+            {
+                if (const auto* child = getChildComponent(childIndex))
+                    g.excludeClipRegion(child->getBounds());
+            }
 
-        auto sticker = juce::Rectangle<float>(
-            outer.getX() + 18.0f * scaleFactor,
-            outer.getY() + 116.0f * scaleFactor,
-            96.0f * scaleFactor,
-            170.0f * scaleFactor);
+            g.drawImageWithin(panelArtwork,
+                outer.getXAsInt(), outer.getYAsInt(),
+                outer.getWidthAsInt(), outer.getHeightAsInt(),
+                juce::RectanglePlacement::fillDestination, false);
 
-        juce::Graphics::ScopedSaveState stickerState(g);
-        g.addTransform(juce::AffineTransform::rotation(-0.035f,
-            sticker.getCentreX(), sticker.getCentreY()));
-        g.setColour(juce::Colours::black.withAlpha(0.62f));
-        g.fillRoundedRectangle(sticker.translated(3.0f * scaleFactor,
-            4.0f * scaleFactor), 4.0f * scaleFactor);
-        g.setColour(juce::Colour(0xffe9e7e4));
-        g.fillRoundedRectangle(sticker.expanded(3.0f * scaleFactor), 4.0f * scaleFactor);
-
-        if (stickerImage.isValid())
-            g.drawImageWithin(stickerImage,
-                juce::roundToInt(sticker.getX() + 2.0f * scaleFactor),
-                juce::roundToInt(sticker.getY() + 2.0f * scaleFactor),
-                juce::roundToInt(sticker.getWidth() - 4.0f * scaleFactor),
-                juce::roundToInt(sticker.getHeight() - 4.0f * scaleFactor),
-                juce::RectanglePlacement::centred, false);
-
-        g.setColour(juce::Colours::white.withAlpha(0.72f));
-        g.drawRoundedRectangle(sticker, 2.5f * scaleFactor, 1.0f * scaleFactor);
-
-        auto labelSticker = juce::Rectangle<float>(
-            outer.getRight() - 116.0f * scaleFactor,
-            outer.getY() + 126.0f * scaleFactor,
-            88.0f * scaleFactor,
-            36.0f * scaleFactor);
-        g.setColour(juce::Colours::black.withAlpha(0.52f));
-        g.fillRoundedRectangle(labelSticker.translated(2.0f * scaleFactor,
-            3.0f * scaleFactor), 3.0f * scaleFactor);
-        g.setColour(juce::Colour(0xffe4e1dc));
-        g.fillRoundedRectangle(labelSticker, 3.0f * scaleFactor);
-        g.setColour(juce::Colour(0xff11131a));
-        g.setFont(juce::Font(juce::FontOptions(7.5f * scaleFactor).withStyle("Bold")));
-        const auto stickerCaption = skin == 16
-            ? juce::String("CRYSTAL CASTLES  /  X-RAY")
-            : juce::String("ARTWORK  /  ") + juce::String(skin - 28);
-        g.drawFittedText(stickerCaption,
-            labelSticker.toNearestInt().reduced(3, 1),
-            juce::Justification::centred, 2);
+            // A restrained print-on-enamel tint keeps the artwork integrated
+            // with the chassis while preserving its original colour character.
+            g.setColour(juce::Colours::black.withAlpha(0.10f));
+            g.fillRect(outer.toNearestInt());
+        }
     }
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(outer.reduced(3.0f * scaleFactor), 19.0f * scaleFactor, 5.0f * scaleFactor);
