@@ -41,6 +41,7 @@ private:
     bool isInterestedInDragSource(const SourceDetails&) override;
     void itemDropped(const SourceDetails&) override;
     void selectEffect(int effectIndex);
+    void moveSelectedEffect(int direction);
     void refreshTiles();
     void rebuildLibrary();
     void updateLibraryStatus();
@@ -52,6 +53,7 @@ private:
     juce::TextEditor librarySearch;
     juce::ComboBox categorySelector, librarySelector, colourSelector;
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
+    juce::TextButton moveEarlierButton { "MOVE  ←" }, moveLaterButton { "MOVE  →" };
     std::array<juce::TextButton, 10> footswitches;
     std::array<std::unique_ptr<PedalTile>, 12> tiles;
     int selectedEffect = 0;
