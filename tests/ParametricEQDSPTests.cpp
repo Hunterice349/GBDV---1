@@ -96,6 +96,61 @@ void testInvalidValuesAndExtraChannels()
     for (const auto sample : audio[2])
         require(sample == 0.0f, "Unsupported channels must be cleared safely");
 }
+
+void testBlockPartitionAndAutomationSafety()
+{
+    constexpr int count = 24000;
+    constexpr double sampleRate = 96000.0;
+    ufx::ParametricEQDSP wholeBlock;
+    ufx::ParametricEQDSP splitBlocks;
+    wholeBlock.prepare(sampleRate, 2);
+    splitBlocks.prepare(sampleRate, 2);
+
+    const ufx::ParametricEQDSP::Parameters parameters {
+        -12.0f, 15.0f, 7200.0f, 3.8f, 11.0f, -3.0f, 0.85f, true
+    };
+    wholeBlock.setParameters(parameters);
+    splitBlocks.setParameters(parameters);
+
+    std::array<std::vector<float>, 2> whole {
+        std::vector<float>(count), std::vector<float>(count)
+    };
+    std::array<std::vector<float>, 2> split = whole;
+    for (int i = 0; i < count; ++i)
+    {
+        const float sample = 0.35f * std::sin(0.017f * static_cast<float>(i))
+            + 0.08f * std::sin(0.31f * static_cast<float>(i));
+        whole[0][static_cast<std::size_t>(i)] = sample;
+        whole[1][static_cast<std::size_t>(i)] = sample * 0.7f;
+    }
+    split = whole;
+
+    float* wholeChannels[] { whole[0].data(), whole[1].data() };
+    wholeBlock.processBlock(wholeChannels, 2, count);
+
+    int offset = 0;
+    constexpr std::array<int, 7> blockSizes { 1, 17, 127, 64, 511, 9, 257 };
+    std::size_t blockIndex = 0;
+    while (offset < count)
+    {
+        const int block = std::min(blockSizes[blockIndex % blockSizes.size()], count - offset);
+        float* splitChannels[] {
+            split[0].data() + offset, split[1].data() + offset
+        };
+        splitBlocks.processBlock(splitChannels, 2, block);
+        offset += block;
+        ++blockIndex;
+    }
+
+    for (std::size_t channel = 0; channel < whole.size(); ++channel)
+        for (std::size_t i = 0; i < whole[channel].size(); ++i)
+        {
+            require(std::isfinite(whole[channel][i]) && std::isfinite(split[channel][i]),
+                    "High sample-rate EQ automation must remain finite");
+            require(std::abs(whole[channel][i] - split[channel][i]) < 1.0e-6f,
+                    "EQ output must not depend on host audio block partitioning");
+        }
+}
 }
 
 int main()
@@ -103,6 +158,7 @@ int main()
     testThreeBandToneShaping();
     testBypassAndMonoSafety();
     testInvalidValuesAndExtraChannels();
+    testBlockPartitionAndAutomationSafety();
     std::cout << "All Parametric EQ DSP tests passed.\n";
     return EXIT_SUCCESS;
 }
