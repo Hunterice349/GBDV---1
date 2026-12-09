@@ -61,8 +61,9 @@ void testEveryPermutationPreservesAllEffects()
                 require((sorted == std::array<int, 3> { 0, 1, 2 }),
                         "Reorder must preserve each effect exactly once");
                 const auto sourceIt = std::find(order.begin(), order.end(), source);
-                const auto targetIt = std::find(order.begin(), order.end(), target);
-                require(sourceIt == targetIt, "Moved effect must occupy target's former slot");
+                const auto targetIt = std::find(initial.begin(), initial.end(), target);
+                require(sourceIt - order.begin() == targetIt - initial.begin(),
+                        "Moved effect must occupy target's former slot");
             }
 }
 
