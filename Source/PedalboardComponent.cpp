@@ -706,6 +706,7 @@ void GBDVPedalboardComponent::selectEffect(int index)
 {
     selectedEffect = juce::jlimit(0, 11, index);
     displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
+        + categorySelector.getText().toUpperCase() + "  >  "
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
     refreshTiles();
@@ -743,6 +744,11 @@ juce::String GBDVPedalboardComponent::getSelectedEffectName() const { return eff
 int GBDVPedalboardComponent::getLibraryCategoryId() const noexcept
 {
     return categorySelector.getSelectedId();
+}
+
+juce::String GBDVPedalboardComponent::getLibraryCategoryName() const
+{
+    return categorySelector.getText();
 }
 
 int GBDVPedalboardComponent::getLibraryEffectCount() const noexcept
@@ -869,6 +875,7 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
                                      : "PEDALBOARD  /  SIGNAL FLOW",
                          juce::dontSendNotification);
     displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
+        + categorySelector.getText().toUpperCase() + "  >  "
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     repaint();
     for (auto& tile : tiles) if (tile) tile->repaint();
