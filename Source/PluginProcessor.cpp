@@ -279,6 +279,44 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "clipEnabled", 1 }, "Hard Clip Enabled", false));
 
+    const auto addModPedal = [&layout](const juce::String& prefix,
+                                       const juce::String& displayName,
+                                       float defaultRate)
+    {
+        layout.add(std::make_unique<FloatParameter>(
+            juce::ParameterID { prefix + "Rate", 1 }, displayName + " Rate",
+            juce::NormalisableRange<float>(0.05f, 20.0f, 0.01f), defaultRate,
+            juce::AudioParameterFloatAttributes().withLabel("Hz")));
+        layout.add(std::make_unique<FloatParameter>(
+            juce::ParameterID { prefix + "Depth", 1 }, displayName + " Depth",
+            juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 50.0f,
+            juce::AudioParameterFloatAttributes().withLabel("%")));
+        layout.add(std::make_unique<FloatParameter>(
+            juce::ParameterID { prefix + "Mix", 1 }, displayName + " Mix",
+            juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f,
+            juce::AudioParameterFloatAttributes().withLabel("%")));
+        layout.add(std::make_unique<FloatParameter>(
+            juce::ParameterID { prefix + "Feedback", 1 }, displayName + " Feedback",
+            juce::NormalisableRange<float>(0.0f, 75.0f, 0.1f), 15.0f,
+            juce::AudioParameterFloatAttributes().withLabel("%")));
+        layout.add(std::make_unique<FloatParameter>(
+            juce::ParameterID { prefix + "Tone", 1 }, displayName + " Tone",
+            juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 70.0f,
+            juce::AudioParameterFloatAttributes().withLabel("%")));
+        layout.add(std::make_unique<FloatParameter>(
+            juce::ParameterID { prefix + "Width", 1 }, displayName + " Stereo Width",
+            juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 90.0f,
+            juce::AudioParameterFloatAttributes().withLabel("%")));
+        layout.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { prefix + "Enabled", 1 }, displayName + " Enabled", false));
+    };
+    addModPedal("phaser", "Phaser", 0.7f);
+    addModPedal("ring", "Ring Modulator", 4.0f);
+    addModPedal("flanger", "Flanger", 0.35f);
+    addModPedal("tremolo", "Tremolo", 4.0f);
+    addModPedal("vibrato", "Vibrato", 5.0f);
+    addModPedal("delay", "Delay Time", 1.0f);
+
     return layout;
 }
 
