@@ -45,8 +45,12 @@ private:
     std::array<juce::TextButton, 6> scaleButtons;
     juce::Slider selectorKnob;
     std::array<juce::Slider, 6> encoders;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 6> encoderAttachments;
+    std::array<juce::String, 6> mappedParameterIds {};
     std::array<juce::Label, 6> encoderLabels;
-    std::array<juce::RangedAudioParameter*, 6> mappedParameters {};
+    juce::TextButton parameterPageButton { "PARAMS 1/1" };
+    int lastSelectedEffect = -1;
+    int parameterPage = 0;
     juce::TextButton previousButton { "< PREV" }, nextButton { "NEXT >" };
     juce::Label statusLabel;
 
