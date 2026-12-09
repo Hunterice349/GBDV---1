@@ -14,12 +14,15 @@ bool isValidPedalOrderCode(std::uint64_t code) noexcept
     for (unsigned int i = 0; i < 10u; ++i)
     {
         const auto effect = static_cast<unsigned int>((code >> (i * 4u)) & 0x0fu);
-        if (effect >= 10u) return false;
+        if (effect >= 11u) return false;
         const auto bit = static_cast<std::uint16_t>(1u << effect);
         if ((seen & bit) != 0u) return false;
         seen = static_cast<std::uint16_t>(seen | bit);
     }
-    return seen == 0x03ffu;
+    unsigned int uniqueCount = 0;
+    for (unsigned int i = 0; i < 11u; ++i)
+        if ((seen & static_cast<std::uint16_t>(1u << i)) != 0u) ++uniqueCount;
+    return uniqueCount == 10u;
 }
 } // namespace
 
@@ -45,11 +48,11 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
     effectOrderCode.store(storedOrder <= 0xffULL || !isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
                           std::memory_order_relaxed);
-    activeEffectMask.store(static_cast<std::uint32_t>(uiSettingsFile->getIntValue("activeEffectMask", 0x07)) & 0x3ffu,
+    activeEffectMask.store(static_cast<std::uint32_t>(uiSettingsFile->getIntValue("activeEffectMask", 0x07)) & 0x7ffu,
                            std::memory_order_relaxed);
     slotEnabledMask.store(static_cast<std::uint16_t>(uiSettingsFile->getIntValue("slotEnabledMask", 0x03ff)) & 0x03ffu,
                           std::memory_order_relaxed);
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
         pedalColorIds[static_cast<std::size_t>(i)].store(
             juce::jlimit(1, 8, uiSettingsFile->getIntValue("pedalColor" + juce::String(i), i + 1)),
             std::memory_order_relaxed);
@@ -58,7 +61,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load()), nullptr);
     parameters.state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load()), nullptr);
     parameters.state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load()), nullptr);
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
         parameters.state.setProperty("pedalColor" + juce::String(i),
             pedalColorIds[static_cast<std::size_t>(i)].load(), nullptr);
 
@@ -98,6 +101,12 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
         for (std::size_t parameter = 0; parameter < suffixes.size(); ++parameter)
             pedalModParameters[effect][parameter] = parameters.getRawParameterValue(
                 juce::String(modPrefixes[effect]) + suffixes[parameter]);
+    static constexpr std::array<const char*, 9> cabinetIds {
+        "cabDrive", "cabLowCut", "cabHighCut", "cabPresence", "cabMicBlend",
+        "cabMicPosition", "cabLevel", "cabMix", "cabEnabled"
+    };
+    for (std::size_t i = 0; i < cabinetIds.size(); ++i)
+        cabinetParameters[i] = parameters.getRawParameterValue(cabinetIds[i]);
 }
 
 int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) noexcept
@@ -155,7 +164,7 @@ void UniversalFXEngineAudioProcessor::setEffectOrder(const std::array<int, 10>& 
     std::uint64_t code = 0;
     for (std::size_t i = 0; i < order.size(); ++i)
     {
-        if (order[i] < 0 || order[i] >= static_cast<int>(order.size())) return;
+        if (order[i] < 0 || order[i] >= 11) return;
         for (std::size_t j = i + 1; j < order.size(); ++j)
             if (order[i] == order[j]) return;
         code |= static_cast<std::uint64_t>(order[i]) << (i * 4u);
@@ -171,8 +180,8 @@ void UniversalFXEngineAudioProcessor::setEffectOrder(const std::array<int, 10>& 
 
 bool UniversalFXEngineAudioProcessor::isEffectInChain(int effectIndex) const noexcept
 {
-    if (effectIndex < 0 || effectIndex >= 10) return false;
-    return (activeEffectMask.load(std::memory_order_relaxed) & (1 << effectIndex)) != 0;
+    if (effectIndex < 0 || effectIndex >= 11) return false;
+    return (activeEffectMask.load(std::memory_order_relaxed) & (1u << effectIndex)) != 0;
 }
 
 int UniversalFXEngineAudioProcessor::getSlotEffectIndex(int slotIndex) const noexcept
@@ -206,16 +215,33 @@ void UniversalFXEngineAudioProcessor::setSlotEnabled(int slotIndex, bool enabled
 
 void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool active)
 {
-    if (effectIndex < 0 || effectIndex >= 10) return;
+    if (effectIndex < 0 || effectIndex >= 11) return;
     auto mask = activeEffectMask.load(std::memory_order_relaxed);
+    if (active && std::find(getEffectOrder().begin(), getEffectOrder().end(), effectIndex) == getEffectOrder().end())
+    {
+        auto order = getEffectOrder();
+        bool assigned = false;
+        for (std::size_t slot = 0; slot < order.size(); ++slot)
+        {
+            const int current = order[slot];
+            if ((mask & (1u << current)) == 0u)
+            {
+                order[slot] = effectIndex;
+                setEffectOrder(order);
+                assigned = true;
+                break;
+            }
+        }
+        if (!assigned) return;
+    }
     mask = active ? (mask | (1 << effectIndex)) : (mask & ~(1 << effectIndex));
     activeEffectMask.store(mask, std::memory_order_relaxed);
 
     // Keep pedalboard membership and the DSP wet/bypass state in sync.
-    static constexpr std::array<const char*, 10> enableIds {
+    static constexpr std::array<const char*, 11> enableIds {
         "enabled", "fuzzEnabled", "chorusEnabled", "clipEnabled",
         "phaserEnabled", "ringEnabled", "flangerEnabled", "tremoloEnabled",
-        "vibratoEnabled", "delayEnabled"
+        "vibratoEnabled", "delayEnabled", "cabEnabled"
     };
     const char* parameterId = enableIds[static_cast<std::size_t>(effectIndex)];
     if (auto* parameter = parameters.getParameter(parameterId))
@@ -231,13 +257,13 @@ void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool act
 
 int UniversalFXEngineAudioProcessor::getPedalColorId(int effectIndex) const noexcept
 {
-    if (effectIndex < 0 || effectIndex >= 10) return 1;
+    if (effectIndex < 0 || effectIndex >= 11) return 1;
     return pedalColorIds[static_cast<std::size_t>(effectIndex)].load(std::memory_order_relaxed);
 }
 
 void UniversalFXEngineAudioProcessor::setPedalColorId(int effectIndex, int colorId)
 {
-    if (effectIndex < 0 || effectIndex >= 10) return;
+    if (effectIndex < 0 || effectIndex >= 11) return;
     const auto safeColor = juce::jlimit(1, 8, colorId);
     pedalColorIds[static_cast<std::size_t>(effectIndex)].store(safeColor, std::memory_order_relaxed);
     parameters.state.setProperty("pedalColor" + juce::String(effectIndex), safeColor, nullptr);
@@ -376,6 +402,41 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
     addModPedal("vibrato", "Vibrato", 5.0f);
     addModPedal("delay", "Delay Time", 420.0f);
 
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabDrive", 1 }, "Cabinet Amp Drive",
+        juce::NormalisableRange<float>(0.0f, 30.0f, 0.01f), 8.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabLowCut", 1 }, "Cabinet Low Cut",
+        juce::NormalisableRange<float>(20.0f, 250.0f, 0.1f), 75.0f,
+        juce::AudioParameterFloatAttributes().withLabel("Hz")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabHighCut", 1 }, "Cabinet High Cut",
+        juce::NormalisableRange<float>(1500.0f, 18000.0f, 1.0f), 7500.0f,
+        juce::AudioParameterFloatAttributes().withLabel("Hz")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabPresence", 1 }, "Cabinet Presence",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 45.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMicBlend", 1 }, "Cabinet Mic Blend",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMicPosition", 1 }, "Cabinet Mic Position",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 50.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabLevel", 1 }, "Cabinet Output",
+        juce::NormalisableRange<float>(-24.0f, 12.0f, 0.01f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMix", 1 }, "Cabinet Mix",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "cabEnabled", 1 }, "Amp & Cabinet Enabled", false));
+
     return layout;
 }
 
@@ -427,6 +488,19 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     };
     hardClip.setParameters(clipParams);
 
+    cabinet.prepare(sampleRate, getTotalNumOutputChannels());
+    const auto cabValue = [this](std::size_t i, float fallback)
+    {
+        return cabinetParameters[i] != nullptr
+            ? cabinetParameters[i]->load(std::memory_order_relaxed) : fallback;
+    };
+    cabinet.setParameters({
+        cabValue(0, 8.0f), cabValue(1, 75.0f), cabValue(2, 7500.0f),
+        cabValue(3, 45.0f) * 0.01f, cabValue(4, 35.0f) * 0.01f,
+        cabValue(5, 50.0f) * 0.01f, cabValue(6, 0.0f),
+        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f
+    });
+
     for (std::size_t i = 0; i < pedalModEffects.size(); ++i)
     {
         pedalModEffects[i].prepare(sampleRate, getTotalNumOutputChannels());
@@ -450,6 +524,7 @@ void UniversalFXEngineAudioProcessor::releaseResources()
     chorus.reset();
     hardClip.reset();
     for (auto& effect : pedalModEffects) effect.reset();
+    cabinet.reset();
 }
 
 bool UniversalFXEngineAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -513,6 +588,18 @@ void UniversalFXEngineAudioProcessor::processBlock(
     };
     hardClip.setParameters(clipParams);
 
+    const auto cabValue = [this](std::size_t i, float fallback)
+    {
+        return cabinetParameters[i] != nullptr
+            ? cabinetParameters[i]->load(std::memory_order_relaxed) : fallback;
+    };
+    cabinet.setParameters({
+        cabValue(0, 8.0f), cabValue(1, 75.0f), cabValue(2, 7500.0f),
+        cabValue(3, 45.0f) * 0.01f, cabValue(4, 35.0f) * 0.01f,
+        cabValue(5, 50.0f) * 0.01f, cabValue(6, 0.0f),
+        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f
+    });
+
     for (std::size_t i = 0; i < pedalModEffects.size(); ++i)
     {
         const auto& p = pedalModParameters[i];
@@ -547,6 +634,7 @@ void UniversalFXEngineAudioProcessor::processBlock(
                 pedalModEffects[static_cast<std::size_t>(effectIndex - 4)].processBlock(
                     channelData, channelCount, buffer.getNumSamples());
                 break;
+            case 10: cabinet.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
             default: break;
         }
     }
@@ -584,7 +672,7 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load(std::memory_order_relaxed)), nullptr);
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
         state.setProperty("pedalColor" + juce::String(i), getPedalColorId(i), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destinationData);
@@ -622,10 +710,10 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         setUiSkinId(restoredSkin);
         setUiScalePercent(restoredScale);
         setEffectOrder(restoredOrder);
-        activeEffectMask.store(restoredMask & 0x3ffu, std::memory_order_relaxed);
+        activeEffectMask.store(restoredMask & 0x7ffu, std::memory_order_relaxed);
         slotEnabledMask.store(restoredSlotMask, std::memory_order_relaxed);
         // Older sessions could have active pedals with their DSP enable flag off.
-        for (int i = 0; i < 10; ++i)
+        for (int i = 0; i < 11; ++i)
             setEffectInChain(i, (restoredMask & (1u << i)) != 0);
         if (uiSettingsFile != nullptr)
         {
@@ -633,7 +721,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             uiSettingsFile->setValue("slotEnabledMask", static_cast<int>(restoredSlotMask));
             uiSettingsFile->saveIfNeeded();
         }
-        for (int i = 0; i < 10; ++i)
+        for (int i = 0; i < 11; ++i)
             setPedalColorId(i, static_cast<int>(restoredState.getProperty(
                 "pedalColor" + juce::String(i), getPedalColorId(i))));
     }
