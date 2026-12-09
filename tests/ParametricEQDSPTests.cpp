@@ -151,6 +151,72 @@ void testBlockPartitionAndAutomationSafety()
                     "EQ output must not depend on host audio block partitioning");
         }
 }
+void testAggressiveAutomationSettlesWithoutSelfOscillation()
+{
+    for (const double sampleRate : { 44100.0, 96000.0, 192000.0 })
+    {
+        ufx::ParametricEQDSP eq;
+        eq.prepare(sampleRate, 2);
+
+        constexpr int blockSize = 32;
+        std::array<std::vector<float>, 2> audio {
+            std::vector<float>(blockSize, 0.0f),
+            std::vector<float>(blockSize, 0.0f)
+        };
+        audio[0][0] = 0.8f;
+        audio[1][0] = -0.55f;
+
+        float peak = 0.0f;
+        const int automationBlocks = static_cast<int>(sampleRate * 2.0 / blockSize);
+        for (int block = 0; block < automationBlocks; ++block)
+        {
+            const bool alternate = (block & 1) != 0;
+            eq.setParameters({
+                alternate ? 18.0f : -18.0f,
+                alternate ? -18.0f : 18.0f,
+                alternate ? 16000.0f : 40.0f,
+                4.0f,
+                alternate ? -18.0f : 18.0f,
+                0.0f,
+                1.0f,
+                true
+            });
+
+            float* channels[] { audio[0].data(), audio[1].data() };
+            eq.processBlock(channels, 2, blockSize);
+            std::fill(audio[0].begin(), audio[0].end(), 0.0f);
+            std::fill(audio[1].begin(), audio[1].end(), 0.0f);
+            for (const auto& channel : audio)
+                for (const float sample : channel)
+                {
+                    require(std::isfinite(sample),
+                            "Aggressive EQ automation must never produce NaN or infinity");
+                    peak = std::max(peak, std::abs(sample));
+                }
+        }
+
+        eq.setParameters({ 0.0f, 0.0f, 1000.0f, 0.9f, 0.0f, 0.0f, 0.0f, false });
+        const int settlingBlocks = static_cast<int>(sampleRate * 3.0 / blockSize);
+        float tailPeak = 0.0f;
+        for (int block = 0; block < settlingBlocks; ++block)
+        {
+            float* channels[] { audio[0].data(), audio[1].data() };
+            eq.processBlock(channels, 2, blockSize);
+            for (const auto& channel : audio)
+                for (const float sample : channel)
+                {
+                    require(std::isfinite(sample),
+                            "EQ tail must remain finite after extreme automation");
+                    tailPeak = std::max(tailPeak, std::abs(sample));
+                }
+        }
+
+        require(peak <= 16.0f, "EQ automation output must respect its safety ceiling");
+        require(tailPeak < 1.0e-3f,
+                "EQ must settle to silence after aggressive parameter automation");
+    }
+}
+
 }
 
 int main()
@@ -159,6 +225,7 @@ int main()
     testBypassAndMonoSafety();
     testInvalidValuesAndExtraChannels();
     testBlockPartitionAndAutomationSafety();
+    testAggressiveAutomationSettlesWithoutSelfOscillation();
     std::cout << "All Parametric EQ DSP tests passed.\n";
     return EXIT_SUCCESS;
 }
