@@ -38,7 +38,6 @@ private:
 
     static float clampFinite(float value, float low, float high, float fallback) noexcept;
     static float finiteOrZero(float value) noexcept;
-    float readDelaySample(const std::vector<float>& buffer, float delaySamples) const noexcept;
 
     static constexpr float maximumDelaySeconds = 2.0f;
     static constexpr float maximumSafeSample = 16.0f;
