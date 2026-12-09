@@ -15,7 +15,7 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     : skinDirectory(std::move(directory))
 {
     setOpaque(false);
-    heading.setText("SKIN LIBRARY  /  CUSTOM ARTWORK", juce::dontSendNotification);
+    heading.setText("ATTACHED ARTWORK LIBRARY", juce::dontSendNotification);
     heading.setJustificationType(juce::Justification::centred);
     heading.setColour(juce::Label::textColourId, juce::Colours::white);
     heading.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
@@ -161,7 +161,7 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
         const auto& entry = entries[static_cast<std::size_t>(row)];
         previewImage.setImage(entry.preview);
         previewCaption.setText(entry.name + (entry.factorySkinId > 0
-            ? "  /  FACTORY ARTWORK" : "  /  CUSTOM DECAL"), juce::dontSendNotification);
+            ? "  /  ATTACHED COLLECTION" : "  /  IMPORTED DECAL"), juce::dontSendNotification);
     }
     else
     {
@@ -244,7 +244,8 @@ void SkinGalleryComponent::deleteSelected()
 void SkinGalleryComponent::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colours::black.withAlpha(0.78f));
-    auto panel = getLocalBounds().toFloat().reduced(42.0f);
+    const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
+    auto panel = getLocalBounds().toFloat().reduced(42.0f * uiScale);
     g.setColour(juce::Colour(0xff17131b));
     g.fillRoundedRectangle(panel, 16.0f);
     auto previewFrame = previewImage.getBounds().toFloat().expanded(9.0f, 9.0f);
@@ -265,23 +266,25 @@ void SkinGalleryComponent::paint(juce::Graphics& g)
 
 void SkinGalleryComponent::resized()
 {
-    auto panel = getLocalBounds().reduced(42);
-    auto top = panel.removeFromTop(48);
+    const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
+    const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
+    auto panel = getLocalBounds().reduced(px(42));
+    auto top = panel.removeFromTop(px(48));
     heading.setBounds(top);
-    panel.removeFromTop(8);
-    auto bottom = panel.removeFromBottom(44);
+    panel.removeFromTop(px(8));
+    auto bottom = panel.removeFromBottom(px(44));
     const int buttonWidth = bottom.getWidth() / 4;
-    importButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(3));
-    applyButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(3));
-    deleteButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(3));
-    closeButton.setBounds(bottom.reduced(3));
+    importButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(px(3)));
+    applyButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(px(3)));
+    deleteButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(px(3)));
+    closeButton.setBounds(bottom.reduced(px(3)));
 
-    panel = panel.reduced(2);
-    auto previewArea = panel.removeFromRight(juce::jmax(220, panel.getWidth() * 2 / 5));
-    panel.removeFromRight(16);
+    panel = panel.reduced(px(2));
+    auto previewArea = panel.removeFromRight(juce::jmax(px(220), panel.getWidth() * 2 / 5));
+    panel.removeFromRight(px(16));
     imageList.setBounds(panel);
-    auto previewContent = previewArea.reduced(14);
-    previewCaption.setBounds(previewContent.removeFromBottom(34));
-    previewContent.removeFromBottom(6);
+    auto previewContent = previewArea.reduced(px(14));
+    previewCaption.setBounds(previewContent.removeFromBottom(px(34)));
+    previewContent.removeFromBottom(px(6));
     previewImage.setBounds(previewContent);
 }
