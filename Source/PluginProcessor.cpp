@@ -24,7 +24,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     const auto storedOrderCode = uiSettingsFile->getIntValue("effectOrderCode", 0xe4);
     effectOrderCode.store(((storedOrderCode >> 6) & 0x03) == 0
         ? 0xe4 : (storedOrderCode & 0xff), std::memory_order_relaxed);
-    activeEffectMask.store(uiSettingsFile->getIntValue("activeEffectMask", 0x07) & 0x07,
+    activeEffectMask.store(uiSettingsFile->getIntValue("activeEffectMask", 0x07) & 0x0f,
                            std::memory_order_relaxed);
     for (int i = 0; i < 4; ++i)
         pedalColorIds[static_cast<std::size_t>(i)].store(
