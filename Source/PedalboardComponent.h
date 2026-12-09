@@ -14,8 +14,10 @@ public:
     void resized() override;
 
     int getSelectedEffectIndex() const noexcept { return selectedEffect; }
-    juce::RangedAudioParameter* getSelectedParameter(int index) const noexcept;
-    juce::String getSelectedParameterName(int index) const;
+    juce::RangedAudioParameter* getSelectedParameter(int index, int page = 0) const noexcept;
+    juce::String getSelectedParameterId(int index, int page = 0) const;
+    juce::String getSelectedParameterName(int index, int page = 0) const;
+    int getSelectedParameterCount() const;
     juce::String getSelectedEffectName() const;
     void selectNextEffect(int direction);
     void selectEffectByIndex(int index);
