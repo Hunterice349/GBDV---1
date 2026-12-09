@@ -62,7 +62,22 @@ juce::Image artistStickerForSkin(int skin)
     {
         const auto index = static_cast<std::size_t>(skin - 29);
         int imageSize = 0;
-        const auto* imageData = BinaryData::getNamedResource(imageNames[index], imageSize);
+        const char* imageData = nullptr;
+
+        // Match the original filename first, then ask JUCE for its generated
+        // resource identifier. This avoids depending on identifier mangling.
+        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        {
+            const auto* originalName = BinaryData::originalFilenames[resource];
+            if (originalName != nullptr
+                && juce::File(originalName).getFileName().equalsIgnoreCase(imageNames[index]))
+            {
+                imageData = BinaryData::getNamedResource(
+                    BinaryData::namedResourceList[resource], imageSize);
+                break;
+            }
+        }
+
         if (imageData != nullptr && imageSize > 0)
             cachedImage = juce::ImageFileFormat::loadFrom(
                 imageData, static_cast<std::size_t>(imageSize));
