@@ -1310,6 +1310,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
             skinGallery->toFront(true);
         }
     };
+    skinGalleryButton.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinGalleryButton);
 
     juce::PropertiesFile::Options skinOptions;
@@ -1380,6 +1381,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     for (std::size_t i = 0; i < scaleButtons.size(); ++i)
     {
         auto& b = scaleButtons[i];
+        b.setLookAndFeel(&materialLookAndFeel);
         b.setButtonText(juce::String(scaleValues[i]) + "%");
         b.setClickingTogglesState(true);
         b.setRadioGroupId(0x47424456);
@@ -1465,6 +1467,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     addAndMakeVisible(masterSwitch);
     masterPowerAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         processorRef.getParameterState(), "masterEnabled", masterSwitch);
+    parameterPageButton.setLookAndFeel(&materialLookAndFeel);
     parameterPageButton.onClick = [this]
     {
         const int pageCount = juce::jmax(1, (pedalboard.getSelectedParameterCount() + 5) / 6);
@@ -1492,6 +1495,8 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 {
     stopTimer();
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
+    for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
+    parameterPageButton.setLookAndFeel(nullptr);
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
     selectorKnob.setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
