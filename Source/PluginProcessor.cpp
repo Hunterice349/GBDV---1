@@ -718,7 +718,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             setEffectInChain(i, (restoredMask & (1u << i)) != 0);
         if (uiSettingsFile != nullptr)
         {
-            uiSettingsFile->setValue("activeEffectMask", static_cast<int>(restoredMask & 0x3ffu));
+            uiSettingsFile->setValue("activeEffectMask", static_cast<int>(restoredMask & 0x7ffu));
             uiSettingsFile->setValue("slotEnabledMask", static_cast<int>(restoredSlotMask));
             uiSettingsFile->saveIfNeeded();
         }
