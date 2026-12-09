@@ -865,6 +865,59 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.setColour(accent.withAlpha(0.68f));
     g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
 
+    // Patch leads connect the physical pedal tiles to the amp/cab endpoint,
+    // giving the screen a clear BIAS-style signal-chain reading.
+    const auto order = processorRef.getEffectOrder();
+    juce::Array<juce::Rectangle<float>> activePedals;
+    for (const int effect : order)
+        if (processorRef.isEffectInChain(effect))
+            activePedals.add(tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat());
+    for (int i = 0; i + 1 < activePedals.size(); ++i)
+    {
+        const auto from = activePedals.getReference(i);
+        const auto to = activePedals.getReference(i + 1);
+        juce::Path cable;
+        cable.startNewSubPath(from.getRight() - 1.0f, from.getCentreY());
+        cable.cubicTo(from.getRight() + 10.0f, from.getCentreY() + 10.0f,
+                      to.getX() - 10.0f, to.getCentreY() - 10.0f,
+                      to.getX() + 1.0f, to.getCentreY());
+        g.setColour(juce::Colours::black.withAlpha(0.92f));
+        g.strokePath(cable, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+        g.setColour(accent.withAlpha(0.82f));
+        g.strokePath(cable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
+                                                  juce::PathStrokeType::rounded));
+    }
+
+    auto cab = cabinetBounds.toFloat();
+    if (!cab.isEmpty())
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.76f));
+        g.fillRoundedRectangle(cab.translated(0.0f, 3.0f), 7.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff343b48),
+            cab.getTopLeft(), juce::Colour(0xff090b12), cab.getBottomRight(), false));
+        g.fillRoundedRectangle(cab, 7.0f);
+        g.setColour(accent.withAlpha(0.70f));
+        g.drawRoundedRectangle(cab, 7.0f, 1.1f);
+        for (int speaker = 0; speaker < 2; ++speaker)
+        {
+            const float diameter = juce::jmin(22.0f, cab.getWidth() * 0.34f);
+            const float x = cab.getCentreX() - diameter * 0.5f;
+            const float y = cab.getY() + 9.0f + speaker * (diameter + 5.0f);
+            g.setColour(juce::Colours::black.withAlpha(0.86f));
+            g.fillEllipse(x, y, diameter, diameter);
+            g.setColour(accent.withAlpha(0.35f));
+            g.drawEllipse(x + 2.0f, y + 2.0f, diameter - 4.0f, diameter - 4.0f, 1.0f);
+            g.setColour(juce::Colours::white.withAlpha(0.16f));
+            g.fillEllipse(x + diameter * 0.38f, y + diameter * 0.38f,
+                          diameter * 0.24f, diameter * 0.24f);
+        }
+        g.setColour(juce::Colours::white.withAlpha(0.78f));
+        g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
+        g.drawFittedText("AMP / CAB", cab.toNearestInt().withTrimmedTop(
+            juce::jmax(0, cab.getHeight() - 13.0f)), juce::Justification::centred, 1);
+    }
+
     // The existing signal-chain strip doubles as a compact glass status
     // display: high-contrast frame, fine grid and a quiet animated trace.
     auto screen = displayLabel.getBounds().toFloat().expanded(3.0f, 2.0f);
@@ -913,7 +966,8 @@ void GBDVPedalboardComponent::resized()
     int activeCount = 0;
     for (const int effect : order)
         if (processorRef.isEffectInChain(effect)) ++activeCount;
-    const int gap = 12;
+    cabinetBounds = row.removeFromRight(78).reduced(3, 2);
+    const int gap = 10;
     const int width = activeCount > 0 ? (row.getWidth() - gap * (activeCount - 1)) / activeCount : 0;
     int visibleSlot = 0;
     for (const int effect : order)
@@ -948,9 +1002,17 @@ void GBDVPedalboardComponent::resized()
     auto switchRow = area.removeFromTop(34);
     const int switchGap = 4;
     const int switchWidth = (switchRow.getWidth() - switchGap * 9) / 10;
-    for (auto& footswitch : footswitches)
+    for (int i = 0; i < static_cast<int>(footswitches.size()); ++i)
     {
+        auto& footswitch = footswitches[static_cast<std::size_t>(i)];
         footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(1, 1));
         switchRow.removeFromLeft(switchGap);
+        if (i < 4)
+        {
+            const int effect = std::array<int, 4> { 0, 1, 3, 2 }[static_cast<std::size_t>(i)];
+            const auto led = pedalColour(processorRef.getPedalColorId(effect));
+            footswitch.setColour(juce::TextButton::buttonOnColourId, led.withAlpha(0.86f));
+            footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        }
     }
 }
