@@ -13,6 +13,7 @@ public:
     ~SkinGalleryComponent() override = default;
 
     std::function<void(const juce::File&)> onApply;
+    std::function<void(int)> onApplyFactory;
     std::function<void(const juce::File&)> onDelete;
     void refresh();
     void paint(juce::Graphics&) override;
@@ -26,8 +27,15 @@ private:
     void applySelected();
     void deleteSelected();
 
+    struct SkinEntry
+    {
+        juce::String name;
+        juce::Image preview;
+        juce::File file;
+        int factorySkinId = 0;
+    };
     juce::File skinDirectory;
-    std::vector<juce::File> images;
+    std::vector<SkinEntry> entries;
     juce::ListBox imageList { "CUSTOM SKINS", this };
     juce::Label heading;
     juce::TextButton importButton { "IMPORT IMAGES" };
