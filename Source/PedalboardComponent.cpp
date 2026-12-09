@@ -536,12 +536,14 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     categorySelector.setSelectedId(1, juce::dontSendNotification);
     categorySelector.onChange = [this] { rebuildLibrary(); };
     addAndMakeVisible(categorySelector);
+    categorySelector.setVisible(false); // controlled by the chassis category encoder
 
     librarySelector.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff11101a));
     librarySelector.setColour(juce::ComboBox::textColourId, juce::Colours::white);
     librarySelector.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff6f4a91));
     librarySelector.onChange = [this] { updateLibraryStatus(); refreshTiles(); };
     addAndMakeVisible(librarySelector);
+    librarySelector.setVisible(false); // controlled by the large chassis effect encoder
     libraryStatus.setColour(juce::Label::textColourId, juce::Colour(0xffc6b3db));
     libraryStatus.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
     libraryStatus.setJustificationType(juce::Justification::centredLeft);
@@ -561,6 +563,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     addButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff65418a));
     addButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     addAndMakeVisible(addButton);
+    addButton.setVisible(false); // mirrored by the physical chassis key
 
     removeButton.onClick = [this]
     {
@@ -570,6 +573,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     removeButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff343238));
     removeButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     addAndMakeVisible(removeButton);
+    removeButton.setVisible(false);
 
     moveEarlierButton.setTooltip("Move the selected effect one position earlier in the signal chain");
     moveLaterButton.setTooltip("Move the selected effect one position later in the signal chain");
@@ -579,6 +583,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff75445f));
         button->setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         addAndMakeVisible(*button);
+        button->setVisible(false);
     }
     moveEarlierButton.onClick = [this] { moveSelectedEffect(-1); };
     moveLaterButton.onClick = [this] { moveSelectedEffect(1); };
@@ -587,6 +592,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     colourLabel.setColour(juce::Label::textColourId, juce::Colour(0xffe6dce0));
     colourLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     addAndMakeVisible(colourLabel);
+    colourLabel.setVisible(false); // legacy per-pedal colour picker is intentionally hidden
     const juce::StringArray names { "Crimson", "Amber", "Ocean", "Emerald", "Violet", "Sand", "Graphite", "Pearl" };
     for (int i = 0; i < names.size(); ++i) colourSelector.addItem(names[i], i + 1);
     colourSelector.onChange = [this]
@@ -595,6 +601,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         refreshTiles();
     };
     addAndMakeVisible(colourSelector);
+    colourSelector.setVisible(false);
 
     for (int i = 0; i < 12; ++i)
     {
@@ -689,6 +696,69 @@ int GBDVPedalboardComponent::getSelectedParameterCount() const
 
 juce::String GBDVPedalboardComponent::getSelectedEffectName() const { return effectName(selectedEffect); }
 
+int GBDVPedalboardComponent::getLibraryCategoryId() const noexcept
+{
+    return categorySelector.getSelectedId();
+}
+
+int GBDVPedalboardComponent::getLibraryEffectCount() const noexcept
+{
+    return librarySelector.getNumItems();
+}
+
+int GBDVPedalboardComponent::getLibraryEffectPosition() const noexcept
+{
+    return librarySelector.indexOfItemId(librarySelector.getSelectedId());
+}
+
+juce::String GBDVPedalboardComponent::getLibraryEffectName() const
+{
+    return librarySelector.getText();
+}
+
+void GBDVPedalboardComponent::setLibraryCategoryId(int categoryId)
+{
+    const int safeCategory = juce::jlimit(1, 10, categoryId);
+    if (categorySelector.getSelectedId() != safeCategory)
+        categorySelector.setSelectedId(safeCategory, juce::sendNotificationSync);
+    else
+        rebuildLibrary();
+}
+
+void GBDVPedalboardComponent::selectLibraryEffectPosition(int position)
+{
+    const int count = librarySelector.getNumItems();
+    if (count <= 0) return;
+    const int safePosition = juce::jlimit(0, count - 1, position);
+    const int itemId = librarySelector.getItemId(safePosition);
+    if (itemId <= 0) return;
+    librarySelector.setSelectedId(itemId, juce::dontSendNotification);
+    const int effect = effectIndexForCatalogueId(itemId);
+    if (effect >= 0)
+        selectEffect(effect);
+    updateLibraryStatus();
+}
+
+void GBDVPedalboardComponent::addSelectedLibraryEffect()
+{
+    const int effect = effectIndexForCatalogueId(librarySelector.getSelectedId());
+    if (effect < 0) return;
+    processorRef.setEffectInChain(effect, true);
+    selectEffect(effect);
+    refreshTiles();
+}
+
+void GBDVPedalboardComponent::removeSelectedEffectFromChain()
+{
+    processorRef.setEffectInChain(selectedEffect, false);
+    refreshTiles();
+}
+
+void GBDVPedalboardComponent::moveSelectedEffectFromHardware(int direction)
+{
+    moveSelectedEffect(direction);
+}
+
 void GBDVPedalboardComponent::moveSelectedEffect(int direction)
 {
     if (direction == 0)
@@ -774,6 +844,9 @@ void GBDVPedalboardComponent::rebuildLibrary()
     {
         const auto* effect = matches[i];
         if (effect == nullptr) continue;
+        const int catalogueIndex = static_cast<int>(effect - catalogue.data());
+        if (effectIndexForCatalogueId(catalogueIndex + 1) < 0)
+            continue; // never offer a catalogue-only placeholder as an insertable module
         const auto cat = juce::String(effect->category.data());
         const bool categoryMatches = category == 1
             || (category == 2 && cat == "Drive")
@@ -786,7 +859,6 @@ void GBDVPedalboardComponent::rebuildLibrary()
             || (category == 9 && cat == "Restoration")
             || (category == 10 && cat == "Tone & Mastering");
         if (!categoryMatches) continue;
-        const auto catalogueIndex = static_cast<int>(effect - catalogue.data());
         const auto status = ufx::isEffectAvailable(*effect) ? "  •  READY"
             : (effect->status == ufx::EffectStatus::inDevelopment ? "  •  IN DEV" : "  •  PLANNED");
         librarySelector.addItem(juce::String(effect->name.data()) + status, catalogueIndex + 1);
@@ -1123,19 +1195,17 @@ void GBDVPedalboardComponent::resized()
     }
     area.removeFromTop(7);
     auto searchRow = area.removeFromTop(27);
-    librarySearch.setBounds(searchRow.removeFromLeft(juce::jmin(280, searchRow.getWidth() / 2)).reduced(2));
-    categorySelector.setBounds(searchRow.removeFromLeft(148).reduced(2));
-    librarySelector.setBounds(searchRow.reduced(2));
-    area.removeFromTop(1);
-    auto actionRow = area.removeFromTop(26);
-    addButton.setBounds(actionRow.removeFromLeft(112).reduced(2));
-    removeButton.setBounds(actionRow.removeFromLeft(82).reduced(2));
-    moveEarlierButton.setBounds(actionRow.removeFromLeft(76).reduced(2));
-    moveLaterButton.setBounds(actionRow.removeFromLeft(76).reduced(2));
-    colourLabel.setBounds(actionRow.removeFromLeft(92));
-    colourSelector.setBounds(actionRow.removeFromLeft(120).reduced(2));
-    libraryStatus.setBounds(actionRow.reduced(4, 0));
-    area.removeFromTop(4);
+    librarySearch.setBounds(searchRow.removeFromLeft(juce::jmin(300, searchRow.getWidth() / 2)).reduced(2));
+    libraryStatus.setBounds(searchRow.reduced(4, 0));
+    categorySelector.setBounds({});
+    librarySelector.setBounds({});
+    addButton.setBounds({});
+    removeButton.setBounds({});
+    moveEarlierButton.setBounds({});
+    moveLaterButton.setBounds({});
+    colourLabel.setBounds({});
+    colourSelector.setBounds({});
+    area.removeFromTop(8);
     auto switchRow = area.removeFromTop(34);
     const int switchGap = 4;
     const int switchWidth = (switchRow.getWidth() - switchGap * 9) / 10;
