@@ -7,53 +7,108 @@ namespace
 {
 juce::Image artistStickerForSkin(int skin)
 {
-    static const std::array<juce::Image, 40> stickers {{
-        juce::ImageCache::getFromMemory(BinaryData::_08a820fc79158054746f1126e5e61c6c_jpg, BinaryData::_08a820fc79158054746f1126e5e61c6c_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpg, BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_0ff4ae6b71b4974c4d99f2e39942544b_jpg, BinaryData::_0ff4ae6b71b4974c4d99f2e39942544b_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_10f63a9b42612201c588e736003883ed_jpg, BinaryData::_10f63a9b42612201c588e736003883ed_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_1364b4049517aa1f927f74786593a616_jpg, BinaryData::_1364b4049517aa1f927f74786593a616_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_19bbee7d8524a2f9ff71b7febfc66006_jpg, BinaryData::_19bbee7d8524a2f9ff71b7febfc66006_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_200b5993857bfd700872acc40171624f_jpg, BinaryData::_200b5993857bfd700872acc40171624f_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_2c5ec09337235e3ab07aac7e4514f2eb_jpg, BinaryData::_2c5ec09337235e3ab07aac7e4514f2eb_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_312aef71d722d085349ae6d37c02ea75_jpg, BinaryData::_312aef71d722d085349ae6d37c02ea75_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_3cca208286e6af663a973c5d8b116a94_jpg, BinaryData::_3cca208286e6af663a973c5d8b116a94_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_3d1510c86574ab238bee223436e38a62_jpg, BinaryData::_3d1510c86574ab238bee223436e38a62_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_3d39d80a46d36fbab066dd5b5d895fb2_jpg, BinaryData::_3d39d80a46d36fbab066dd5b5d895fb2_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_3ed39890c50493ef41660ea8fe2ccb76_jpg, BinaryData::_3ed39890c50493ef41660ea8fe2ccb76_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_52700343d80f64f92e3bb0ef14732a1e_jpg, BinaryData::_52700343d80f64f92e3bb0ef14732a1e_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_532e9df350e4a048b3463551e3d78dc7_jpg, BinaryData::_532e9df350e4a048b3463551e3d78dc7_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_6a4c495661d6041d3e8719b7bf965802_jpg, BinaryData::_6a4c495661d6041d3e8719b7bf965802_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_6b30cef178658f831a8550603206e75a_jpg, BinaryData::_6b30cef178658f831a8550603206e75a_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_73715aab40b5db6910a26f16e44cafba_jpg, BinaryData::_73715aab40b5db6910a26f16e44cafba_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_7de2432e60623f6c4e9795a869259723_jpg, BinaryData::_7de2432e60623f6c4e9795a869259723_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_7eb837b4cc3b5626521c3b763cde8abd_jpg, BinaryData::_7eb837b4cc3b5626521c3b763cde8abd_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_80dc44bd930febe4474161fd0af6a909_jpg, BinaryData::_80dc44bd930febe4474161fd0af6a909_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_8a4addf89d6629d22bd6314284c5cac7_jpg, BinaryData::_8a4addf89d6629d22bd6314284c5cac7_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_9dbdf7d6aa56b8dc987b7cfe1d38af16_jpg, BinaryData::_9dbdf7d6aa56b8dc987b7cfe1d38af16_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_9e90b5d8f8799d8166bdff8215ed9763_jpg, BinaryData::_9e90b5d8f8799d8166bdff8215ed9763_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_a4de25b2c11b26762a793951f81c4f1d_jpg, BinaryData::_a4de25b2c11b26762a793951f81c4f1d_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_a9d01a78be0bd1cfd0e8a00ec7840186_jpg, BinaryData::_a9d01a78be0bd1cfd0e8a00ec7840186_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_aade6bb2ec10a595994a0802953ae21c_jpg, BinaryData::_aade6bb2ec10a595994a0802953ae21c_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_ad4c82f134465ddefcbc4c2ab2ca963a_jpg, BinaryData::_ad4c82f134465ddefcbc4c2ab2ca963a_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_b25c4fd0bce33a827183f94f94976cdd_jpg, BinaryData::_b25c4fd0bce33a827183f94f94976cdd_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_b27012f6cc56394d7fa2bbb8dffd21ec_jpg, BinaryData::_b27012f6cc56394d7fa2bbb8dffd21ec_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_b322396ddf7094ee0c5ad4127c3372f2_jpg, BinaryData::_b322396ddf7094ee0c5ad4127c3372f2_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_c2626abc280936aa6072a743353bd6e6_jpg, BinaryData::_c2626abc280936aa6072a743353bd6e6_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_d142abab1082b92b23bc9b6b075efb2f_jpg, BinaryData::_d142abab1082b92b23bc9b6b075efb2f_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_d4da317814bb24824b22df08e6b2bf14_jpg, BinaryData::_d4da317814bb24824b22df08e6b2bf14_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_d6520215b83965483a2cd3820f88a123_jpg, BinaryData::_d6520215b83965483a2cd3820f88a123_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_d66b08121c1f6343931c29767e09b0a9_jpg, BinaryData::_d66b08121c1f6343931c29767e09b0a9_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_d7e88b6050414d117a1168a0d4af97dc_jpg, BinaryData::_d7e88b6050414d117a1168a0d4af97dc_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_dbc9be59f2308b64f6eedfeb7a88d7d2_jpg, BinaryData::_dbc9be59f2308b64f6eedfeb7a88d7d2_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_e8ca7c6f51eb137988299f663bf36b1a_jpg, BinaryData::_e8ca7c6f51eb137988299f663bf36b1a_jpgSize),
-        juce::ImageCache::getFromMemory(BinaryData::_f8e777ed2de4a28e9487e64bd67a3768_jpg, BinaryData::_f8e777ed2de4a28e9487e64bd67a3768_jpgSize)
+    static const std::array<const void*, 40> imageData {{
+        BinaryData::_08a820fc79158054746f1126e5e61c6c_jpg,
+        BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpg,
+        BinaryData::_0ff4ae6b71b4974c4d99f2e39942544b_jpg,
+        BinaryData::_10f63a9b42612201c588e736003883ed_jpg,
+        BinaryData::_1364b4049517aa1f927f74786593a616_jpg,
+        BinaryData::_19bbee7d8524a2f9ff71b7febfc66006_jpg,
+        BinaryData::_200b5993857bfd700872acc40171624f_jpg,
+        BinaryData::_2c5ec09337235e3ab07aac7e4514f2eb_jpg,
+        BinaryData::_312aef71d722d085349ae6d37c02ea75_jpg,
+        BinaryData::_3cca208286e6af663a973c5d8b116a94_jpg,
+        BinaryData::_3d1510c86574ab238bee223436e38a62_jpg,
+        BinaryData::_3d39d80a46d36fbab066dd5b5d895fb2_jpg,
+        BinaryData::_3ed39890c50493ef41660ea8fe2ccb76_jpg,
+        BinaryData::_52700343d80f64f92e3bb0ef14732a1e_jpg,
+        BinaryData::_532e9df350e4a048b3463551e3d78dc7_jpg,
+        BinaryData::_6a4c495661d6041d3e8719b7bf965802_jpg,
+        BinaryData::_6b30cef178658f831a8550603206e75a_jpg,
+        BinaryData::_73715aab40b5db6910a26f16e44cafba_jpg,
+        BinaryData::_7de2432e60623f6c4e9795a869259723_jpg,
+        BinaryData::_7eb837b4cc3b5626521c3b763cde8abd_jpg,
+        BinaryData::_80dc44bd930febe4474161fd0af6a909_jpg,
+        BinaryData::_8a4addf89d6629d22bd6314284c5cac7_jpg,
+        BinaryData::_9dbdf7d6aa56b8dc987b7cfe1d38af16_jpg,
+        BinaryData::_9e90b5d8f8799d8166bdff8215ed9763_jpg,
+        BinaryData::_a4de25b2c11b26762a793951f81c4f1d_jpg,
+        BinaryData::_a9d01a78be0bd1cfd0e8a00ec7840186_jpg,
+        BinaryData::_aade6bb2ec10a595994a0802953ae21c_jpg,
+        BinaryData::_ad4c82f134465ddefcbc4c2ab2ca963a_jpg,
+        BinaryData::_b25c4fd0bce33a827183f94f94976cdd_jpg,
+        BinaryData::_b27012f6cc56394d7fa2bbb8dffd21ec_jpg,
+        BinaryData::_b322396ddf7094ee0c5ad4127c3372f2_jpg,
+        BinaryData::_c2626abc280936aa6072a743353bd6e6_jpg,
+        BinaryData::_d142abab1082b92b23bc9b6b075efb2f_jpg,
+        BinaryData::_d4da317814bb24824b22df08e6b2bf14_jpg,
+        BinaryData::_d6520215b83965483a2cd3820f88a123_jpg,
+        BinaryData::_d66b08121c1f6343931c29767e09b0a9_jpg,
+        BinaryData::_d7e88b6050414d117a1168a0d4af97dc_jpg,
+        BinaryData::_dbc9be59f2308b64f6eedfeb7a88d7d2_jpg,
+        BinaryData::_e8ca7c6f51eb137988299f663bf36b1a_jpg,
+        BinaryData::_f8e777ed2de4a28e9487e64bd67a3768_jpg
+    }};
+    static const std::array<int, 40> imageSizes {{
+        BinaryData::_08a820fc79158054746f1126e5e61c6c_jpgSize,
+        BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpgSize,
+        BinaryData::_0ff4ae6b71b4974c4d99f2e39942544b_jpgSize,
+        BinaryData::_10f63a9b42612201c588e736003883ed_jpgSize,
+        BinaryData::_1364b4049517aa1f927f74786593a616_jpgSize,
+        BinaryData::_19bbee7d8524a2f9ff71b7febfc66006_jpgSize,
+        BinaryData::_200b5993857bfd700872acc40171624f_jpgSize,
+        BinaryData::_2c5ec09337235e3ab07aac7e4514f2eb_jpgSize,
+        BinaryData::_312aef71d722d085349ae6d37c02ea75_jpgSize,
+        BinaryData::_3cca208286e6af663a973c5d8b116a94_jpgSize,
+        BinaryData::_3d1510c86574ab238bee223436e38a62_jpgSize,
+        BinaryData::_3d39d80a46d36fbab066dd5b5d895fb2_jpgSize,
+        BinaryData::_3ed39890c50493ef41660ea8fe2ccb76_jpgSize,
+        BinaryData::_52700343d80f64f92e3bb0ef14732a1e_jpgSize,
+        BinaryData::_532e9df350e4a048b3463551e3d78dc7_jpgSize,
+        BinaryData::_6a4c495661d6041d3e8719b7bf965802_jpgSize,
+        BinaryData::_6b30cef178658f831a8550603206e75a_jpgSize,
+        BinaryData::_73715aab40b5db6910a26f16e44cafba_jpgSize,
+        BinaryData::_7de2432e60623f6c4e9795a869259723_jpgSize,
+        BinaryData::_7eb837b4cc3b5626521c3b763cde8abd_jpgSize,
+        BinaryData::_80dc44bd930febe4474161fd0af6a909_jpgSize,
+        BinaryData::_8a4addf89d6629d22bd6314284c5cac7_jpgSize,
+        BinaryData::_9dbdf7d6aa56b8dc987b7cfe1d38af16_jpgSize,
+        BinaryData::_9e90b5d8f8799d8166bdff8215ed9763_jpgSize,
+        BinaryData::_a4de25b2c11b26762a793951f81c4f1d_jpgSize,
+        BinaryData::_a9d01a78be0bd1cfd0e8a00ec7840186_jpgSize,
+        BinaryData::_aade6bb2ec10a595994a0802953ae21c_jpgSize,
+        BinaryData::_ad4c82f134465ddefcbc4c2ab2ca963a_jpgSize,
+        BinaryData::_b25c4fd0bce33a827183f94f94976cdd_jpgSize,
+        BinaryData::_b27012f6cc56394d7fa2bbb8dffd21ec_jpgSize,
+        BinaryData::_b322396ddf7094ee0c5ad4127c3372f2_jpgSize,
+        BinaryData::_c2626abc280936aa6072a743353bd6e6_jpgSize,
+        BinaryData::_d142abab1082b92b23bc9b6b075efb2f_jpgSize,
+        BinaryData::_d4da317814bb24824b22df08e6b2bf14_jpgSize,
+        BinaryData::_d6520215b83965483a2cd3820f88a123_jpgSize,
+        BinaryData::_d66b08121c1f6343931c29767e09b0a9_jpgSize,
+        BinaryData::_d7e88b6050414d117a1168a0d4af97dc_jpgSize,
+        BinaryData::_dbc9be59f2308b64f6eedfeb7a88d7d2_jpgSize,
+        BinaryData::_e8ca7c6f51eb137988299f663bf36b1a_jpgSize,
+        BinaryData::_f8e777ed2de4a28e9487e64bd67a3768_jpgSize
     }};
 
     if (skin < 29 || skin > 68)
         return {};
 
-    return stickers[static_cast<std::size_t>(skin - 29)];
+    // Keep only the selected decal decoded in memory. The original JPG bytes
+    // remain embedded in the plugin, but switching skins does not decode all
+    // forty high-resolution images at once.
+    static int cachedSkin = -1;
+    static juce::Image cachedImage;
+    if (cachedSkin != skin || !cachedImage.isValid())
+    {
+        const auto index = static_cast<std::size_t>(skin - 29);
+        cachedImage = juce::ImageFileFormat::loadFrom(
+            imageData[index], static_cast<std::size_t>(imageSizes[index]));
+        cachedSkin = skin;
+    }
+
+    return cachedImage;
 }
 
 juce::Colour backgroundFor(int skin)
