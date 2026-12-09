@@ -1484,12 +1484,29 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
-    const int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
+    int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
+    int libraryCount = pedalboard.getLibraryEffectCount();
+
+    // A category with no insertable modules must never leave the rotary control
+    // stranded at a zero-length range. Fall back to the complete catalogue.
+    if (libraryCount <= 0 && categoryId != 1)
+    {
+        pedalboard.setLibraryCategoryId(1);
+        categoryId = 1;
+        libraryCount = pedalboard.getLibraryEffectCount();
+    }
+
+    categoryKnob.setEnabled(true);
     categoryKnob.setValue(categoryId - 1, juce::dontSendNotification);
     categoryLabel.setText(pedalboard.getLibraryCategoryName().toUpperCase(), juce::dontSendNotification);
-    const int libraryCount = pedalboard.getLibraryEffectCount();
-    selectorKnob.setRange(0, juce::jmax(0, libraryCount - 1), 1);
-    selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
+
+    const int safeCount = juce::jmax(1, libraryCount);
+    const int safePosition = juce::jlimit(0, safeCount - 1,
+        juce::jmax(0, pedalboard.getLibraryEffectPosition()));
+    selectorKnob.setEnabled(libraryCount > 0);
+    selectorKnob.setRange(0, safeCount - 1, 1, juce::dontSendNotification);
+    selectorKnob.setValue(safePosition, juce::dontSendNotification);
+    selectorKnob.setAlpha(libraryCount > 0 ? 1.0f : 0.45f);
 
     const auto effectOrder = processorRef.getEffectOrder();
     int selectedChainPosition = -1;
@@ -1787,24 +1804,30 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
+    // Physical silicone action keys sit directly under the display and above
+    // the two main rotary selectors, matching the intended hardware hierarchy.
+    area.removeFromTop(5);
+    auto actionRow = area.removeFromTop(36);
+    const int actionWidth = actionRow.getWidth() / 4;
+    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(3, 2));
+    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(3, 2));
+    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(3, 2));
+    moveRightButton.setBounds(actionRow.reduced(3, 2));
+
     area.removeFromTop(8);
     auto hardware = area;
     auto left = hardware.removeFromLeft(340);
-    auto selectorRow = left.removeFromTop(150);
-    // The effect selector is now the largest control and sits at the far left.
-    auto selectorArea = selectorRow.removeFromLeft(184);
-    selectorLabel.setBounds(selectorArea.removeFromTop(18));
-    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(148, 128));
-    auto categoryArea = selectorRow;
-    categoryLabel.setBounds(categoryArea.removeFromTop(18));
-    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(82, 82));
+    auto selectorRow = left.removeFromTop(166);
 
-    auto actionRow = left.removeFromTop(34);
-    const int actionWidth = actionRow.getWidth() / 4;
-    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
-    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
-    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(2));
-    moveRightButton.setBounds(actionRow.reduced(2));
+    // ALL CATEGORIES is the largest control and occupies the far-left position.
+    auto categoryArea = selectorRow.removeFromLeft(174);
+    categoryLabel.setBounds(categoryArea.removeFromTop(20));
+    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(136, 126));
+
+    // EFFECT SELECT remains substantial, but is deliberately smaller.
+    auto selectorArea = selectorRow;
+    selectorLabel.setBounds(selectorArea.removeFromTop(20));
+    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(108, 104));
     parameterPageButton.setBounds(left.withSizeKeepingCentre(132, 22));
 
     auto right = hardware.reduced(10, 0);
