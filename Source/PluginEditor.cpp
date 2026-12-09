@@ -1053,28 +1053,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("BLACK ELECTRON", 9);
     skinSelector.addItem("PORCELAIN STUDIO", 10);
 
-    skinSelector.addSectionHeading("ARTIST / BAND PRESETS");
-    skinSelector.addItem("EVANESCENCE / GOTHIC EMO", 11);
-    skinSelector.addItem("MARILYN MANSON / DARK GOTHIC", 12);
-    skinSelector.addItem("SISTERS OF MERCY / GOTHIC ROCK", 13);
-    skinSelector.addItem("MY CHEMICAL ROMANCE / EMO", 14);
-    skinSelector.addItem("AVRIL LAVIGNE / POP PUNK", 15);
-    skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 16);
-    skinSelector.addItem("JOY DIVISION / POST-PUNK", 17);
-    skinSelector.addItem("SALEM / WITCH HOUSE", 18);
-    skinSelector.addItem("GHOST / OCCULT ROCK", 19);
-    skinSelector.addItem("GHOSTEMANE / DARK TRAP", 20);
-    skinSelector.addItem("LIMP BIZKIT / NU METAL", 21);
-    skinSelector.addItem("LINKIN PARK / NU METAL", 22);
-    skinSelector.addItem("KORN / NU METAL", 23);
-    skinSelector.addItem("DEFTONES / ALT METAL", 24);
-    skinSelector.addItem("PARAMORE / ALT PUNK", 25);
-
-    skinSelector.addSectionHeading("ATMOSPHERE / ELECTRONIC");
-    skinSelector.addItem("DREAMCORE / LIMINAL", 26);
-    skinSelector.addItem("VAPORWAVE / RETRO", 27);
-    skinSelector.addItem("INDUSTRIAL / NIN", 28);
-
+    // Artist/Band Presets and Atmosphere/Electronic legacy groups are hidden.
+    // Their stable skin IDs and artwork assets remain intact for old sessions.
     skinSelector.addSectionHeading("FULL-PANEL ARTWORK — ARTISTS");
     skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 30);
     skinSelector.addItem("MARILYN MANSON / PORTRAITS", 37);
