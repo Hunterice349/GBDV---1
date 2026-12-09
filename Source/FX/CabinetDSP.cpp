@@ -130,8 +130,13 @@ void CabinetDSP::processBlock(float* const* channels, int numChannels, int numSa
             const float bandB = highPassB[ch] - lowPassB[ch];
             const float micA = lowPassA[ch] + bandA * (0.10f + 0.18f * presenceAmount);
             const float micB = lowPassB[ch] + bandB * (0.22f + 0.42f * presenceAmount);
-            const float proximity = 0.88f + 0.24f * position;
-            const float cabinet = ((1.0f - blend) * micA + blend * micB) * proximity * level;
+            // Equal-power stereo placement: centre is unity in both channels.
+            const float panGain = count > 1
+                ? (ch == 0
+                    ? std::sqrt(2.0f) * std::cos(position * 1.57079632679f)
+                    : std::sqrt(2.0f) * std::sin(position * 1.57079632679f))
+                : 1.0f;
+            const float cabinet = ((1.0f - blend) * micA + blend * micB) * panGain * level;
             const float output = dry + (cabinet - dry) * mix;
             channels[ch][i] = std::isfinite(output)
                 ? std::clamp(output, -safePeak, safePeak) : 0.0f;
