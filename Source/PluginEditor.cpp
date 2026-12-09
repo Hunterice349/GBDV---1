@@ -1346,6 +1346,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
 
     const int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
     categoryKnob.setValue(categoryId - 1, juce::dontSendNotification);
+    categoryLabel.setText(pedalboard.getLibraryCategoryName().toUpperCase(), juce::dontSendNotification);
     const int libraryCount = pedalboard.getLibraryEffectCount();
     selectorKnob.setRange(0, juce::jmax(0, libraryCount - 1), 1);
     selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
