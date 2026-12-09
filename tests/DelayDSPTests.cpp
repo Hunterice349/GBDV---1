@@ -17,6 +17,13 @@ void require(bool condition, const char* message)
     }
 }
 
+void warmUpSmoothing(ufx::DelayDSP& dsp)
+{
+    std::vector<float> silence(1200, 0.0f);
+    float* channels[] { silence.data() };
+    dsp.processBlock(channels, 1, static_cast<int>(silence.size()));
+}
+
 void testDisabledAndZeroMixAreTransparent()
 {
     for (const bool enabled : { false, true })
@@ -44,6 +51,7 @@ void testImpulseAppearsAtExpectedDelay()
     ufx::DelayDSP dsp;
     dsp.prepare(48000.0, 1);
     dsp.setParameters({ 10.0f, 0.0f, 1.0f, 1.0f, 0.0f, true });
+    warmUpSmoothing(dsp);
 
     float* channels[] { audio.data() };
     dsp.processBlock(channels, 1, static_cast<int>(audio.size()));
@@ -63,6 +71,7 @@ void testFeedbackCreatesDecayingRepeats()
     ufx::DelayDSP dsp;
     dsp.prepare(48000.0, 1);
     dsp.setParameters({ 10.0f, 0.5f, 1.0f, 1.0f, 0.0f, true });
+    warmUpSmoothing(dsp);
 
     float* channels[] { audio.data() };
     dsp.processBlock(channels, 1, sampleCount);
@@ -83,6 +92,10 @@ void testStereoSpreadSeparatesDelayTimes()
     ufx::DelayDSP dsp;
     dsp.prepare(48000.0, 2);
     dsp.setParameters({ 20.0f, 0.0f, 1.0f, 1.0f, 1.0f, true });
+    std::vector<float> silenceLeft(1200, 0.0f);
+    std::vector<float> silenceRight(1200, 0.0f);
+    float* warmupChannels[] { silenceLeft.data(), silenceRight.data() };
+    dsp.processBlock(warmupChannels, 2, static_cast<int>(silenceLeft.size()));
 
     float* channels[] { left.data(), right.data() };
     dsp.processBlock(channels, 2, static_cast<int>(left.size()));

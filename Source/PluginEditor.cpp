@@ -190,14 +190,14 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinLabel.setText("FINISH", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
-    skinSelector.addItem("IRONWORKS", 1);
-    skinSelector.addItem("NEON EMBER", 2);
-    skinSelector.addItem("AURORA", 3);
-    skinSelector.addItem("CYBER PULSE", 4);
-    skinSelector.addItem("GOTHIC STREET", 5);
+    skinSelector.addItem("INDUSTRIAL METAL", 1);
+    skinSelector.addItem("DARKWAVE", 2);
+    skinSelector.addItem("DREAMCORE", 3);
+    skinSelector.addItem("VAPORWAVE", 4);
+    skinSelector.addItem("GOTHIC ROCK", 5);
     skinSelector.addItem("PUNK RIOT", 6);
     skinSelector.addItem("SKATE UNDERGROUND", 7);
-    skinSelector.addItem("DOOM RITUAL", 8);
+    skinSelector.addItem("WITCH HOUSE", 8);
     skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
