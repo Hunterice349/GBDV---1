@@ -52,17 +52,15 @@ void testLookupAndSearch()
 
 void testStatusFilteringAndCapacity()
 {
-    // The status-filtered query must have room for every planned entry.
-    // Keeping this capacity tied to the current catalogue avoids truncating
-    // the expected count as new effects are added.
+    // The result span must hold every catalogue entry so status counts are complete.
     std::array<const ufx::EffectDescriptor*, 20> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
             "Only Overdrive and Fuzz remain user-tested");
-    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 9,
-            "Chorus, Hard Clip and six new pedal DSP modules are implemented");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 10,
+            "All ten currently implemented DSP effects must be returned");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
             "No integrated pedal DSP module should remain in development");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 9,
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 8,
             "Unimplemented catalogue entries must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
