@@ -5,11 +5,13 @@ on:
     branches:
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
+      - feature/genre-screen-foundation
   pull_request:
     branches:
       - main
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
+      - feature/genre-screen-foundation
   workflow_dispatch:
 
 permissions:
