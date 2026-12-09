@@ -838,6 +838,21 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         }
     }
 
+    // The effect selector is a real rotating control surface: its entire
+    // top plate, directional shadow, knurling and specular reflections rotate
+    // together. The neon scale beneath it remains fixed to the chassis.
+    juce::Graphics::ScopedSaveState rotatingFace(g);
+    if (isModuleSelector)
+        g.addTransform(juce::AffineTransform::rotation(angle, cx, cy));
+
+    if (isModuleSelector)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.34f));
+        g.fillEllipse(cx - r + 1.0f, cy - r + 4.0f, (r - 1.0f) * 2.0f, (r - 1.0f) * 2.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.13f));
+        g.drawEllipse(cx - r * 0.94f, cy - r * 0.94f, r * 1.88f, r * 1.88f, 1.0f);
+    }
+
     g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
                                            dark, cx+r*0.78f, cy+r*0.82f, true));
     const auto artistCap = currentSkin >= 11 && !isModuleSelector
@@ -866,7 +881,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             juce::Colours::white.withAlpha(isModuleSelector ? 0.16f : 0.12f),
             cx - r * 0.30f, cy - r * 0.43f,
             juce::Colours::transparentBlack,
-            cx + r * 0.42f, cy + r * 0.46f, true);
+            cx + r * 0.42f, cy + r * 0.46f, false);
         g.setGradientFill(clearcoat);
         g.fillEllipse(cx - lensRadius, cy - lensRadius,
                       lensRadius * 2.0f, lensRadius * 2.0f);
@@ -1073,13 +1088,12 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             }
         }
     }
+    rotatingFace.restoreState();
 
     if (isModuleSelector)
     {
-        // The large selector has a rotating machined top plate. Its grip cuts,
-        // index notch and specular hotspot rotate with the value, not just a
-        // painted pointer, while the recessed base and neon track stay aligned.
-        juce::Graphics::ScopedSaveState rotatingCap(g);
+        // Fine radial machining on the rotating selector rim.
+        juce::Graphics::ScopedSaveState rotatingRim(g);
         g.addTransform(juce::AffineTransform::rotation(angle, cx, cy));
         for (int i = 0; i < 32; ++i)
         {
