@@ -56,11 +56,11 @@ void testStatusFilteringAndCapacity()
     std::array<const ufx::EffectDescriptor*, 20> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
             "Only Overdrive and Fuzz remain user-tested");
-    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
-            "Chorus is implemented but awaits user validation");
-    require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 1,
-            "Hard Clip must remain in development until processor and UI integration");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 16,
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 8,
+            "Chorus, Hard Clip and six new pedal DSP modules are implemented");
+    require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
+            "No integrated pedal DSP module should remain in development");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 9,
             "Unimplemented catalogue entries must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
