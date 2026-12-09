@@ -1,9 +1,61 @@
 #include "PluginEditor.h"
 #include <BinaryData.h>
 #include <cmath>
+#include <array>
 
 namespace
 {
+juce::Image artistStickerForSkin(int skin)
+{
+    static const std::array<juce::Image, 40> stickers {{
+        juce::ImageCache::getFromMemory(BinaryData::_08a820fc79158054746f1126e5e61c6c_jpg, BinaryData::_08a820fc79158054746f1126e5e61c6c_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpg, BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_0ff4ae6b71b4974c4d99f2e39942544b_jpg, BinaryData::_0ff4ae6b71b4974c4d99f2e39942544b_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_10f63a9b42612201c588e736003883ed_jpg, BinaryData::_10f63a9b42612201c588e736003883ed_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_1364b4049517aa1f927f74786593a616_jpg, BinaryData::_1364b4049517aa1f927f74786593a616_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_19bbee7d8524a2f9ff71b7febfc66006_jpg, BinaryData::_19bbee7d8524a2f9ff71b7febfc66006_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_200b5993857bfd700872acc40171624f_jpg, BinaryData::_200b5993857bfd700872acc40171624f_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_2c5ec09337235e3ab07aac7e4514f2eb_jpg, BinaryData::_2c5ec09337235e3ab07aac7e4514f2eb_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_312aef71d722d085349ae6d37c02ea75_jpg, BinaryData::_312aef71d722d085349ae6d37c02ea75_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_3cca208286e6af663a973c5d8b116a94_jpg, BinaryData::_3cca208286e6af663a973c5d8b116a94_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_3d1510c86574ab238bee223436e38a62_jpg, BinaryData::_3d1510c86574ab238bee223436e38a62_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_3d39d80a46d36fbab066dd5b5d895fb2_jpg, BinaryData::_3d39d80a46d36fbab066dd5b5d895fb2_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_3ed39890c50493ef41660ea8fe2ccb76_jpg, BinaryData::_3ed39890c50493ef41660ea8fe2ccb76_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_52700343d80f64f92e3bb0ef14732a1e_jpg, BinaryData::_52700343d80f64f92e3bb0ef14732a1e_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_532e9df350e4a048b3463551e3d78dc7_jpg, BinaryData::_532e9df350e4a048b3463551e3d78dc7_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_6a4c495661d6041d3e8719b7bf965802_jpg, BinaryData::_6a4c495661d6041d3e8719b7bf965802_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_6b30cef178658f831a8550603206e75a_jpg, BinaryData::_6b30cef178658f831a8550603206e75a_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_73715aab40b5db6910a26f16e44cafba_jpg, BinaryData::_73715aab40b5db6910a26f16e44cafba_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_7de2432e60623f6c4e9795a869259723_jpg, BinaryData::_7de2432e60623f6c4e9795a869259723_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_7eb837b4cc3b5626521c3b763cde8abd_jpg, BinaryData::_7eb837b4cc3b5626521c3b763cde8abd_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_80dc44bd930febe4474161fd0af6a909_jpg, BinaryData::_80dc44bd930febe4474161fd0af6a909_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_8a4addf89d6629d22bd6314284c5cac7_jpg, BinaryData::_8a4addf89d6629d22bd6314284c5cac7_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_9dbdf7d6aa56b8dc987b7cfe1d38af16_jpg, BinaryData::_9dbdf7d6aa56b8dc987b7cfe1d38af16_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_9e90b5d8f8799d8166bdff8215ed9763_jpg, BinaryData::_9e90b5d8f8799d8166bdff8215ed9763_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_a4de25b2c11b26762a793951f81c4f1d_jpg, BinaryData::_a4de25b2c11b26762a793951f81c4f1d_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_a9d01a78be0bd1cfd0e8a00ec7840186_jpg, BinaryData::_a9d01a78be0bd1cfd0e8a00ec7840186_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_aade6bb2ec10a595994a0802953ae21c_jpg, BinaryData::_aade6bb2ec10a595994a0802953ae21c_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_ad4c82f134465ddefcbc4c2ab2ca963a_jpg, BinaryData::_ad4c82f134465ddefcbc4c2ab2ca963a_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_b25c4fd0bce33a827183f94f94976cdd_jpg, BinaryData::_b25c4fd0bce33a827183f94f94976cdd_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_b27012f6cc56394d7fa2bbb8dffd21ec_jpg, BinaryData::_b27012f6cc56394d7fa2bbb8dffd21ec_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_b322396ddf7094ee0c5ad4127c3372f2_jpg, BinaryData::_b322396ddf7094ee0c5ad4127c3372f2_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_c2626abc280936aa6072a743353bd6e6_jpg, BinaryData::_c2626abc280936aa6072a743353bd6e6_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_d142abab1082b92b23bc9b6b075efb2f_jpg, BinaryData::_d142abab1082b92b23bc9b6b075efb2f_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_d4da317814bb24824b22df08e6b2bf14_jpg, BinaryData::_d4da317814bb24824b22df08e6b2bf14_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_d6520215b83965483a2cd3820f88a123_jpg, BinaryData::_d6520215b83965483a2cd3820f88a123_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_d66b08121c1f6343931c29767e09b0a9_jpg, BinaryData::_d66b08121c1f6343931c29767e09b0a9_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_d7e88b6050414d117a1168a0d4af97dc_jpg, BinaryData::_d7e88b6050414d117a1168a0d4af97dc_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_dbc9be59f2308b64f6eedfeb7a88d7d2_jpg, BinaryData::_dbc9be59f2308b64f6eedfeb7a88d7d2_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_e8ca7c6f51eb137988299f663bf36b1a_jpg, BinaryData::_e8ca7c6f51eb137988299f663bf36b1a_jpgSize),
+        juce::ImageCache::getFromMemory(BinaryData::_f8e777ed2de4a28e9487e64bd67a3768_jpg, BinaryData::_f8e777ed2de4a28e9487e64bd67a3768_jpgSize)
+    }};
+
+    if (skin < 29 || skin > 68)
+        return {};
+
+    return stickers[static_cast<std::size_t>(skin - 29)];
+}
+
 juce::Colour backgroundFor(int skin)
 {
     switch (skin)
@@ -560,9 +612,20 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
             g.fillEllipse(left + width * 0.40f - 3.0f, y - 4.0f, 6.0f, 6.0f);
         }
     }
-    else if (skin >= 11)
+    else if (skin >= 11 && skin <= 28)
     {
         drawArtistCollage(g, b, skin, accent, phase);
+    }
+    else if (skin >= 29 && skin <= 68)
+    {
+        // Dark brushed-metal base for image-led chassis decal finishes.
+        for (float y = top + 8.0f; y < bottom; y += 7.0f)
+        {
+            g.setColour(juce::Colours::white.withAlpha(0.025f));
+            g.drawLine(left + 8.0f, y, right - 8.0f, y, 0.6f);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.20f));
+        g.drawRoundedRectangle(b.reduced(9.0f), 12.0f, 1.0f);
     }
     else // Porcelain Studio: satin ceramic, fine engraved pinstripes and warm inlays
     {
@@ -970,6 +1033,46 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("DREAMCORE / LIMINAL", 26);
     skinSelector.addItem("VAPORWAVE / RETRO", 27);
     skinSelector.addItem("INDUSTRIAL / NIN", 28);
+    skinSelector.addItem("WITCH HOUSE / UNDERGROUND", 29);
+    skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 30);
+    skinSelector.addItem("POP-PUNK / EMO LOGOS", 31);
+    skinSelector.addItem("EMO SKETCH / ALT", 32);
+    skinSelector.addItem("INDUSTRIAL / CYBER", 33);
+    skinSelector.addItem("GOTHIC METAL / LOGOS", 34);
+    skinSelector.addItem("DARK SYNTH / SKULL", 35);
+    skinSelector.addItem("GOTH / POST-PUNK ARCHIVE", 36);
+    skinSelector.addItem("MARILYN MANSON / PORTRAITS", 37);
+    skinSelector.addItem("WITCH HOUSE / GLITCH", 38);
+    skinSelector.addItem("MARILYN MANSON / HOLY WOOD", 39);
+    skinSelector.addItem("PUNK / INDUSTRIAL STREET", 40);
+    skinSelector.addItem("INDUSTRIAL / GAS MASK", 41);
+    skinSelector.addItem("GOTHIC TV / RITUAL", 42);
+    skinSelector.addItem("VIOLET / MEDICAL DREAMCORE", 43);
+    skinSelector.addItem("ALT ROCK / POP-PUNK LOGOS", 44);
+    skinSelector.addItem("PASTEL GOTH / WITCH HOUSE", 45);
+    skinSelector.addItem("EVANESCENCE / BLUE", 46);
+    skinSelector.addItem("EVANESCENCE / STARS", 47);
+    skinSelector.addItem("EVANESCENCE / GOTHIC", 48);
+    skinSelector.addItem("EVANESCENCE / DARK BLUE", 49);
+    skinSelector.addItem("BIOMECH / INDUSTRIAL", 50);
+    skinSelector.addItem("MARILYN MANSON / GREEN", 51);
+    skinSelector.addItem("INDUSTRIAL / HARDWARE", 52);
+    skinSelector.addItem("INDUSTRIAL / BAND LOGOS", 53);
+    skinSelector.addItem("DARK ROMANTIC / CLASSICAL", 54);
+    skinSelector.addItem("DARK GOTHIC PORTRAIT", 55);
+    skinSelector.addItem("DARKWAVE / POST-PUNK LOGOS", 56);
+    skinSelector.addItem("GOTH / BUTTERFLY", 57);
+    skinSelector.addItem("WITCH HOUSE / DREAMCORE", 58);
+    skinSelector.addItem("DREAMCORE / LIMINAL", 59);
+    skinSelector.addItem("CRYSTAL CASTLES / ARCHIVE", 60);
+    skinSelector.addItem("EVANESCENCE / GOTHIC ARCHIVE", 61);
+    skinSelector.addItem("CRYSTAL CASTLES / BLUE", 62);
+    skinSelector.addItem("ROCK / GRUNGE", 63);
+    skinSelector.addItem("SISTERS OF MERCY / GOTHIC", 64);
+    skinSelector.addItem("DARK GOTHIC / MOON", 65);
+    skinSelector.addItem("GOTHIC SKELETON / ETCHING", 66);
+    skinSelector.addItem("POST-HARDCORE / EMO", 67);
+    skinSelector.addItem("GOTHIC / OCCULT GREEN", 68);
     skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
@@ -1178,11 +1281,12 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 
     // Embedded artist artwork is painted only on the empty chassis rails.
     // The central display and all interactive controls remain unobstructed.
-    if (skin == 16)
+    if (skin == 16 || (skin >= 29 && skin <= 68))
     {
         static const juce::Image crystalCastlesSticker = juce::ImageCache::getFromMemory(
             BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpg,
             BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpgSize);
+        const auto stickerImage = skin == 16 ? crystalCastlesSticker : artistStickerForSkin(skin);
 
         auto sticker = juce::Rectangle<float>(
             outer.getX() + 18.0f * scaleFactor,
@@ -1199,8 +1303,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         g.setColour(juce::Colour(0xffe9e7e4));
         g.fillRoundedRectangle(sticker.expanded(3.0f * scaleFactor), 4.0f * scaleFactor);
 
-        if (crystalCastlesSticker.isValid())
-            g.drawImageWithin(crystalCastlesSticker,
+        if (stickerImage.isValid())
+            g.drawImageWithin(stickerImage,
                 juce::roundToInt(sticker.getX() + 2.0f * scaleFactor),
                 juce::roundToInt(sticker.getY() + 2.0f * scaleFactor),
                 juce::roundToInt(sticker.getWidth() - 4.0f * scaleFactor),
@@ -1222,7 +1326,10 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         g.fillRoundedRectangle(labelSticker, 3.0f * scaleFactor);
         g.setColour(juce::Colour(0xff11131a));
         g.setFont(juce::Font(juce::FontOptions(7.5f * scaleFactor).withStyle("Bold")));
-        g.drawFittedText("CRYSTAL CASTLES  /  X-RAY",
+        const auto stickerCaption = skin == 16
+            ? juce::String("CRYSTAL CASTLES  /  X-RAY")
+            : juce::String("ARTWORK  /  ") + juce::String(skin - 28);
+        g.drawFittedText(stickerCaption,
             labelSticker.toNearestInt().reduced(3, 1),
             juce::Justification::centred, 2);
     }
