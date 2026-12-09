@@ -1484,29 +1484,27 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
-    int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
-    int libraryCount = pedalboard.getLibraryEffectCount();
+    const int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
+    const int libraryCount = pedalboard.getLibraryEffectCount();
 
-    // A category with no insertable modules must never leave the rotary control
-    // stranded at a zero-length range. Fall back to the complete catalogue.
-    if (libraryCount <= 0 && categoryId != 1)
-    {
-        pedalboard.setLibraryCategoryId(1);
-        categoryId = 1;
-        libraryCount = pedalboard.getLibraryEffectCount();
-    }
-
+    // The category control owns category selection. Empty categories stay
+    // selected and show an empty library instead of silently jumping to ALL.
     categoryKnob.setEnabled(true);
     categoryKnob.setValue(categoryId - 1, juce::dontSendNotification);
     categoryLabel.setText(pedalboard.getLibraryCategoryName().toUpperCase(), juce::dontSendNotification);
 
-    const int safeCount = juce::jmax(1, libraryCount);
-    const int safePosition = juce::jlimit(0, safeCount - 1,
-        juce::jmax(0, pedalboard.getLibraryEffectPosition()));
+    const int lastPosition = juce::jmax(0, libraryCount - 1);
+    const int safePosition = libraryCount > 0
+        ? juce::jlimit(0, lastPosition, pedalboard.getLibraryEffectPosition()) : 0;
     selectorKnob.setEnabled(libraryCount > 0);
-    selectorKnob.setRange(0, safeCount - 1, 1);
-    selectorKnob.setValue(safePosition, juce::dontSendNotification);
-    selectorKnob.setAlpha(libraryCount > 0 ? 1.0f : 0.45f);
+    // Do not reset the rotary range on every refresh/timer tick: repeatedly
+    // calling setRange while dragging caused the selector to jump or feel stuck.
+    if (selectorKnob.getMinimum() != 0.0
+        || selectorKnob.getMaximum() != static_cast<double>(lastPosition))
+        selectorKnob.setRange(0.0, static_cast<double>(lastPosition), 1.0);
+    if (std::abs(selectorKnob.getValue() - static_cast<double>(safePosition)) > 0.001)
+        selectorKnob.setValue(static_cast<double>(safePosition), juce::dontSendNotification);
+    selectorKnob.setAlpha(libraryCount > 0 ? 1.0f : 0.38f);
 
     const auto effectOrder = processorRef.getEffectOrder();
     int selectedChainPosition = -1;
