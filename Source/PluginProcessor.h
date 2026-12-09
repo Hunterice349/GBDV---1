@@ -53,6 +53,9 @@ public:
     void setEffectOrder(const std::array<int, 10>& order);
     bool isEffectInChain(int effectIndex) const noexcept;
     void setEffectInChain(int effectIndex, bool active);
+    int getSlotEffectIndex(int slotIndex) const noexcept;
+    bool isSlotEnabled(int slotIndex) const noexcept;
+    void setSlotEnabled(int slotIndex, bool enabled);
     int getPedalColorId(int effectIndex) const noexcept;
     void setPedalColorId(int effectIndex, int colorId);
 
@@ -65,6 +68,9 @@ private:
     std::atomic<int> uiScalePercent { 100 };
     std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
     std::atomic<std::uint32_t> activeEffectMask { 0x07 };
+    // Bypass is stored per chain position, not per effect identity. Reordering
+    // effects therefore leaves each physical footswitch attached to its slot.
+    std::atomic<std::uint16_t> slotEnabledMask { 0x03ffu };
     std::array<std::atomic<int>, 10> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3 };
 
     std::atomic<float>* driveParameter = nullptr;
