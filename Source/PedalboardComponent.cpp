@@ -9,18 +9,21 @@ juce::String effectName(int index)
 {
     if (index == 0) return "OVERDRIVE";
     if (index == 1) return "FUZZ";
-    return "CHORUS";
+    if (index == 2) return "CHORUS";
+    return "HARD CLIP";
 }
 juce::StringArray parameterIds(int index)
 {
     if (index == 0) return { "drive", "tone", "level", "mix" };
     if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel", "fuzzMix" };
-    return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
+    if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
+    return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
 }
 juce::StringArray parameterNames(int index)
 {
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
-    return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
+    if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
+    return { "INPUT", "THRESH", "LEVEL", "MIX" };
 }
 void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
                    juce::Colour accent)
@@ -557,11 +560,47 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     };
     addAndMakeVisible(colourSelector);
 
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
     {
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
     }
+
+    const juce::StringArray switchNames {
+        "OD", "FUZZ", "CLIP", "CHORUS", "PHASER",
+        "RING", "FLANGE", "TREM", "VIBE", "DELAY"
+    };
+    for (int i = 0; i < static_cast<int>(footswitches.size()); ++i)
+    {
+        auto& footswitch = footswitches[static_cast<std::size_t>(i)];
+        footswitch.setButtonText(switchNames[i]);
+        footswitch.setClickingTogglesState(false);
+        footswitch.setTooltip(i < 4
+            ? "Toggle " + switchNames[i] + " in the signal chain"
+            : switchNames[i] + " — DSP module planned, not active yet");
+        footswitch.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff171923));
+        footswitch.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff65418a));
+        footswitch.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffd8d2df));
+        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        if (i < 4)
+        {
+            footswitch.onClick = [this, i]
+            {
+                static constexpr std::array<int, 4> effectMap { 0, 1, 3, 2 };
+                const int effect = effectMap[static_cast<std::size_t>(i)];
+                const bool nextState = !processorRef.isEffectInChain(effect);
+                processorRef.setEffectInChain(effect, nextState);
+                if (nextState) selectEffect(effect);
+                refreshTiles();
+            };
+        }
+        else
+        {
+            footswitch.setEnabled(false);
+        }
+        addAndMakeVisible(footswitch);
+    }
+
     selectEffect(0);
     refreshTiles();
 }
@@ -574,12 +613,13 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     if (effectId == "fx.drive.overdrive") return 0;
     if (effectId == "fx.drive.fuzz") return 1;
     if (effectId == "fx.mod.chorus") return 2;
+    if (effectId == "fx.drive.hard-clip") return 3;
     return -1;
 }
 
 void GBDVPedalboardComponent::selectEffect(int index)
 {
-    selectedEffect = juce::jlimit(0, 2, index);
+    selectedEffect = juce::jlimit(0, 3, index);
     displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
@@ -609,10 +649,10 @@ void GBDVPedalboardComponent::selectEffectByIndex(int index)
 void GBDVPedalboardComponent::selectNextEffect(int direction)
 {
     const auto order = processorRef.getEffectOrder();
-    std::array<int, 3> active {};
+    std::array<int, 4> active {};
     int count = 0;
     for (const int effect : order)
-        if (processorRef.isEffectInChain(effect))
+        if (processorRef.isEffectInChain(effect) && count < static_cast<int>(active.size()))
             active[static_cast<std::size_t>(count++)] = effect;
     if (count == 0)
     {
@@ -635,6 +675,7 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
         + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
     repaint();
     for (auto& tile : tiles) if (tile) tile->repaint();
+    refreshTiles();
 }
 
 void GBDVPedalboardComponent::rebuildLibrary()
@@ -695,6 +736,11 @@ void GBDVPedalboardComponent::refreshTiles()
             tiles[i]->repaint();
         }
     removeButton.setEnabled(processorRef.isEffectInChain(selectedEffect));
+    static constexpr std::array<int, 4> switchEffectMap { 0, 1, 3, 2 };
+    for (int i = 0; i < 4; ++i)
+        footswitches[static_cast<std::size_t>(i)].setToggleState(
+            processorRef.isEffectInChain(switchEffectMap[static_cast<std::size_t>(i)]),
+            juce::dontSendNotification);
     const int libraryIndex = effectIndexForCatalogueId(librarySelector.getSelectedId());
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
     resized();
@@ -703,16 +749,16 @@ void GBDVPedalboardComponent::refreshTiles()
 bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& d)
 {
     const int index = d.description.toString().getIntValue();
-    return d.sourceComponent != nullptr && index >= 0 && index < 3
+    return d.sourceComponent != nullptr && index >= 0 && index < 4
         && processorRef.isEffectInChain(index);
 }
 
 void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 {
     const int sourceIndex = d.description.toString().getIntValue();
-    if (sourceIndex < 0 || sourceIndex > 2) return;
+    if (sourceIndex < 0 || sourceIndex > 3) return;
     int targetIndex = sourceIndex;
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
         if (tiles[static_cast<std::size_t>(i)]->getBounds().contains(d.localPosition))
             targetIndex = i;
     auto order = processorRef.getEffectOrder();
@@ -898,4 +944,13 @@ void GBDVPedalboardComponent::resized()
     colourLabel.setBounds(actionRow.removeFromLeft(92));
     colourSelector.setBounds(actionRow.removeFromLeft(120).reduced(2));
     libraryStatus.setBounds(actionRow.reduced(4, 0));
+    area.removeFromTop(4);
+    auto switchRow = area.removeFromTop(34);
+    const int switchGap = 4;
+    const int switchWidth = (switchRow.getWidth() - switchGap * 9) / 10;
+    for (auto& footswitch : footswitches)
+    {
+        footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(1, 1));
+        switchRow.removeFromLeft(switchGap);
+    }
 }
