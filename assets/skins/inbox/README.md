@@ -1,10 +1,9 @@
-# Skin image inbox
+# Attached artwork collection
 
-Upload the first source image for a new visual skin into this folder.
+This folder contains the 40 original images supplied for the plugin's attached-artwork skin collection.
 
-- Keep the original image file unchanged.
-- Use a clear filename if you know the artist, band, or aesthetic; otherwise any descriptive filename is fine.
-- Supported image formats: PNG, JPG/JPEG, and WEBP.
+- Keep original image files unchanged.
+- The artwork is selectable independently from the ten factory finishes.
+- The plugin uses the embedded copies for the ARTWORK selector and artwork gallery.
+- Supported imported gallery formats: PNG, JPG/JPEG and GIF.
 - Do not upload executable files or archives here.
-
-The image is only a source asset at this stage. It is not connected to the plugin until it has been reviewed, prepared, and explicitly integrated into the visual skin system.
