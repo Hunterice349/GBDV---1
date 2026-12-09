@@ -63,6 +63,25 @@ void testDryMixAndBypass()
     dsp.processBlock(channels, 1, static_cast<int>(audio.size()));
     require(std::abs(audio.back() - 0.2f) < 1.0e-5f, "Zero mix preserves dry input");
 }
+void testStereoMicPositionControlsPan()
+{
+    constexpr int n = 8192;
+    std::vector<float> left(n, 0.2f), right(n, 0.2f);
+    ufx::CabinetDSP dsp;
+    dsp.prepare(48000.0, 2);
+    dsp.setParameters({8.0f, 75.0f, 7500.0f, 0.45f, 0.35f, 0.0f, 0.0f, 1.0f, true});
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, n);
+    float leftWet = 0.0f, rightWet = 0.0f;
+    for (int i = 7000; i < n; ++i)
+    {
+        leftWet += std::abs(left[static_cast<std::size_t>(i)] - 0.2f);
+        rightWet += std::abs(right[static_cast<std::size_t>(i)] - 0.2f);
+    }
+    require(leftWet > rightWet + 0.1f, "Mic position at zero must pan cabinet return left");
+}
+
+
 }
 
 int main()
@@ -70,6 +89,7 @@ int main()
     testDistinctMicVoicings();
     testMonoStereoAndInvalidValues();
     testDryMixAndBypass();
+    testStereoMicPositionControlsPan();
     std::cout << "All Cabinet DSP tests passed.\n";
     return EXIT_SUCCESS;
 }
