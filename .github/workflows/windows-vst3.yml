@@ -12,8 +12,10 @@ on:
       - feature/gbdv-pre94-pedalboard-rack
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
+      - feature/effect-quality-value-entry
       - feature/gbdv-20-slot-premium-upgrade
       - test/effect-dsp-hardening
+      - feature/effect-quality-value-entry
   pull_request:
     branches:
       - main
