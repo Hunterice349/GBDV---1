@@ -761,12 +761,12 @@ juce::String GBDVPedalboardComponent::getLibraryCategoryName() const
 
 int GBDVPedalboardComponent::getLibraryEffectCount() const noexcept
 {
-    return librarySelector.getNumItems();
+    return static_cast<int>(libraryEffectIds.size());
 }
 
 int GBDVPedalboardComponent::getLibraryEffectPosition() const noexcept
 {
-    return librarySelector.indexOfItemId(librarySelector.getSelectedId());
+    return selectedLibraryEffectPosition;
 }
 
 juce::String GBDVPedalboardComponent::getLibraryEffectName() const
@@ -781,18 +781,27 @@ void GBDVPedalboardComponent::setLibraryCategoryId(int categoryId)
         categorySelector.setSelectedId(safeCategory, juce::sendNotificationSync);
     else
         rebuildLibrary();
-    selectLibraryEffectPosition(getLibraryEffectPosition());
 }
 
 void GBDVPedalboardComponent::selectLibraryEffectPosition(int position)
 {
-    const int count = librarySelector.getNumItems();
-    if (count <= 0) return;
+    const int count = static_cast<int>(libraryEffectIds.size());
+    if (count <= 0)
+    {
+        selectedLibraryEffectPosition = -1;
+        librarySelector.setSelectedId(0, juce::dontSendNotification);
+        updateLibraryStatus();
+        return;
+    }
+
     const int safePosition = juce::jlimit(0, count - 1, position);
-    const int itemId = librarySelector.getItemId(safePosition);
-    if (itemId <= 0) return;
-    librarySelector.setSelectedId(itemId, juce::dontSendNotification);
-    const int effect = effectIndexForCatalogueId(itemId);
+    const int catalogueId = libraryEffectIds[static_cast<std::size_t>(safePosition)];
+    if (catalogueId <= 0)
+        return;
+
+    selectedLibraryEffectPosition = safePosition;
+    librarySelector.setSelectedId(catalogueId, juce::dontSendNotification);
+    const int effect = effectIndexForCatalogueId(catalogueId);
     if (effect >= 0)
         selectEffect(effect);
     updateLibraryStatus();
@@ -893,20 +902,26 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 void GBDVPedalboardComponent::rebuildLibrary()
 {
     const auto catalogue = ufx::getEffectCatalogue();
-    std::array<const ufx::EffectDescriptor*, 20> matches {};
+    // Search the entire catalogue. A fixed 20-result buffer used to truncate
+    // later categories before category filtering, making effects appear missing.
+    std::vector<const ufx::EffectDescriptor*> matches(catalogue.size());
     const auto query = librarySearch.getText().trim().toStdString();
-    const auto count = ufx::searchEffects(query, matches);
+    const auto count = ufx::searchEffects(
+        query, std::span<const ufx::EffectDescriptor*>(matches.data(), matches.size()));
+
     const int category = categorySelector.getSelectedId();
     const int previousSelection = librarySelector.getSelectedId();
     librarySelector.clear(juce::dontSendNotification);
-    int firstItem = 0;
+    libraryEffectIds.clear();
+
     for (std::size_t i = 0; i < count; ++i)
     {
         const auto* effect = matches[i];
         if (effect == nullptr) continue;
-        const int catalogueIndex = static_cast<int>(effect - catalogue.data());
-        if (effectIndexForCatalogueId(catalogueIndex + 1) < 0)
-            continue; // never offer a catalogue-only placeholder as an insertable module
+        const int catalogueId = static_cast<int>(effect - catalogue.data()) + 1;
+        if (effectIndexForCatalogueId(catalogueId) < 0)
+            continue; // Only expose effects with a working DSP implementation.
+
         const auto cat = juce::String(effect->category.data());
         const bool categoryMatches = category == 1
             || (category == 2 && cat == "Drive")
@@ -919,14 +934,27 @@ void GBDVPedalboardComponent::rebuildLibrary()
             || (category == 9 && cat == "Restoration")
             || (category == 10 && cat == "Tone & Mastering");
         if (!categoryMatches) continue;
+
         const auto status = ufx::isEffectAvailable(*effect) ? "  •  READY"
             : (effect->status == ufx::EffectStatus::inDevelopment ? "  •  IN DEV" : "  •  PLANNED");
-        librarySelector.addItem(juce::String(effect->name.data()) + status, catalogueIndex + 1);
-        if (firstItem == 0) firstItem = catalogueIndex + 1;
+        librarySelector.addItem(juce::String(effect->name.data()) + status, catalogueId);
+        libraryEffectIds.push_back(catalogueId);
     }
-    const bool previousStillVisible = librarySelector.indexOfItemId(previousSelection) >= 0;
-    librarySelector.setSelectedId(previousStillVisible ? previousSelection : firstItem,
-                                  juce::dontSendNotification);
+
+    selectedLibraryEffectPosition = -1;
+    if (!libraryEffectIds.empty())
+    {
+        const auto previous = std::find(libraryEffectIds.begin(), libraryEffectIds.end(), previousSelection);
+        selectedLibraryEffectPosition = previous != libraryEffectIds.end()
+            ? static_cast<int>(previous - libraryEffectIds.begin()) : 0;
+        const int selectedId = libraryEffectIds[static_cast<std::size_t>(selectedLibraryEffectPosition)];
+        librarySelector.setSelectedId(selectedId, juce::dontSendNotification);
+    }
+    else
+    {
+        librarySelector.setSelectedId(0, juce::dontSendNotification);
+    }
+
     updateLibraryStatus();
 }
 
