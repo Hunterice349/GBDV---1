@@ -13,6 +13,7 @@ public:
     ~SkinGalleryComponent() override = default;
 
     std::function<void(const juce::File&)> onApply;
+    std::function<void(const juce::File&)> onDelete;
     void refresh();
     void paint(juce::Graphics&) override;
     void resized() override;
