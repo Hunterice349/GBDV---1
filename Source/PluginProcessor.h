@@ -80,6 +80,7 @@ private:
     std::atomic<float>* levelParameter = nullptr;
     std::atomic<float>* mixParameter = nullptr;
     std::atomic<float>* enabledParameter = nullptr;
+    std::atomic<float>* masterEnabledParameter = nullptr;
 
     std::atomic<float>* fuzzDriveParameter = nullptr;
     std::atomic<float>* fuzzToneParameter = nullptr;
