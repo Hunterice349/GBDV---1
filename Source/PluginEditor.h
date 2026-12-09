@@ -4,6 +4,7 @@
 #include <array>
 #include "PluginProcessor.h"
 #include "PedalboardComponent.h"
+#include "SkinGalleryComponent.h"
 
 class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
@@ -45,6 +46,11 @@ private:
 
     juce::Label titleLabel, modeLabel, skinLabel, scaleLabel, selectorLabel, categoryLabel;
     juce::ComboBox modeSelector, skinSelector;
+    juce::TextButton skinGalleryButton { "SKIN GALLERY" };
+    std::unique_ptr<SkinGalleryComponent> skinGallery;
+    juce::Image customSkinImage;
+    juce::File customSkinFile;
+    std::unique_ptr<juce::PropertiesFile> skinGallerySettings;
     std::array<juce::TextButton, 6> scaleButtons;
     juce::Slider selectorKnob, categoryKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "REMOVE" };
