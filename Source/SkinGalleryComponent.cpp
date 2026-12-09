@@ -58,7 +58,7 @@ void SkinGalleryComponent::refresh()
         "9dbdf7d6aa56b8dc987b7cfe1d38af16.jpg", "9e90b5d8f8799d8166bdff8215ed9763.jpg",
         "a4de25b2c11b26762a793951f81c4f1d.jpg", "a9d01a78be0bd1cfd0e8a00ec7840186.jpg",
         "aade6bb2ec10a595994a0802953ae21c.jpg", "ad4c82f134465ddefcbc4c2ab2ca963a.jpg",
-        "b25c4fd0bce33a827183f94f94976cdd.jpg", "b27012f6cc3b562652a3d8ffd21ec.jpg",
+        "b25c4fd0bce33a827183f94f94976cdd.jpg", "b27012f6cc56394d7fa2bbb8dffd21ec.jpg",
         "b322396ddf7094ee0c5ad4127c3372f2.jpg", "c2626abc280936aa6072a743353bd6e6.jpg",
         "d142abab1082b92b23bc9b6b075efb2f.jpg", "d4da317814bb24824b22df08e6b2bf14.jpg",
         "d6520215b83965483a2cd3820f88a123.jpg", "d66b08121c1f6343931c29767e09b0a9.jpg",
