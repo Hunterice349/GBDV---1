@@ -1,5 +1,6 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
+#include "EffectOrder.h"
 #include <algorithm>
 #include <cmath>
 
@@ -600,28 +601,58 @@ void GBDVPedalboardComponent::refreshTiles()
 bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& d)
 {
     const int index = d.description.toString().getIntValue();
-    return d.sourceComponent != nullptr && index >= 0 && index < 3
+    if (index < 0 || index >= static_cast<int>(tiles.size()))
+        return false;
+
+    // Accept only drags initiated by one of our actual, active pedal tiles.
+    return d.sourceComponent == tiles[static_cast<std::size_t>(index)].get()
         && processorRef.isEffectInChain(index);
 }
 
 void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 {
     const int sourceIndex = d.description.toString().getIntValue();
-    if (sourceIndex < 0 || sourceIndex > 2) return;
-    int targetIndex = sourceIndex;
-    for (int i = 0; i < 3; ++i)
-        if (tiles[static_cast<std::size_t>(i)]->getBounds().contains(d.localPosition))
-            targetIndex = i;
+    if (sourceIndex < 0 || sourceIndex >= static_cast<int>(tiles.size())
+        || d.sourceComponent != tiles[static_cast<std::size_t>(sourceIndex)].get()
+        || !processorRef.isEffectInChain(sourceIndex))
+        return;
+
+    // localPosition is relative to this DragAndDropTarget. Tile bounds are
+    // also in this component's coordinate space. Expand hit areas slightly
+    // so a drop in the narrow gap between adjacent tiles still has a target.
+    int targetIndex = -1;
+    float nearestDistance = std::numeric_limits<float>::max();
+    for (int effect = 0; effect < static_cast<int>(tiles.size()); ++effect)
+    {
+        if (!processorRef.isEffectInChain(effect))
+            continue;
+
+        const auto& tile = tiles[static_cast<std::size_t>(effect)];
+        if (tile == nullptr || !tile->isVisible())
+            continue;
+
+        const auto bounds = tile->getBounds();
+        if (bounds.isEmpty() || !bounds.expanded(10, 8).contains(d.localPosition))
+            continue;
+
+        const auto distance = static_cast<float>(
+            bounds.getCentre().getDistanceFrom(d.localPosition));
+        if (distance < nearestDistance)
+        {
+            nearestDistance = distance;
+            targetIndex = effect;
+        }
+    }
+
+    if (targetIndex < 0)
+        return;
+
     auto order = processorRef.getEffectOrder();
-    auto fromIt = std::find(order.begin(), order.end(), sourceIndex);
-    auto toIt = std::find(order.begin(), order.end(), targetIndex);
-    if (fromIt == order.end() || toIt == order.end()) return;
-    const int from = static_cast<int>(fromIt - order.begin());
-    const int to = static_cast<int>(toIt - order.begin());
-    if (from < to) std::rotate(order.begin() + from, order.begin() + from + 1, order.begin() + to + 1);
-    else if (from > to) std::rotate(order.begin() + to, order.begin() + from, order.begin() + from + 1);
-    processorRef.setEffectOrder(order);
-    refreshTiles();
+    if (ufx::moveEffectInOrder(order, sourceIndex, targetIndex))
+    {
+        processorRef.setEffectOrder(order);
+        refreshTiles();
+    }
 }
 
 void GBDVPedalboardComponent::paint(juce::Graphics& g)
