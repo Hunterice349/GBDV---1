@@ -11,6 +11,7 @@
 #include "FX/ChorusDSP.h"
 #include "FX/HardClipDSP.h"
 #include "FX/PedalModDSP.h"
+#include "FX/CabinetDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -53,6 +54,9 @@ public:
     void setEffectOrder(const std::array<int, 10>& order);
     bool isEffectInChain(int effectIndex) const noexcept;
     void setEffectInChain(int effectIndex, bool active);
+    int getSlotEffectIndex(int slotIndex) const noexcept;
+    bool isSlotEnabled(int slotIndex) const noexcept;
+    void setSlotEnabled(int slotIndex, bool enabled);
     int getPedalColorId(int effectIndex) const noexcept;
     void setPedalColorId(int effectIndex, int colorId);
 
@@ -65,7 +69,10 @@ private:
     std::atomic<int> uiScalePercent { 100 };
     std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
     std::atomic<std::uint32_t> activeEffectMask { 0x07 };
-    std::array<std::atomic<int>, 10> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3 };
+    // Bypass is stored per chain position, not per effect identity. Reordering
+    // effects therefore leaves each physical footswitch attached to its slot.
+    std::atomic<std::uint16_t> slotEnabledMask { 0x03ffu };
+    std::array<std::atomic<int>, 11> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -99,6 +106,8 @@ private:
     std::atomic<float>* clipEnabledParameter = nullptr;
 
     std::array<std::array<std::atomic<float>*, 7>, 6> pedalModParameters {};
+    std::array<std::atomic<float>*, 9> cabinetParameters {};
+    ufx::CabinetDSP cabinet;
     std::array<ufx::PedalModDSP, 6> pedalModEffects {
         ufx::PedalModDSP(ufx::PedalModDSP::Mode::phaser),
         ufx::PedalModDSP(ufx::PedalModDSP::Mode::ringModulator),

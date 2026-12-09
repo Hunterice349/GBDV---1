@@ -132,6 +132,9 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
         const double increment = twoPi * std::clamp(lfoHz, 0.01, 4000.0) / sampleRateHz;
         const float filterAlpha = static_cast<float>(1.0 - std::exp(
             -twoPi * std::min(18000.0, 500.0 + 17500.0 * t) / sampleRateHz));
+        // Read both channels' previous filtered returns before either channel
+        // is updated, keeping ping-pong feedback symmetric and block-order safe.
+        const auto previousLowPassState = lowPassState;
 
         for (int ch = 0; ch < count; ++ch)
         {
@@ -161,7 +164,9 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
                 }
                 case Mode::ringModulator:
                 {
-                    const float carrier = static_cast<float>(std::sin(phase));
+                    // A width-dependent phase offset gives the carrier a true
+                    // stereo image instead of duplicating a mono ring-mod tone.
+                    const float carrier = static_cast<float>(std::sin(stereoPhase));
                     processed = dry * ((1.0f - d) + d * carrier);
                     break;
                 }
@@ -191,11 +196,20 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
                 case Mode::delay:
                 {
                     const double seconds = static_cast<double>(r) * 0.001;
-                    const float delayed = readDelay(ch, seconds * sampleRateHz);
+                    const double stereoScale = 1.0 + (ch == 0 ? -1.0 : 1.0)
+                        * 0.20 * static_cast<double>(w * d);
+                    const float delayed = readDelay(ch, seconds * stereoScale * sampleRateHz);
                     lowPassState[static_cast<std::size_t>(ch)] += filterAlpha
                         * (delayed - lowPassState[static_cast<std::size_t>(ch)]);
                     processed = lowPassState[static_cast<std::size_t>(ch)];
-                    writeDelay(ch, dry + processed * fb);
+                    // Depth controls the cross-feedback amount: at zero the
+                    // delay is conventional stereo; at full depth it becomes
+                    // a pronounced ping-pong return.
+                    const float feedbackSource = count > 1
+                        ? processed * (1.0f - d)
+                            + previousLowPassState[static_cast<std::size_t>(1 - ch)] * d
+                        : processed;
+                    writeDelay(ch, dry + feedbackSource * fb);
                     break;
                 }
             }
