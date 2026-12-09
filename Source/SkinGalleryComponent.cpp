@@ -37,9 +37,10 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
 
     for (auto* button : { &importButton, &applyButton, &deleteButton, &closeButton })
     {
-        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff30242d));
-        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff8c3446));
-        button->setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
+        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff29252b));
+        button->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
         addAndMakeVisible(button);
     }
     importButton.onClick = [this] { importImages(); };
@@ -134,18 +135,20 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
 {
     if (row < 0 || row >= static_cast<int>(entries.size())) return;
     const auto& entry = entries[static_cast<std::size_t>(row)];
-    auto bounds = juce::Rectangle<int>(0, 0, width, height).reduced(5);
+    const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
+    const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
+    auto bounds = juce::Rectangle<int>(0, 0, width, height).reduced(px(5));
     g.setColour(selected ? juce::Colour(0xff4a2635) : juce::Colour(0xff1a171d));
     g.fillRoundedRectangle(bounds.toFloat(), 6.0f);
-    auto preview = bounds.removeFromLeft(76).reduced(3);
+    auto preview = bounds.removeFromLeft(px(76)).reduced(px(3));
     if (entry.preview.isValid())
         g.drawImageWithin(entry.preview, preview.getX(), preview.getY(), preview.getWidth(),
                           preview.getHeight(), juce::RectanglePlacement::centred, false);
     g.setColour(juce::Colours::white.withAlpha(0.92f));
-    g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
-    g.drawText(entry.name, bounds.reduced(8, 0), juce::Justification::centredLeft, true);
+    g.setFont(juce::Font(juce::FontOptions(12.0f * uiScale).withStyle("Bold")));
+    g.drawText(entry.name, bounds.reduced(px(8), 0), juce::Justification::centredLeft, true);
     g.setColour(juce::Colour(0xffb9aab2));
-    g.setFont(juce::Font(juce::FontOptions(10.0f)));
+    g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
     g.drawText(entry.factorySkinId > 0 ? "FACTORY ARTWORK  /  READ ONLY"
                                        : "USER DECAL  /  CAN DELETE",
                bounds.reduced(8, 0).withTrimmedTop(43), juce::Justification::centredLeft, false);
@@ -250,16 +253,16 @@ void SkinGalleryComponent::paint(juce::Graphics& g)
     g.fillRoundedRectangle(panel, 16.0f);
     auto previewFrame = previewImage.getBounds().toFloat().expanded(9.0f, 9.0f);
     g.setColour(juce::Colours::black.withAlpha(0.58f));
-    g.fillRoundedRectangle(previewFrame.translated(0.0f, 3.0f), 10.0f);
+    g.fillRoundedRectangle(previewFrame.translated(0.0f, 3.0f * uiScale), 10.0f * uiScale);
     g.setGradientFill(juce::ColourGradient(juce::Colour(0xff30242d),
         previewFrame.getTopLeft(), juce::Colour(0xff09090d),
         previewFrame.getBottomRight(), false));
-    g.fillRoundedRectangle(previewFrame, 10.0f);
+    g.fillRoundedRectangle(previewFrame, 10.0f * uiScale);
     g.setColour(juce::Colour(0xffa64c63).withAlpha(0.82f));
-    g.drawRoundedRectangle(previewFrame, 10.0f, 1.4f);
+    g.drawRoundedRectangle(previewFrame, 10.0f * uiScale, 1.4f * uiScale);
     g.setColour(juce::Colours::white.withAlpha(0.10f));
-    g.drawLine(previewFrame.getX() + 8.0f, previewFrame.getY() + 2.0f,
-               previewFrame.getRight() - 8.0f, previewFrame.getY() + 2.0f, 1.0f);
+    g.drawLine(previewFrame.getX() + 8.0f * uiScale, previewFrame.getY() + 2.0f * uiScale,
+               previewFrame.getRight() - 8.0f * uiScale, previewFrame.getY() + 2.0f * uiScale, 1.0f * uiScale);
     g.setColour(juce::Colour(0xffa64c63));
     g.drawRoundedRectangle(panel, 16.0f, 2.0f);
 }
@@ -283,6 +286,7 @@ void SkinGalleryComponent::resized()
     auto previewArea = panel.removeFromRight(juce::jmax(px(220), panel.getWidth() * 2 / 5));
     panel.removeFromRight(px(16));
     imageList.setBounds(panel);
+    imageList.setRowHeight(px(78));
     auto previewContent = previewArea.reduced(px(14));
     previewCaption.setBounds(previewContent.removeFromBottom(px(34)));
     previewContent.removeFromBottom(px(6));
