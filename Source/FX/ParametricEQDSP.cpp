@@ -15,7 +15,6 @@ float dbToGain(float db) noexcept
 {
     return std::pow(10.0f, db / 20.0f);
 }
-
 }
 
 ParametricEQDSP::Coefficients ParametricEQDSP::normalise(
@@ -34,6 +33,22 @@ ParametricEQDSP::Coefficients ParametricEQDSP::normalise(
         || !std::isfinite(result.b2) || !std::isfinite(result.a1)
         || !std::isfinite(result.a2))
         return {};
+    return result;
+}
+
+ParametricEQDSP::Coefficients ParametricEQDSP::interpolate(
+    const Coefficients& from, const Coefficients& to, float amount) noexcept
+{
+    const auto blend = [amount](float a, float b) noexcept
+    {
+        return a + (b - a) * amount;
+    };
+    Coefficients result;
+    result.b0 = blend(from.b0, to.b0);
+    result.b1 = blend(from.b1, to.b1);
+    result.b2 = blend(from.b2, to.b2);
+    result.a1 = blend(from.a1, to.a1);
+    result.a2 = blend(from.a2, to.a2);
     return result;
 }
 
@@ -144,6 +159,14 @@ void ParametricEQDSP::prepare(double sampleRate, int maximumChannels) noexcept
     highGain.reset(0.0f);
     outputGain.reset(1.0f);
     wetMix.reset(0.0f);
+
+    for (auto& coefficients : activeCoefficients)
+        coefficients = {};
+    for (auto& coefficients : coefficientStart)
+        coefficients = {};
+    for (auto& coefficients : coefficientTarget)
+        coefficients = {};
+    coefficientRampPosition = coefficientUpdateSamples;
     reset();
 }
 
@@ -183,13 +206,29 @@ void ParametricEQDSP::processBlock(float* const* channels, int numChannels,
         const float outGain = outputGain.next();
         const float mix = wetMix.next();
 
-        const float lowHz = std::min(180.0f, static_cast<float>(sampleRateHz * 0.20));
-        const float highHz = std::min(6500.0f, static_cast<float>(sampleRateHz * 0.40));
-        const float safeMidHz = std::clamp(midHz, 40.0f,
-            static_cast<float>(sampleRateHz * 0.44));
-        const auto low = makeLowShelf(sampleRateHz, lowHz, lowDb);
-        const auto mid = makePeak(sampleRateHz, safeMidHz, q, midDb);
-        const auto high = makeHighShelf(sampleRateHz, highHz, highDb);
+        // Trigonometric coefficient design is intentionally rate-limited.
+        // Coefficients are interpolated sample-by-sample between updates to
+        // keep automation smooth without running pow/sin/cos for every sample.
+        if (coefficientRampPosition >= coefficientUpdateSamples)
+        {
+            coefficientStart = activeCoefficients;
+            const float lowHz = std::min(180.0f, static_cast<float>(sampleRateHz * 0.20));
+            const float highHz = std::min(6500.0f, static_cast<float>(sampleRateHz * 0.40));
+            const float safeMidHz = std::clamp(midHz, 40.0f,
+                static_cast<float>(sampleRateHz * 0.44));
+            coefficientTarget[0] = makeLowShelf(sampleRateHz, lowHz, lowDb);
+            coefficientTarget[1] = makePeak(sampleRateHz, safeMidHz, q, midDb);
+            coefficientTarget[2] = makeHighShelf(sampleRateHz, highHz, highDb);
+            coefficientRampPosition = 0;
+        }
+
+        const float coefficientAmount =
+            static_cast<float>(coefficientRampPosition + 1)
+            / static_cast<float>(coefficientUpdateSamples);
+        for (std::size_t filter = 0; filter < activeCoefficients.size(); ++filter)
+            activeCoefficients[filter] = interpolate(
+                coefficientStart[filter], coefficientTarget[filter], coefficientAmount);
+        ++coefficientRampPosition;
 
         for (int channel = 0; channel < count; ++channel)
         {
@@ -198,9 +237,12 @@ void ParametricEQDSP::processBlock(float* const* channels, int numChannels,
             const float dry = std::isfinite(channels[channel][sample])
                 ? std::clamp(channels[channel][sample], -maximumInternal, maximumInternal)
                 : 0.0f;
-            float processed = states[static_cast<std::size_t>(channel)][0].process(dry, low);
-            processed = states[static_cast<std::size_t>(channel)][1].process(processed, mid);
-            processed = states[static_cast<std::size_t>(channel)][2].process(processed, high);
+            float processed = states[static_cast<std::size_t>(channel)][0].process(
+                dry, activeCoefficients[0]);
+            processed = states[static_cast<std::size_t>(channel)][1].process(
+                processed, activeCoefficients[1]);
+            processed = states[static_cast<std::size_t>(channel)][2].process(
+                processed, activeCoefficients[2]);
             processed *= outGain;
             const float output = dry * (1.0f - mix) + processed * mix;
             channels[channel][sample] = std::isfinite(output)
