@@ -1805,68 +1805,75 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 
 void UniversalFXEngineAudioProcessorEditor::resized()
 {
-    auto area = getLocalBounds().reduced(28, 16);
-    auto header = area.removeFromTop(54);
-    titleLabel.setBounds(header.removeFromLeft(300));
-    masterSwitch.setBounds(header.removeFromRight(76).withSizeKeepingCentre(70, 50));
-    modeSelector.setBounds(header.removeFromRight(154).reduced(2));
-    modeLabel.setBounds(header.removeFromRight(82));
-    skinGalleryButton.setBounds(header.removeFromRight(118).reduced(2));
-    skinSelector.setBounds(header.removeFromRight(148).reduced(2));
-    skinLabel.setBounds(header.removeFromRight(52));
+    const float s = juce::jlimit(0.5f, 1.0f, scaleFactor);
+    const auto px = [s](float value) { return juce::roundToInt(value * s); };
+    auto area = getLocalBounds().reduced(px(28), px(16));
+    auto header = area.removeFromTop(px(54));
 
-    auto scaleRow = area.removeFromTop(25);
-    scaleLabel.setBounds(scaleRow.removeFromLeft(52));
-    for (auto& b : scaleButtons) b.setBounds(scaleRow.removeFromLeft(42).reduced(1));
+    titleLabel.setBounds(header.removeFromLeft(px(250)));
+    masterSwitch.setBounds(header.removeFromRight(px(76)).withSizeKeepingCentre(px(70), px(50)));
 
-    area.removeFromTop(7);
-    auto screenArea = area.removeFromTop(juce::roundToInt(252.0f * scaleFactor));
+    // Two explicit, mutually-exclusive skin selectors: factory finishes and
+    // the 40 pieces of artwork supplied in the repository's inbox collection.
+    artworkSelector.setBounds(header.removeFromRight(px(132)).reduced(px(2)));
+    artworkLabel.setBounds(header.removeFromRight(px(58)));
+    skinSelector.setBounds(header.removeFromRight(px(118)).reduced(px(2)));
+    skinLabel.setBounds(header.removeFromRight(px(48)));
+    skinGalleryButton.setBounds(header.removeFromRight(px(116)).reduced(px(2)));
+    modeSelector.setBounds(header.removeFromRight(px(128)).reduced(px(2)));
+    modeLabel.setBounds(header.removeFromRight(px(66)));
+
+    auto scaleRow = area.removeFromTop(px(25));
+    scaleLabel.setBounds(scaleRow.removeFromLeft(px(52)));
+    for (auto& button : scaleButtons)
+        button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
+
+    area.removeFromTop(px(7));
+    auto screenArea = area.removeFromTop(px(252));
     // Keep a visible chassis margin on both sides for artwork/decal placement.
-    const int screenWidth = juce::jmin(area.getWidth() - 260, 820);
+    const int screenWidth = juce::jmax(px(480), juce::jmin(area.getWidth() - px(260), px(820)));
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
-    // Physical silicone action keys sit directly under the display and above
-    // the two main rotary selectors, matching the intended hardware hierarchy.
-    area.removeFromTop(5);
-    auto actionRow = area.removeFromTop(36);
+    area.removeFromTop(px(5));
+    auto actionRow = area.removeFromTop(px(36));
     const int actionWidth = actionRow.getWidth() / 4;
-    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(3, 2));
-    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(3, 2));
-    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(3, 2));
-    moveRightButton.setBounds(actionRow.reduced(3, 2));
+    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
+    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
+    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
+    moveRightButton.setBounds(actionRow.reduced(px(3), px(2)));
 
-    area.removeFromTop(8);
+    area.removeFromTop(px(8));
     auto hardware = area;
-    auto left = hardware.removeFromLeft(340);
-    auto selectorRow = left.removeFromTop(166);
+    auto left = hardware.removeFromLeft(px(340));
+    auto selectorRow = left.removeFromTop(px(166));
 
-    // ALL CATEGORIES is the largest control and occupies the far-left position.
-    auto categoryArea = selectorRow.removeFromLeft(174);
-    categoryLabel.setBounds(categoryArea.removeFromTop(20));
-    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(136, 126));
+    auto categoryArea = selectorRow.removeFromLeft(px(174));
+    categoryLabel.setBounds(categoryArea.removeFromTop(px(20)));
+    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(px(136), px(126)));
 
-    // EFFECT SELECT remains substantial, but is deliberately smaller.
     auto selectorArea = selectorRow;
-    selectorLabel.setBounds(selectorArea.removeFromTop(20));
-    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(108, 104));
-    parameterPageButton.setBounds(left.withSizeKeepingCentre(132, 22));
+    selectorLabel.setBounds(selectorArea.removeFromTop(px(20)));
+    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(px(108), px(104)));
+    parameterPageButton.setBounds(left.withSizeKeepingCentre(px(132), px(22)));
 
-    auto right = hardware.reduced(10, 0);
-    right.removeFromRight(8);
+    auto right = hardware.reduced(px(10), 0);
+    right.removeFromRight(px(8));
     const int colWidth = right.getWidth() / 6;
     for (int i = 0; i < 6; ++i)
     {
         auto col = right.removeFromLeft(colWidth);
-        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(17));
-        auto knobBounds = juce::Rectangle<int>(0, 0, 82, 82)
+        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(px(17)));
+        auto knobBounds = juce::Rectangle<int>(0, 0, px(82), px(82))
             .withCentre(col.getCentre());
         auto& knob = encoders[static_cast<std::size_t>(i)];
         knob.setBounds(knobBounds);
-        const int valueBoxWidth = juce::jmax(36, juce::jmin(68, col.getWidth() - 4));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 18);
+        const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
     }
-    auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(20);
-    statusLabel.setBounds(footer.removeFromRight(250));
-    if (skinGallery != nullptr) skinGallery->setBounds(getLocalBounds());
+
+    auto footer = getLocalBounds().reduced(px(30), px(8)).removeFromBottom(px(20));
+    statusLabel.setBounds(footer.removeFromRight(px(250)));
+    if (skinGallery != nullptr)
+        skinGallery->setBounds(getLocalBounds());
 }
