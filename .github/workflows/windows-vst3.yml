@@ -15,7 +15,6 @@ on:
       - feature/effect-quality-value-entry
       - feature/gbdv-20-slot-premium-upgrade
       - test/effect-dsp-hardening
-      - feature/effect-quality-value-entry
   pull_request:
     branches:
       - main
@@ -27,6 +26,7 @@ on:
       - feature/gbdv-pre94-pedalboard-rack
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
+      - feature/effect-quality-value-entry
   workflow_dispatch:
 
 permissions:
@@ -105,9 +105,30 @@ jobs:
           if (-not $status.AMServiceEnabled -or -not $status.AntivirusEnabled) {
             throw "Microsoft Defender Antivirus is not enabled; refusing to publish an unscanned package."
           }
-          Update-MpSignature
+
+          # Signature updates can report transient service/network errors on hosted runners.
+          # Try the update, but only continue with an existing, recent signature set.
+          try {
+            Update-MpSignature -ErrorAction Stop
+          }
+          catch {
+            Write-Warning "Microsoft Defender signature update did not complete cleanly: $($_.Exception.Message)"
+          }
+
+          $status = Get-MpComputerStatus
+          $signatureVersion = [string]$status.AntivirusSignatureVersion
+          $signatureUpdated = $status.AntivirusSignatureLastUpdated
+          if ([string]::IsNullOrWhiteSpace($signatureVersion) -or $null -eq $signatureUpdated) {
+            throw "Microsoft Defender has no usable antivirus signatures; refusing to publish an unscanned package."
+          }
+          if (((Get-Date) - $signatureUpdated).TotalDays -gt 14) {
+            throw "Microsoft Defender signatures are older than 14 days; refusing to publish a package without a current scan."
+          }
+
+          Write-Host "Scanning with Microsoft Defender signatures $signatureVersion (updated $signatureUpdated)."
           $scanStarted = Get-Date
-          Start-MpScan -ScanType CustomScan -ScanPath "$env:GITHUB_WORKSPACE\Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip"
+          Start-MpScan -ScanType CustomScan -ScanPath "$env:GITHUB_WORKSPACE\Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip" -ErrorAction Stop
+
           $detections = @(Get-MpThreatDetection | Where-Object {
             $_.InitialDetectionTime -ge $scanStarted
           })
@@ -115,6 +136,8 @@ jobs:
             $detections | Format-List | Out-String | Write-Host
             throw "Microsoft Defender reported a threat. The package will not be published."
           }
+
+          Write-Host "Microsoft Defender scan completed without new threat detections."
 
       - name: Upload safe VST3 package
         uses: actions/upload-artifact@v4
