@@ -69,7 +69,7 @@ jobs:
             $encoderParameters = $null
             try {
               $source = [System.Drawing.Image]::FromFile($file.FullName)
-              $scale = [Math]::Min(1.0, 1600.0 / [Math]::Max($source.Width, $source.Height))
+              $scale = [Math]::Min(1.0, 1280.0 / [Math]::Max($source.Width, $source.Height))
               $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
               $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
               $bitmap = [System.Drawing.Bitmap]::new($width, $height)
@@ -80,7 +80,7 @@ jobs:
               $graphics.DrawImage($source, 0, 0, $width, $height)
 
               $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
-              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]82)
+              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]65)
               $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
             }
             finally {
@@ -95,7 +95,7 @@ jobs:
           }
 
           $savedMiB = [Math]::Round(($beforeBytes - $afterBytes) / 1MB, 2)
-          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB."
+          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB (max 1280 px, JPEG quality 65)."
           Write-Host "Skin image data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
 
       - name: Configure CMake
@@ -124,6 +124,10 @@ jobs:
           if ($null -eq $pluginBytes) { $pluginBytes = 0 }
           $pluginMiB = [math]::Round($pluginBytes / 1MB, 2)
           Write-Host "Uncompressed VST3 bundle size: $pluginMiB MiB (limit: 10.00 MiB)."
+          Get-ChildItem -LiteralPath $pluginBundle -File -Recurse |
+            Sort-Object Length -Descending |
+            Select-Object -First 8 FullName, Length |
+            Format-Table -AutoSize | Out-String | Write-Host
           if ($pluginBytes -gt (10 * 1024 * 1024)) {
             throw "VST3 bundle exceeds the strict 10 MiB size limit. Reduce embedded assets before publishing."
           }
