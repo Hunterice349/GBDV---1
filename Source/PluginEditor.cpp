@@ -90,8 +90,26 @@ juce::Image artistStickerForSkin(int skin)
     return cachedImage;
 }
 
+juce::Colour fullPanelAccentFor(int skin) noexcept
+{
+    static constexpr std::array<juce::uint32, 40> colours {{
+        0xff9b78d0, 0xffb38dff, 0xffff5b9b, 0xffe7d5e8, 0xff79d6b2,
+        0xffd8d2e0, 0xff9e91ff, 0xffb6b6c2, 0xffa9c6a0, 0xff9b73c8,
+        0xff86c36a, 0xffa4a0a8, 0xffb3d6d0, 0xff90b5d9, 0xffc59bff,
+        0xffe0d6d0, 0xffe7a8d0, 0xff71bdeb, 0xffd1e6ff, 0xffb4a6d9,
+        0xff69a8e8, 0xffa8b5c0, 0xff91d07c, 0xffbbc5d0, 0xffe6e0d8,
+        0xffd18b9b, 0xffd4c0b0, 0xffb8afc8, 0xff87b9d4, 0xffa89ad8,
+        0xffa4b8d5, 0xff7ab7d5, 0xffd1d8e5, 0xff7cc5ef, 0xff9ab0a5,
+        0xffb1a2aa, 0xffa7b9d5, 0xffd8d0c2, 0xffd08b9d, 0xff8ebd9c
+    }};
+    if (skin < 29 || skin > 68)
+        return juce::Colour(0xffff786e);
+    return juce::Colour(colours[static_cast<std::size_t>(skin - 29)]);
+}
+
 juce::Colour backgroundFor(int skin)
 {
+    if (skin >= 29 && skin <= 68) return fullPanelAccentFor(skin).darker(0.88f);
     switch (skin)
     {
         case 1: return juce::Colour(0xff11161b); // Ironworks
@@ -127,6 +145,7 @@ juce::Colour backgroundFor(int skin)
 }
 juce::Colour panelFor(int skin)
 {
+    if (skin >= 29 && skin <= 68) return fullPanelAccentFor(skin).darker(0.72f);
     switch (skin)
     {
         case 1: return juce::Colour(0xff303943);
@@ -162,6 +181,7 @@ juce::Colour panelFor(int skin)
 }
 juce::Colour accentFor(int skin, float phase)
 {
+    if (skin >= 29 && skin <= 68) return fullPanelAccentFor(skin);
     switch (skin)
     {
         case 1: return juce::Colour(0xffc3cbd3);
@@ -702,14 +722,14 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
     s.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff55505a));
     s.setColour(juce::Slider::thumbColourId, text);
     s.setColour(juce::Slider::textBoxTextColourId, text);
-    s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff111318));
+    s.setColour(juce::Slider::textBoxBackgroundColourId, accent.darker(0.82f));
     s.setColour(juce::Slider::textBoxOutlineColourId, accent.withAlpha(0.45f));
 }
 }
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
-    currentSkin = juce::jlimit(1, 28, skin);
+    currentSkin = juce::jlimit(1, 68, skin);
     animationPhase = phase;
 }
 
@@ -721,7 +741,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     const float r = d * (isModuleSelector ? 0.385f : 0.36f);
     const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.46f : 0.43f);
     const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
-    const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35)
+    const auto dark = currentSkin >= 29 ? accent.darker(0.86f) : currentSkin == 1 ? juce::Colour(0xff252d35)
         : currentSkin == 3 ? juce::Colour(0xff1a102b)
         : currentSkin == 5 ? juce::Colour(0xff220c13)
         : currentSkin == 6 ? juce::Colour(0xff1a1010)
@@ -730,7 +750,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 9 ? juce::Colour(0xff010108)
         : currentSkin == 10 ? juce::Colour(0xffc7cdd2)
         : juce::Colour(0xff17171d);
-    const auto mid = currentSkin == 1 ? juce::Colour(0xff89939d)
+    const auto mid = currentSkin >= 29 ? accent.darker(0.30f) : currentSkin == 1 ? juce::Colour(0xff89939d)
         : currentSkin == 3 ? juce::Colour(0xff6c4a8f)
         : currentSkin == 5 ? juce::Colour(0xff7c273a)
         : currentSkin == 6 ? juce::Colour(0xffa33a2c)
@@ -739,7 +759,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         : currentSkin == 9 ? juce::Colour(0xff32106b)
         : currentSkin == 10 ? juce::Colour(0xffaeb7bf)
         : juce::Colour(0xff77727e);
-    const auto light = currentSkin == 1 ? juce::Colour(0xffe0e5e9)
+    const auto light = currentSkin >= 29 ? accent.brighter(0.58f) : currentSkin == 1 ? juce::Colour(0xffe0e5e9)
         : currentSkin == 3 ? juce::Colour(0xffd5b9ff)
         : currentSkin == 5 ? juce::Colour(0xffe8b3bc)
         : currentSkin == 6 ? juce::Colour(0xffffe1a0)
@@ -795,17 +815,12 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
 
     g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
                                            dark, cx+r*0.78f, cy+r*0.82f, true));
-    const auto artistCap = currentSkin >= 11 ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
-    if (currentSkin >= 11)
-        g.fillPath(artistCap);
-    else
-        g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
+    // Every control remains a true circular rotary; skin artwork changes only
+    // the material, finish and accent, never the control silhouette.
+    g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
     g.setColour(mid.withAlpha(0.92f));
-    if (currentSkin >= 11)
-        g.strokePath(artistCap, juce::PathStrokeType(isModuleSelector ? 2.4f : 1.2f));
-    else
-        g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
-                      isModuleSelector ? 2.4f : 1.2f);
+    g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
+                  isModuleSelector ? 2.4f : 1.2f);
     juce::Path highlightArc;
     highlightArc.addCentredArc(cx, cy, r*0.82f, r*0.82f, 0.0f,
                                start+0.18f, end-0.18f, true);
@@ -1039,8 +1054,9 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinLabel.setText("FINISH", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
-    // Smart catalogue: grouped by finish, artist/band, then visual genre.
-    // IDs remain stable so saved UI state and preset compatibility are preserved.
+    // Curated library: keep the original ten factory finishes, one signature
+    // Crystal Castles X-Ray finish, and all forty full-panel artworks.
+    // Existing numeric IDs are intentionally preserved for saved UI state.
     skinSelector.addSectionHeading("FACTORY FINISHES");
     skinSelector.addItem("IRONWORKS", 1);
     skinSelector.addItem("NEON EMBER", 2);
@@ -1053,27 +1069,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("BLACK ELECTRON", 9);
     skinSelector.addItem("PORCELAIN STUDIO", 10);
 
-    skinSelector.addSectionHeading("ARTIST / BAND PRESETS");
-    skinSelector.addItem("EVANESCENCE / GOTHIC EMO", 11);
-    skinSelector.addItem("MARILYN MANSON / DARK GOTHIC", 12);
-    skinSelector.addItem("SISTERS OF MERCY / GOTHIC ROCK", 13);
-    skinSelector.addItem("MY CHEMICAL ROMANCE / EMO", 14);
-    skinSelector.addItem("AVRIL LAVIGNE / POP PUNK", 15);
+    skinSelector.addSectionHeading("SIGNATURE FINISH");
     skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 16);
-    skinSelector.addItem("JOY DIVISION / POST-PUNK", 17);
-    skinSelector.addItem("SALEM / WITCH HOUSE", 18);
-    skinSelector.addItem("GHOST / OCCULT ROCK", 19);
-    skinSelector.addItem("GHOSTEMANE / DARK TRAP", 20);
-    skinSelector.addItem("LIMP BIZKIT / NU METAL", 21);
-    skinSelector.addItem("LINKIN PARK / NU METAL", 22);
-    skinSelector.addItem("KORN / NU METAL", 23);
-    skinSelector.addItem("DEFTONES / ALT METAL", 24);
-    skinSelector.addItem("PARAMORE / ALT PUNK", 25);
-
-    skinSelector.addSectionHeading("ATMOSPHERE / ELECTRONIC");
-    skinSelector.addItem("DREAMCORE / LIMINAL", 26);
-    skinSelector.addItem("VAPORWAVE / RETRO", 27);
-    skinSelector.addItem("INDUSTRIAL / NIN", 28);
 
     skinSelector.addSectionHeading("FULL-PANEL ARTWORK — ARTISTS");
     skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 30);
@@ -1118,6 +1115,11 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("GOTHIC SKELETON / ETCHING", 66);
     skinSelector.addItem("POST-HARDCORE / EMO", 67);
     skinSelector.addItem("GOTHIC / OCCULT GREEN", 68);
+    const int savedSkin = processorRef.getUiSkinId();
+    const bool isAvailableSkin = (savedSkin >= 1 && savedSkin <= 10)
+        || savedSkin == 16 || (savedSkin >= 29 && savedSkin <= 68);
+    if (!isAvailableSkin)
+        processorRef.setUiSkinId(2);
     skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
@@ -1324,35 +1326,60 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
     drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
 
-    // Full-panel artwork: fill the entire chassis and crop excess edges without
-    // distorting the source image. Interactive child components are excluded
-    // from the decal clip, so knobs, switches, labels and the display keep their
-    // original bounds, hit areas and paint order.
+    // Full-panel art is now contained, not cropped: the complete source image
+    // remains visible inside a premium inset panel, with its aspect ratio intact.
+    // Controls and labels retain their original bounds and are never painted over.
     if (skin == 16 || (skin >= 29 && skin <= 68))
     {
         const auto panelArtwork = artistStickerForSkin(skin == 16 ? 30 : skin);
         if (panelArtwork.isValid())
         {
             juce::Graphics::ScopedSaveState artworkState(g);
+            auto artworkArea = outer.reduced(20.0f * scaleFactor);
             juce::Path chassisClip;
             chassisClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
             g.reduceClipRegion(chassisClip);
+
+            juce::Path artworkClip;
+            artworkClip.addRoundedRectangle(artworkArea, 13.0f * scaleFactor);
+            g.reduceClipRegion(artworkClip);
+
             for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
             {
                 if (const auto* child = getChildComponent(childIndex))
                     g.excludeClipRegion(child->getBounds());
             }
 
-            const auto panelBounds = outer.toNearestInt();
-            g.drawImageWithin(panelArtwork,
-                panelBounds.getX(), panelBounds.getY(),
-                panelBounds.getWidth(), panelBounds.getHeight(),
-                juce::RectanglePlacement::fillDestination, false);
+            g.setColour(panelFor(skin).darker(0.25f));
+            g.fillRoundedRectangle(artworkArea, 13.0f * scaleFactor);
 
-            // A restrained print-on-enamel tint keeps the artwork integrated
-            // with the chassis while preserving its original colour character.
-            g.setColour(juce::Colours::black.withAlpha(0.10f));
-            g.fillRect(outer.toNearestInt());
+            auto imageArea = artworkArea.reduced(8.0f * scaleFactor);
+            const float imageAspect = static_cast<float>(panelArtwork.getWidth())
+                                    / static_cast<float>(juce::jmax(1, panelArtwork.getHeight()));
+            const float areaAspect = imageArea.getWidth() / juce::jmax(1.0f, imageArea.getHeight());
+            auto imageRect = imageArea;
+            if (imageAspect > areaAspect)
+            {
+                const float fittedHeight = imageArea.getWidth() / imageAspect;
+                imageRect = imageArea.withSizeKeepingCentre(imageArea.getWidth(), fittedHeight);
+            }
+            else
+            {
+                const float fittedWidth = imageArea.getHeight() * imageAspect;
+                imageRect = imageArea.withSizeKeepingCentre(fittedWidth, imageArea.getHeight());
+            }
+
+            g.setColour(juce::Colours::black.withAlpha(0.30f));
+            g.fillRoundedRectangle(imageRect.expanded(2.0f * scaleFactor), 8.0f * scaleFactor);
+            g.drawImage(panelArtwork, imageRect.getX(), imageRect.getY(),
+                        imageRect.getWidth(), imageRect.getHeight(),
+                        0, 0, panelArtwork.getWidth(), panelArtwork.getHeight(), false);
+            g.setColour(juce::Colours::black.withAlpha(0.045f));
+            g.fillRoundedRectangle(imageRect, 7.0f * scaleFactor);
+            g.setColour(accent.withAlpha(0.50f));
+            g.drawRoundedRectangle(imageRect, 7.0f * scaleFactor, 1.1f * scaleFactor);
+            g.setColour(juce::Colours::white.withAlpha(0.12f));
+            g.drawRoundedRectangle(artworkArea, 13.0f * scaleFactor, 1.0f * scaleFactor);
         }
     }
     g.setColour(juce::Colours::black.withAlpha(0.55f));
@@ -1430,12 +1457,12 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     for (int i = 0; i < 6; ++i)
     {
         auto col = right.removeFromLeft(colWidth);
-        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(18));
-        auto knobBounds = col.reduced(3, 0);
+        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(14));
+        auto knobBounds = col.reduced(2, 0);
         auto& knob = encoders[static_cast<std::size_t>(i)];
         knob.setBounds(knobBounds);
         const int valueBoxWidth = juce::jmax(36, juce::jmin(68, knobBounds.getWidth() - 4));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 18);
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 16);
     }
     auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(24);
     previousButton.setBounds(footer.removeFromLeft(90));
