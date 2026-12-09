@@ -21,11 +21,19 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     heading.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
     addAndMakeVisible(heading);
 
-    imageList.setRowHeight(88);
+    imageList.setRowHeight(78);
     imageList.setColour(juce::ListBox::backgroundColourId, juce::Colour(0xff101015));
     imageList.setColour(juce::ListBox::outlineColourId, juce::Colour(0xff51434b));
     imageList.setOutlineThickness(1);
     addAndMakeVisible(imageList);
+
+    previewImage.setImagePlacement(juce::RectanglePlacement::centred);
+    addAndMakeVisible(previewImage);
+    previewCaption.setJustificationType(juce::Justification::centred);
+    previewCaption.setColour(juce::Label::textColourId, juce::Colour(0xffffd6dc));
+    previewCaption.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    previewCaption.setText("SELECT ARTWORK TO PREVIEW", juce::dontSendNotification);
+    addAndMakeVisible(previewCaption);
 
     for (auto* button : { &importButton, &applyButton, &deleteButton, &closeButton })
     {
@@ -109,6 +117,8 @@ void SkinGalleryComponent::refresh()
 
     imageList.updateContent();
     imageList.deselectAllRows();
+    previewImage.setImage({});
+    previewCaption.setText("SELECT ARTWORK TO PREVIEW", juce::dontSendNotification);
     applyButton.setEnabled(false);
     deleteButton.setEnabled(false);
     repaint();
@@ -146,6 +156,19 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
     const bool valid = row >= 0 && row < static_cast<int>(entries.size());
     applyButton.setEnabled(valid);
     deleteButton.setEnabled(valid && entries[static_cast<std::size_t>(row)].factorySkinId == 0);
+    if (valid)
+    {
+        const auto& entry = entries[static_cast<std::size_t>(row)];
+        previewImage.setImage(entry.preview);
+        previewCaption.setText(entry.name + (entry.factorySkinId > 0
+            ? "  /  FACTORY ARTWORK" : "  /  CUSTOM DECAL"), juce::dontSendNotification);
+    }
+    else
+    {
+        previewImage.setImage({});
+        previewCaption.setText("SELECT ARTWORK TO PREVIEW", juce::dontSendNotification);
+    }
+    repaint();
 }
 
 void SkinGalleryComponent::importImages()
@@ -224,6 +247,18 @@ void SkinGalleryComponent::paint(juce::Graphics& g)
     auto panel = getLocalBounds().toFloat().reduced(42.0f);
     g.setColour(juce::Colour(0xff17131b));
     g.fillRoundedRectangle(panel, 16.0f);
+    auto previewFrame = previewImage.getBounds().toFloat().expanded(9.0f, 9.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.58f));
+    g.fillRoundedRectangle(previewFrame.translated(0.0f, 3.0f), 10.0f);
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff30242d),
+        previewFrame.getTopLeft(), juce::Colour(0xff09090d),
+        previewFrame.getBottomRight(), false));
+    g.fillRoundedRectangle(previewFrame, 10.0f);
+    g.setColour(juce::Colour(0xffa64c63).withAlpha(0.82f));
+    g.drawRoundedRectangle(previewFrame, 10.0f, 1.4f);
+    g.setColour(juce::Colours::white.withAlpha(0.10f));
+    g.drawLine(previewFrame.getX() + 8.0f, previewFrame.getY() + 2.0f,
+               previewFrame.getRight() - 8.0f, previewFrame.getY() + 2.0f, 1.0f);
     g.setColour(juce::Colour(0xffa64c63));
     g.drawRoundedRectangle(panel, 16.0f, 2.0f);
 }
@@ -240,5 +275,13 @@ void SkinGalleryComponent::resized()
     applyButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(3));
     deleteButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(3));
     closeButton.setBounds(bottom.reduced(3));
-    imageList.setBounds(panel.reduced(2));
+
+    panel = panel.reduced(2);
+    auto previewArea = panel.removeFromRight(juce::jmax(220, panel.getWidth() * 2 / 5));
+    panel.removeFromRight(16);
+    imageList.setBounds(panel);
+    auto previewContent = previewArea.reduced(14);
+    previewCaption.setBounds(previewContent.removeFromBottom(34));
+    previewContent.removeFromBottom(6);
+    previewImage.setBounds(previewContent);
 }
