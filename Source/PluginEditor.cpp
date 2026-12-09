@@ -1350,6 +1350,22 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int libraryCount = pedalboard.getLibraryEffectCount();
     selectorKnob.setRange(0, juce::jmax(0, libraryCount - 1), 1);
     selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
+
+    const auto effectOrder = processorRef.getEffectOrder();
+    int selectedChainPosition = -1;
+    int activeChainCount = 0;
+    for (const int effect : effectOrder)
+    {
+        if (!processorRef.isEffectInChain(effect)) continue;
+        if (effect == selected) selectedChainPosition = activeChainCount;
+        ++activeChainCount;
+    }
+    addFxButton.setEnabled(libraryCount > 0);
+    removeFxButton.setEnabled(selectedChainPosition >= 0);
+    moveLeftButton.setEnabled(selectedChainPosition > 0);
+    moveRightButton.setEnabled(selectedChainPosition >= 0
+        && selectedChainPosition + 1 < activeChainCount);
+
     for (int i = 0; i < 6; ++i)
     {
         const auto slot = static_cast<std::size_t>(i);
