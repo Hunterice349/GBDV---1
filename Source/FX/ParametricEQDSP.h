@@ -52,6 +52,8 @@ private:
     };
 
     static float finiteClamp(float value, float low, float high, float fallback) noexcept;
+    static Coefficients normalise(double b0, double b1, double b2,
+                                  double a0, double a1, double a2) noexcept;
     static Coefficients makeLowShelf(double sampleRate, float frequency, float gainDb) noexcept;
     static Coefficients makePeak(double sampleRate, float frequency, float q, float gainDb) noexcept;
     static Coefficients makeHighShelf(double sampleRate, float frequency, float gainDb) noexcept;
