@@ -83,7 +83,10 @@ void OverdriveDSP::prepare(double sampleRate, int maximumChannels) noexcept
         / currentSampleRate);
     dcBlockCoefficient = static_cast<float>(dcCoefficient);
 
-    const auto defaultToneCutoff = 700.0f * std::pow(20.0f, 0.65f);
+    // Keep the one-pole tone filter below Nyquist at every supported rate.
+    const auto defaultToneCutoff = std::min(
+        700.0f * std::pow(20.0f, 0.65f),
+        static_cast<float>(currentSampleRate * 0.45));
     const auto defaultToneCoefficient = static_cast<float>(
         1.0 - std::exp(-2.0 * 3.14159265358979323846
                        * static_cast<double>(defaultToneCutoff) / currentSampleRate));
@@ -118,7 +121,9 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
         parameters.mix, minimumMix, maximumMix, 1.0f);
 
     const auto driveLinear = decibelsToGain(driveDb);
-    const auto toneCutoff = 700.0f * std::pow(20.0f, tone);
+    const auto toneCutoff = std::min(
+        700.0f * std::pow(20.0f, tone),
+        static_cast<float>(currentSampleRate * 0.45));
     const auto toneAlpha = static_cast<float>(
         1.0 - std::exp(-2.0 * 3.14159265358979323846
                        * static_cast<double>(toneCutoff) / currentSampleRate));
