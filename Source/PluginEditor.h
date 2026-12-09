@@ -44,8 +44,8 @@ private:
     float scaleFactor = 1.0f;
     bool modularRack = false;
 
-    juce::Label titleLabel, modeLabel, skinLabel, scaleLabel, selectorLabel, categoryLabel;
-    juce::ComboBox modeSelector, skinSelector;
+    juce::Label titleLabel, modeLabel, skinLabel, artworkLabel, scaleLabel, selectorLabel, categoryLabel;
+    juce::ComboBox modeSelector, skinSelector, artworkSelector;
     juce::TextButton skinGalleryButton { "SKIN GALLERY" };
     std::unique_ptr<SkinGalleryComponent> skinGallery;
     juce::Image customSkinImage;
