@@ -21,12 +21,13 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
                    std::memory_order_relaxed);
     uiScalePercent.store(normaliseUiScalePercent(uiSettingsFile->getIntValue("uiScalePercent", 100)),
                          std::memory_order_relaxed);
-    const auto storedOrderCode = uiSettingsFile->getIntValue("effectOrderCode", 0xe4);
-    effectOrderCode.store(((storedOrderCode >> 6) & 0x03) == 0
-        ? 0xe4 : (storedOrderCode & 0xff), std::memory_order_relaxed);
-    activeEffectMask.store(uiSettingsFile->getIntValue("activeEffectMask", 0x07) & 0x0f,
+    const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654049950480");
+    const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
+    effectOrderCode.store(storedOrder <= 0xffULL ? 0x9876542310ULL : storedOrder,
+                          std::memory_order_relaxed);
+    activeEffectMask.store(static_cast<std::uint32_t>(uiSettingsFile->getIntValue("activeEffectMask", 0x07)) & 0x3ffu,
                            std::memory_order_relaxed);
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 10; ++i)
         pedalColorIds[static_cast<std::size_t>(i)].store(
             juce::jlimit(1, 8, uiSettingsFile->getIntValue("pedalColor" + juce::String(i), i + 1)),
             std::memory_order_relaxed);
@@ -63,6 +64,17 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     clipLevelParameter = parameters.getRawParameterValue("clipLevel");
     clipMixParameter = parameters.getRawParameterValue("clipMix");
     clipEnabledParameter = parameters.getRawParameterValue("clipEnabled");
+
+    static constexpr std::array<const char*, 6> modPrefixes {
+        "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
+    };
+    static constexpr std::array<const char*, 7> suffixes {
+        "Rate", "Depth", "Mix", "Feedback", "Tone", "Width", "Enabled"
+    };
+    for (std::size_t effect = 0; effect < modPrefixes.size(); ++effect)
+        for (std::size_t parameter = 0; parameter < suffixes.size(); ++parameter)
+            pedalModParameters[effect][parameter] = parameters.getRawParameterValue(
+                juce::String(modPrefixes[effect]) + suffixes[parameter]);
 }
 
 int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) noexcept
