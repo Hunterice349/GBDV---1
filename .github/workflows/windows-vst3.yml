@@ -12,6 +12,7 @@ on:
       - feature/gbdv-pre94-pedalboard-rack
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
+      - feature/gbdv-20-slot-premium-upgrade
   pull_request:
     branches:
       - main
