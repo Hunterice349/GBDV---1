@@ -57,6 +57,33 @@ void exercise(ufx::PedalModDSP::Mode mode, const char* name)
         for (const auto sample : channel)
             require(std::isfinite(sample), "Reset/bypass path must remain finite");
 }
+void testDelayStereoWidthCreatesDifferentReturns()
+{
+    constexpr int sampleCount = 24000;
+    ufx::PedalModDSP effect(ufx::PedalModDSP::Mode::delay);
+    effect.prepare(48000.0, 2);
+    effect.setParameters({ 320.0f, 1.0f, 1.0f, 0.45f, 0.9f, 1.0f, true });
+    std::vector<float> left(sampleCount), right(sampleCount);
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        const float input = 0.25f * std::sin(6.2831853f * 220.0f
+            * static_cast<float>(i) / 48000.0f);
+        left[static_cast<std::size_t>(i)] = input;
+        right[static_cast<std::size_t>(i)] = input;
+    }
+    float* channels[] { left.data(), right.data() };
+    effect.processBlock(channels, 2, sampleCount);
+    float stereoDifference = 0.0f;
+    for (int i = 2000; i < sampleCount; ++i)
+    {
+        require(std::isfinite(left[static_cast<std::size_t>(i)]), "Left ping-pong delay finite");
+        require(std::isfinite(right[static_cast<std::size_t>(i)]), "Right ping-pong delay finite");
+        stereoDifference = std::max(stereoDifference,
+            std::abs(left[static_cast<std::size_t>(i)] - right[static_cast<std::size_t>(i)]));
+    }
+    require(stereoDifference > 1.0e-3f, "Delay width must create a distinct stereo return");
+}
+
 }
 
 int main()
@@ -67,6 +94,7 @@ int main()
     exercise(ufx::PedalModDSP::Mode::tremolo, "Tremolo must process audio");
     exercise(ufx::PedalModDSP::Mode::vibrato, "Vibrato must process audio");
     exercise(ufx::PedalModDSP::Mode::delay, "Delay must process audio");
+    testDelayStereoWidthCreatesDifferentReturns();
     std::cout << "All pedal modulation/time DSP tests passed.\n";
     return EXIT_SUCCESS;
 }
