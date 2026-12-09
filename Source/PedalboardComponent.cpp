@@ -17,6 +17,22 @@ juce::StringArray parameterIds(int index)
     if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel", "fuzzMix" };
     return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
 }
+juce::Colour fullPanelAccentFor(int skin) noexcept
+{
+    static constexpr std::array<juce::uint32, 40> colours {{
+        0xff9b78d0, 0xffb38dff, 0xffff5b9b, 0xffe7d5e8, 0xff79d6b2,
+        0xffd8d2e0, 0xff9e91ff, 0xffb6b6c2, 0xffa9c6a0, 0xff9b73c8,
+        0xff86c36a, 0xffa4a0a8, 0xffb3d6d0, 0xff90b5d9, 0xffc59bff,
+        0xffe0d6d0, 0xffe7a8d0, 0xff71bdeb, 0xffd1e6ff, 0xffb4a6d9,
+        0xff69a8e8, 0xffa8b5c0, 0xff91d07c, 0xffbbc5d0, 0xffe6e0d8,
+        0xffd18b9b, 0xffd4c0b0, 0xffb8afc8, 0xff87b9d4, 0xffa89ad8,
+        0xffa4b8d5, 0xff7ab7d5, 0xffd1d8e5, 0xff7cc5ef, 0xff9ab0a5,
+        0xffb1a2aa, 0xffa7b9d5, 0xffd8d0c2, 0xffd08b9d, 0xff8ebd9c
+    }};
+    if (skin < 29 || skin > 68) return juce::Colour(0xffff786e);
+    return juce::Colour(colours[static_cast<std::size_t>(skin - 29)]);
+}
+
 juce::StringArray parameterNames(int index)
 {
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
@@ -484,10 +500,21 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     sectionTitle.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(sectionTitle);
 
-    displayLabel.setJustificationType(juce::Justification::centredRight);
+    displayLabel.setJustificationType(juce::Justification::centred);
     displayLabel.setColour(juce::Label::textColourId, juce::Colour(0xffffbd72));
     displayLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
     addAndMakeVisible(displayLabel);
+
+    previousDisplayButton.setButtonText("<");
+    nextDisplayButton.setButtonText(">");
+    previousDisplayButton.onClick = [this] { selectNextEffect(-1); };
+    nextDisplayButton.onClick = [this] { selectNextEffect(1); };
+    for (auto* button : { &previousDisplayButton, &nextDisplayButton })
+    {
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff171923));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        addAndMakeVisible(*button);
+    }
 
     librarySearch.setTextToShowWhenEmpty("SEARCH EFFECTS  /  e.g. fuzz, delay, space", juce::Colour(0xff8d8798));
     librarySearch.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff11101a));
@@ -725,7 +752,8 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced(2);
     const int skin = processorRef.getUiSkinId();
-    const auto accent = skin == 1 ? juce::Colour(0xffc3cbd3)
+    const auto accent = skin >= 29 ? fullPanelAccentFor(skin)
+        : skin == 1 ? juce::Colour(0xffc3cbd3)
         : skin == 3 ? juce::Colour(0xffb77aff)
         : skin == 4 ? juce::Colour(0xff70e5ac)
         : skin == 5 ? juce::Colour(0xffff3658)
@@ -813,36 +841,59 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.setColour(accent.withAlpha(0.68f));
     g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
 
-    // The existing signal-chain strip doubles as a compact glass status
-    // display: high-contrast frame, fine grid and a quiet animated trace.
-    auto screen = displayLabel.getBounds().toFloat().expanded(3.0f, 2.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.72f));
-    g.fillRoundedRectangle(screen.translated(0.0f, 2.0f), 5.0f);
-    g.setGradientFill(juce::ColourGradient(accent.withAlpha(0.15f), screen.getTopLeft(),
-        juce::Colour(0xff05070d), screen.getBottomRight(), false));
-    g.fillRoundedRectangle(screen, 5.0f);
-    g.setColour(accent.withAlpha(0.62f));
-    g.drawRoundedRectangle(screen, 5.0f, 1.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.08f));
-    for (int i = 1; i < 8; ++i)
+    // Compact multifunction display: recessed glass, bold bezel, calibrated
+    // scale marks and a skin-coloured trace. This is a visual status display,
+    // not a fabricated audio-level meter.
+    for (auto* button : { &previousDisplayButton, &nextDisplayButton })
     {
-        const float x = screen.getX() + screen.getWidth() * static_cast<float>(i) / 8.0f;
-        g.drawLine(x, screen.getY() + 3.0f, x, screen.getBottom() - 3.0f, 0.55f);
+        button->setColour(juce::TextButton::buttonColourId, top.darker(0.34f));
+        button->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.30f));
+        button->setColour(juce::TextButton::textColourOffId, accent.brighter(0.35f));
+        button->setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
+    auto screen = displayLabel.getBounds().toFloat().expanded(4.0f, 3.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.86f));
+    g.fillRoundedRectangle(screen.expanded(2.0f), 7.0f);
+    g.setGradientFill(juce::ColourGradient(accent.withAlpha(0.24f), screen.getTopLeft(),
+        juce::Colour(0xff05070d), screen.getBottomRight(), false));
+    g.fillRoundedRectangle(screen, 6.0f);
+    g.setColour(accent.withAlpha(0.82f));
+    g.drawRoundedRectangle(screen, 6.0f, 2.0f);
+    g.setColour(juce::Colours::white.withAlpha(0.13f));
+    g.drawLine(screen.getX() + 7.0f, screen.getY() + 2.0f,
+               screen.getRight() - 7.0f, screen.getY() + 2.0f, 0.8f);
+
+    for (int i = 0; i <= 24; ++i)
+    {
+        const float x = screen.getX() + 8.0f
+            + (screen.getWidth() - 16.0f) * static_cast<float>(i) / 24.0f;
+        const float tick = (i % 4 == 0) ? 5.0f : 2.2f;
+        g.setColour(accent.withAlpha(i % 4 == 0 ? 0.74f : 0.28f));
+        g.drawLine(x, screen.getY() + 4.0f, x, screen.getY() + 4.0f + tick, 0.8f);
+        g.drawLine(x, screen.getBottom() - 4.0f - tick, x, screen.getBottom() - 4.0f, 0.8f);
+    }
+    for (int row = 1; row <= 2; ++row)
+    {
+        const float y = screen.getY() + screen.getHeight() * static_cast<float>(row) / 3.0f;
+        g.setColour(accent.withAlpha(0.10f));
+        g.drawLine(screen.getX() + 5.0f, y, screen.getRight() - 5.0f, y, 0.55f);
+    }
+
     juce::Path trace;
     const float midY = screen.getCentreY();
     trace.startNewSubPath(screen.getX() + 8.0f, midY);
-    for (int i = 1; i <= 36; ++i)
+    for (int i = 1; i <= 48; ++i)
     {
-        const float x = screen.getX() + 8.0f + (screen.getWidth() - 16.0f) * static_cast<float>(i) / 36.0f;
-        const float envelope = std::sin(static_cast<float>(i) * 0.73f + 0.35f) * 2.5f
-            + std::sin(static_cast<float>(i) * 1.91f) * 0.8f;
+        const float x = screen.getX() + 8.0f
+            + (screen.getWidth() - 16.0f) * static_cast<float>(i) / 48.0f;
+        const float envelope = std::sin(static_cast<float>(i) * 0.58f + 0.35f) * 2.4f
+            + std::sin(static_cast<float>(i) * 1.67f) * 0.9f;
         trace.lineTo(x, midY + envelope);
     }
-    g.setColour(accent.withAlpha(0.20f));
-    g.strokePath(trace, juce::PathStrokeType(3.0f));
-    g.setColour(accent.withAlpha(0.88f));
-    g.strokePath(trace, juce::PathStrokeType(0.9f));
+    g.setColour(accent.withAlpha(0.22f));
+    g.strokePath(trace, juce::PathStrokeType(4.0f));
+    g.setColour(accent.brighter(0.42f).withAlpha(0.96f));
+    g.strokePath(trace, juce::PathStrokeType(1.2f));
 
     g.setColour(juce::Colours::white.withAlpha(0.025f));
     for (float y = b.getY() + 4; y < b.getBottom(); y += 5)
@@ -853,8 +904,10 @@ void GBDVPedalboardComponent::resized()
 {
     auto area = getLocalBounds().reduced(14, 10);
     auto top = area.removeFromTop(25);
-    sectionTitle.setBounds(top.removeFromLeft(190));
-    displayLabel.setBounds(top);
+    sectionTitle.setBounds(top.removeFromLeft(178));
+    previousDisplayButton.setBounds(top.removeFromLeft(26).reduced(1));
+    nextDisplayButton.setBounds(top.removeFromRight(26).reduced(1));
+    displayLabel.setBounds(top.reduced(3, 0));
     area.removeFromTop(5);
     auto row = area.removeFromTop(juce::jmin(92, area.getHeight() / 2));
     const auto order = processorRef.getEffectOrder();
