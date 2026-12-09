@@ -9,6 +9,7 @@ class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
     void setMaterial(int skin, float phase) noexcept;
+    juce::Label* createSliderTextBox(juce::Slider&) override;
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
 private:
     int currentSkin = 2;
