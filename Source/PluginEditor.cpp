@@ -1314,6 +1314,19 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         }
         repaint();
     };
+    skinGallery->onApplyFactory = [this](int skinId)
+    {
+        processorRef.setUiSkinId(skinId);
+        skinSelector.setSelectedId(skinId, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->removeValue("selectedCustomSkin");
+            skinGallerySettings->saveIfNeeded();
+        }
+        applySkin();
+    };
     skinGallery->onDelete = [this](const juce::File& file)
     {
         if (customSkinFile == file)
