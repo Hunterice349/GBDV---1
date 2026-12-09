@@ -34,6 +34,11 @@ juce_add_plugin(HuntericeRecordsGBDV1
 )
 
 juce_generate_juce_header(HuntericeRecordsGBDV1)
+juce_add_binary_data(GBDVArtistSkinAssets
+    SOURCES
+        assets/skins/inbox/0cd44c88aec7a54237a2d8db14fb6207.jpg
+)
+
 
 target_sources(HuntericeRecordsGBDV1
     PRIVATE
@@ -56,6 +61,7 @@ target_compile_definitions(HuntericeRecordsGBDV1
 
 target_link_libraries(HuntericeRecordsGBDV1
     PRIVATE
+        GBDVArtistSkinAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
