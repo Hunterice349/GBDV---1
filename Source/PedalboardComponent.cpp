@@ -22,7 +22,7 @@ juce::StringArray parameterIds(int index)
     if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel", "fuzzMix" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
-    if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence", "cabMicBlend", "cabMix" };
+    if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabMicBlend", "cabMicPosition", "cabMix" };
     if (index >= 4 && index <= 9)
     {
         const auto prefix = modPrefixes[index - 4];
@@ -36,7 +36,7 @@ juce::StringArray parameterNames(int index)
     if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
     if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL", "MIX" };
-    if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE", "MIC BLEND", "MIX" };
+    if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "MIC BLEND", "MIC POSITION", "MIX" };
     if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 9) return { "TIME", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
