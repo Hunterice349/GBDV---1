@@ -37,7 +37,8 @@ private:
     juce::File skinDirectory;
     std::vector<SkinEntry> entries;
     juce::ListBox imageList { "CUSTOM SKINS", this };
-    juce::Label heading;
+    juce::ImageComponent previewImage;
+    juce::Label heading, previewCaption;
     juce::TextButton importButton { "IMPORT IMAGES" };
     juce::TextButton applyButton { "APPLY DECAL" };
     juce::TextButton deleteButton { "DELETE" };
