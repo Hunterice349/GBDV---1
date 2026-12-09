@@ -367,6 +367,21 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         clipEnabledParameter != nullptr && clipEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     hardClip.setParameters(clipParams);
+
+    for (std::size_t i = 0; i < pedalModEffects.size(); ++i)
+    {
+        pedalModEffects[i].prepare(sampleRate, getTotalNumOutputChannels());
+        const auto& p = pedalModParameters[i];
+        const auto value = [&p](std::size_t index, float fallback)
+        {
+            return p[index] != nullptr ? p[index]->load(std::memory_order_relaxed) : fallback;
+        };
+        pedalModEffects[i].setParameters({
+            value(0, 0.8f), value(1, 50.0f) * 0.01f, value(2, 35.0f) * 0.01f,
+            value(3, 15.0f) * 0.01f, value(4, 70.0f) * 0.01f,
+            value(5, 90.0f) * 0.01f, value(6, 0.0f) >= 0.5f
+        });
+    }
 }
 
 void UniversalFXEngineAudioProcessor::releaseResources()
@@ -375,6 +390,7 @@ void UniversalFXEngineAudioProcessor::releaseResources()
     fuzz.reset();
     chorus.reset();
     hardClip.reset();
+    for (auto& effect : pedalModEffects) effect.reset();
 }
 
 bool UniversalFXEngineAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -438,6 +454,20 @@ void UniversalFXEngineAudioProcessor::processBlock(
     };
     hardClip.setParameters(clipParams);
 
+    for (std::size_t i = 0; i < pedalModEffects.size(); ++i)
+    {
+        const auto& p = pedalModParameters[i];
+        const auto value = [&p](std::size_t index, float fallback)
+        {
+            return p[index] != nullptr ? p[index]->load(std::memory_order_relaxed) : fallback;
+        };
+        pedalModEffects[i].setParameters({
+            value(0, 0.8f), value(1, 50.0f) * 0.01f, value(2, 35.0f) * 0.01f,
+            value(3, 15.0f) * 0.01f, value(4, 70.0f) * 0.01f,
+            value(5, 90.0f) * 0.01f, value(6, 0.0f) >= 0.5f
+        });
+    }
+
     const auto channelCount = juce::jmin(buffer.getNumChannels(), 2);
     auto* const* channelData = buffer.getArrayOfWritePointers();
     const auto order = getEffectOrder();
@@ -451,6 +481,10 @@ void UniversalFXEngineAudioProcessor::processBlock(
             case 1: fuzz.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
             case 2: chorus.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
             case 3: hardClip.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
+            case 4: case 5: case 6: case 7: case 8: case 9:
+                pedalModEffects[static_cast<std::size_t>(effectIndex - 4)].processBlock(
+                    channelData, channelCount, buffer.getNumSamples());
+                break;
             default: break;
         }
     }
@@ -485,9 +519,9 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     auto state = parameters.copyState();
     state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
-    state.setProperty("effectOrderCode", effectOrderCode.load(std::memory_order_relaxed), nullptr);
+    state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("activeEffectMask", activeEffectMask.load(std::memory_order_relaxed), nullptr);
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 10; ++i)
         state.setProperty("pedalColor" + juce::String(i), getPedalColorId(i), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destinationData);
