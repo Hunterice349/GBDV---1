@@ -1413,7 +1413,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     moveRightButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(1); refreshHardwareControls(); };
 
     masterSwitch.setName("master-footswitch");
-    masterSwitch.setButtonText({});
+    masterSwitch.setButtonText(juce::String());
     masterSwitch.setClickingTogglesState(true);
     masterSwitch.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     masterSwitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
