@@ -484,15 +484,17 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                getLocalBounds().reduced(5, 2).removeFromBottom(15), juce::Justification::centred, false);
 }
 
-void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent&)
+void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e)
 {
-    owner.selectEffect(effectIndex);
+    if (e.mods.isLeftButtonDown())
+        owner.selectEffect(effectIndex);
     dragStarted = false;
 }
 
 void GBDVPedalboardComponent::PedalTile::mouseDrag(const juce::MouseEvent& e)
 {
-    if (!dragStarted && e.getDistanceFromDragStart() > 5
+    if (!dragStarted && e.mods.isLeftButtonDown()
+        && e.getDistanceFromDragStart() > 5
         && owner.processorRef.isEffectInChain(effectIndex))
     {
         dragStarted = true;
@@ -568,6 +570,18 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     removeButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff343238));
     removeButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     addAndMakeVisible(removeButton);
+
+    moveEarlierButton.setTooltip("Move the selected effect one position earlier in the signal chain");
+    moveLaterButton.setTooltip("Move the selected effect one position later in the signal chain");
+    for (auto* button : { &moveEarlierButton, &moveLaterButton })
+    {
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff25202d));
+        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff75445f));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        addAndMakeVisible(*button);
+    }
+    moveEarlierButton.onClick = [this] { moveSelectedEffect(-1); };
+    moveLaterButton.onClick = [this] { moveSelectedEffect(1); };
 
     colourLabel.setText("MODULE FINISH", juce::dontSendNotification);
     colourLabel.setColour(juce::Label::textColourId, juce::Colour(0xffe6dce0));
@@ -675,6 +689,40 @@ int GBDVPedalboardComponent::getSelectedParameterCount() const
 
 juce::String GBDVPedalboardComponent::getSelectedEffectName() const { return effectName(selectedEffect); }
 
+void GBDVPedalboardComponent::moveSelectedEffect(int direction)
+{
+    if (direction == 0)
+        return;
+
+    auto order = processorRef.getEffectOrder();
+    std::array<int, 10> activeSlots {};
+    int activeCount = 0;
+    int selectedPosition = -1;
+
+    for (int slot = 0; slot < static_cast<int>(order.size()); ++slot)
+    {
+        const int effect = order[static_cast<std::size_t>(slot)];
+        if (!processorRef.isEffectInChain(effect))
+            continue;
+
+        if (effect == selectedEffect)
+            selectedPosition = activeCount;
+        activeSlots[static_cast<std::size_t>(activeCount++)] = slot;
+    }
+
+    if (selectedPosition < 0 || activeCount < 2)
+        return;
+
+    const int targetPosition = selectedPosition + (direction < 0 ? -1 : 1);
+    if (targetPosition < 0 || targetPosition >= activeCount)
+        return;
+
+    std::swap(order[static_cast<std::size_t>(activeSlots[static_cast<std::size_t>(selectedPosition)])],
+              order[static_cast<std::size_t>(activeSlots[static_cast<std::size_t>(targetPosition)])]);
+    processorRef.setEffectOrder(order);
+    refreshTiles();
+}
+
 void GBDVPedalboardComponent::selectEffectByIndex(int index)
 {
     selectEffect(index);
@@ -772,6 +820,19 @@ void GBDVPedalboardComponent::refreshTiles()
         }
     removeButton.setEnabled(processorRef.isEffectInChain(selectedEffect));
     const auto slotOrder = processorRef.getEffectOrder();
+    int selectedActivePosition = -1;
+    int activeEffectCount = 0;
+    for (const int effect : slotOrder)
+    {
+        if (!processorRef.isEffectInChain(effect))
+            continue;
+        if (effect == selectedEffect)
+            selectedActivePosition = activeEffectCount;
+        ++activeEffectCount;
+    }
+    moveEarlierButton.setEnabled(selectedActivePosition > 0);
+    moveLaterButton.setEnabled(selectedActivePosition >= 0
+        && selectedActivePosition + 1 < activeEffectCount);
     static const juce::StringArray shortNames {
         "OD", "FUZZ", "CHORUS", "CLIP", "PHASER",
         "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB", "EQ"
@@ -808,10 +869,19 @@ void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
 {
     const int sourceIndex = d.description.toString().getIntValue();
     if (sourceIndex < 0 || sourceIndex > 11) return;
-    int targetIndex = sourceIndex;
+    int targetIndex = -1;
     for (int i = 0; i < 12; ++i)
-        if (tiles[static_cast<std::size_t>(i)]->getBounds().contains(d.localPosition))
+    {
+        const auto* tile = tiles[static_cast<std::size_t>(i)].get();
+        if (tile != nullptr && tile->isVisible() && tile->getBounds().contains(d.localPosition))
+        {
             targetIndex = i;
+            break;
+        }
+    }
+    if (targetIndex < 0 || targetIndex == sourceIndex)
+        return;
+
     auto order = processorRef.getEffectOrder();
     auto fromIt = std::find(order.begin(), order.end(), sourceIndex);
     auto toIt = std::find(order.begin(), order.end(), targetIndex);
@@ -1060,6 +1130,8 @@ void GBDVPedalboardComponent::resized()
     auto actionRow = area.removeFromTop(26);
     addButton.setBounds(actionRow.removeFromLeft(112).reduced(2));
     removeButton.setBounds(actionRow.removeFromLeft(82).reduced(2));
+    moveEarlierButton.setBounds(actionRow.removeFromLeft(76).reduced(2));
+    moveLaterButton.setBounds(actionRow.removeFromLeft(76).reduced(2));
     colourLabel.setBounds(actionRow.removeFromLeft(92));
     colourSelector.setBounds(actionRow.removeFromLeft(120).reduced(2));
     libraryStatus.setBounds(actionRow.reduced(4, 0));
