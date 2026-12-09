@@ -91,6 +91,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/FX/HardClipDSP.cpp
         Source/FX/PedalModDSP.cpp
         Source/FX/CabinetDSP.cpp
+        Source/FX/ParametricEQDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
@@ -180,4 +181,13 @@ if(BUILD_TESTING)
         target_compile_options(EffectRegistryTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME EffectRegistryTests COMMAND EffectRegistryTests)
+
+    add_executable(ParametricEQDSPTests tests/ParametricEQDSPTests.cpp Source/FX/ParametricEQDSP.cpp)
+    target_include_directories(ParametricEQDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(ParametricEQDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(ParametricEQDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME ParametricEQDSPTests COMMAND ParametricEQDSPTests)
 endif()
