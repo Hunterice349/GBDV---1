@@ -1504,7 +1504,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int safePosition = juce::jlimit(0, safeCount - 1,
         juce::jmax(0, pedalboard.getLibraryEffectPosition()));
     selectorKnob.setEnabled(libraryCount > 0);
-    selectorKnob.setRange(0, safeCount - 1, 1, juce::dontSendNotification);
+    selectorKnob.setRange(0, safeCount - 1, 1);
     selectorKnob.setValue(safePosition, juce::dontSendNotification);
     selectorKnob.setAlpha(libraryCount > 0 ? 1.0f : 0.45f);
 
