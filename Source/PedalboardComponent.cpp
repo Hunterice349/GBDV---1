@@ -461,6 +461,47 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.drawFittedText(mark, sticker.toNearestInt().reduced(1), juce::Justification::centred, 1);
     }
 
+    // The Pedalboard view uses compact, raised pedal controls; the Rack view
+    // uses rack rails and patch sockets in the exact same tile footprint.
+    if (!owner.modularRack)
+    {
+        for (int i = 0; i < 2; ++i)
+        {
+            const float diameter = 13.0f;
+            const float knobX = b.getX() + 13.0f + static_cast<float>(i) * 21.0f;
+            const float knobY = b.getY() + 13.0f;
+            g.setColour(juce::Colours::black.withAlpha(0.68f));
+            g.fillEllipse(knobX - 1.0f, knobY + 2.0f, diameter + 2.0f, diameter + 2.0f);
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff9a9da7),
+                knobX, knobY, juce::Colour(0xff171922), knobX + diameter, knobY + diameter, false));
+            g.fillEllipse(knobX, knobY, diameter, diameter);
+            g.setColour(juce::Colours::white.withAlpha(0.52f));
+            g.drawEllipse(knobX + 0.7f, knobY + 0.7f, diameter - 1.4f, diameter - 1.4f, 0.7f);
+            const float markAngle = -1.05f + 0.62f * static_cast<float>((effectIndex + i * 2) % 5);
+            g.setColour(juce::Colours::black.withAlpha(0.86f));
+            g.drawLine(knobX + diameter * 0.5f, knobY + diameter * 0.5f,
+                       knobX + diameter * 0.5f + std::sin(markAngle) * 4.2f,
+                       knobY + diameter * 0.5f - std::cos(markAngle) * 4.2f, 1.3f);
+            g.setColour(juce::Colours::white.withAlpha(0.28f));
+            g.fillEllipse(knobX + 2.0f, knobY + 1.6f, 3.2f, 2.0f);
+        }
+    }
+    else
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.62f));
+        g.fillRoundedRectangle(b.reduced(5.0f, 8.0f).withHeight(5.0f), 2.0f);
+        g.setColour(colour.brighter(0.32f).withAlpha(0.76f));
+        g.drawLine(b.getX() + 8.0f, b.getY() + 17.0f, b.getRight() - 8.0f, b.getY() + 17.0f, 1.2f);
+        for (int socket = 0; socket < 3; ++socket)
+        {
+            const float sx = b.getX() + 13.0f + static_cast<float>(socket) * 19.0f;
+            g.setColour(juce::Colours::black.withAlpha(0.88f));
+            g.fillEllipse(sx, b.getBottom() - 21.0f, 9.0f, 9.0f);
+            g.setColour(colour.withAlpha(0.58f));
+            g.drawEllipse(sx + 1.5f, b.getBottom() - 19.5f, 6.0f, 6.0f, 0.9f);
+        }
+    }
+
     g.setColour(juce::Colours::white.withAlpha(0.25f));
     g.drawLine(b.getX()+radius, b.getY()+1.0f, b.getRight()-radius, b.getY()+1.0f, 1.2f);
     g.setColour(selected ? juce::Colour(0xffffd8a2) : juce::Colours::white.withAlpha(0.24f));
@@ -469,8 +510,11 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     g.drawRoundedRectangle(b.reduced(3), juce::jmax(2.0f, radius-2.0f), 0.8f);
     g.setColour(juce::Colours::white.withAlpha(active ? 0.98f : 0.42f));
     g.setFont(juce::Font(juce::FontOptions(owner.modularRack ? 11.5f : 13.0f).withStyle("Bold")));
+    auto titleBounds = getLocalBounds().reduced(4, 0);
+    titleBounds.setY(juce::roundToInt(b.getY() + 34.0f));
+    titleBounds.setHeight(24);
     g.drawFittedText(juce::String(position).paddedLeft('0', 2) + "  " + effectName(effectIndex),
-                     getLocalBounds().reduced(8, 8), juce::Justification::centred, 1);
+                     titleBounds, juce::Justification::centred, 1);
     const auto led = active ? juce::Colour(0xff8dffbd) : juce::Colour(0xffff8c86);
     g.setColour(led.withAlpha(active ? 0.18f : 0.10f));
     g.fillEllipse(b.getRight()-19, b.getY()+5, 14, 14);
@@ -723,6 +767,7 @@ void GBDVPedalboardComponent::setLibraryCategoryId(int categoryId)
         categorySelector.setSelectedId(safeCategory, juce::sendNotificationSync);
     else
         rebuildLibrary();
+    selectLibraryEffectPosition(getLibraryEffectPosition());
 }
 
 void GBDVPedalboardComponent::selectLibraryEffectPosition(int position)
