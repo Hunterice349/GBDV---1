@@ -888,8 +888,22 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         g.strokePath(cable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
                                                   juce::PathStrokeType::rounded));
     }
-
     auto cab = cabinetBounds.toFloat();
+    if (!activePedals.isEmpty() && !cab.isEmpty())
+    {
+        const auto last = activePedals.getLast();
+        juce::Path outputCable;
+        outputCable.startNewSubPath(last.getRight() - 1.0f, last.getCentreY());
+        outputCable.cubicTo(last.getRight() + 12.0f, last.getCentreY() + 8.0f,
+                            cab.getX() - 12.0f, cab.getCentreY(),
+                            cab.getX() + 1.0f, cab.getCentreY());
+        g.setColour(juce::Colours::black.withAlpha(0.92f));
+        g.strokePath(outputCable, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved,
+                                                        juce::PathStrokeType::rounded));
+        g.setColour(accent.withAlpha(0.82f));
+        g.strokePath(outputCable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
+                                                        juce::PathStrokeType::rounded));
+    }
     if (!cab.isEmpty())
     {
         g.setColour(juce::Colours::black.withAlpha(0.76f));
@@ -915,7 +929,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         g.setColour(juce::Colours::white.withAlpha(0.78f));
         g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
         g.drawFittedText("AMP / CAB", cab.toNearestInt().withTrimmedTop(
-            juce::jmax(0, cab.getHeight() - 13.0f)), juce::Justification::centred, 1);
+            juce::jmax(0, juce::roundToInt(cab.getHeight() - 13.0f))), juce::Justification::centred, 1);
     }
 
     // The existing signal-chain strip doubles as a compact glass status
