@@ -118,56 +118,61 @@ void UniversalFXEngineAudioProcessor::setUiScalePercent(int scalePercent)
     }
 }
 
-std::array<int, 4> UniversalFXEngineAudioProcessor::getEffectOrder() const noexcept
+std::array<int, 10> UniversalFXEngineAudioProcessor::getEffectOrder() const noexcept
 {
     const auto code = effectOrderCode.load(std::memory_order_relaxed);
-    return { code & 0x03, (code >> 2) & 0x03, (code >> 4) & 0x03, (code >> 6) & 0x03 };
+    std::array<int, 10> order {};
+    for (std::size_t i = 0; i < order.size(); ++i)
+        order[i] = static_cast<int>((code >> (i * 4u)) & 0x0fu);
+    return order;
 }
 
-void UniversalFXEngineAudioProcessor::setEffectOrder(const std::array<int, 4>& order)
+void UniversalFXEngineAudioProcessor::setEffectOrder(const std::array<int, 10>& order)
 {
-    for (int i = 0; i < 4; ++i)
+    std::uint64_t code = 0;
+    for (std::size_t i = 0; i < order.size(); ++i)
     {
-        if (order[static_cast<std::size_t>(i)] < 0 || order[static_cast<std::size_t>(i)] > 3)
-            return;
-        for (int j = i + 1; j < 4; ++j)
-            if (order[static_cast<std::size_t>(i)] == order[static_cast<std::size_t>(j)])
-                return;
+        if (order[i] < 0 || order[i] >= static_cast<int>(order.size())) return;
+        for (std::size_t j = i + 1; j < order.size(); ++j)
+            if (order[i] == order[j]) return;
+        code |= static_cast<std::uint64_t>(order[i]) << (i * 4u);
     }
-    const auto code = order[0] | (order[1] << 2) | (order[2] << 4) | (order[3] << 6);
     effectOrderCode.store(code, std::memory_order_relaxed);
-    parameters.state.setProperty("effectOrderCode", code, nullptr);
+    parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(code), nullptr);
     if (uiSettingsFile != nullptr)
     {
-        uiSettingsFile->setValue("effectOrderCode", code);
+        uiSettingsFile->setValue("effectOrderCode", juce::String(static_cast<juce::int64>(code)));
         uiSettingsFile->saveIfNeeded();
     }
 }
 
 bool UniversalFXEngineAudioProcessor::isEffectInChain(int effectIndex) const noexcept
 {
-    if (effectIndex < 0 || effectIndex > 3) return false;
+    if (effectIndex < 0 || effectIndex >= 10) return false;
     return (activeEffectMask.load(std::memory_order_relaxed) & (1 << effectIndex)) != 0;
 }
 
 void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool active)
 {
-    if (effectIndex < 0 || effectIndex > 3) return;
+    if (effectIndex < 0 || effectIndex >= 10) return;
     auto mask = activeEffectMask.load(std::memory_order_relaxed);
     mask = active ? (mask | (1 << effectIndex)) : (mask & ~(1 << effectIndex));
     activeEffectMask.store(mask, std::memory_order_relaxed);
 
     // Keep pedalboard membership and the DSP wet/bypass state in sync.
-    const char* parameterId = effectIndex == 0 ? "enabled"
-        : effectIndex == 1 ? "fuzzEnabled"
-        : effectIndex == 2 ? "chorusEnabled" : "clipEnabled";
+    static constexpr std::array<const char*, 10> enableIds {
+        "enabled", "fuzzEnabled", "chorusEnabled", "clipEnabled",
+        "phaserEnabled", "ringEnabled", "flangerEnabled", "tremoloEnabled",
+        "vibratoEnabled", "delayEnabled"
+    };
+    const char* parameterId = enableIds[static_cast<std::size_t>(effectIndex)];
     if (auto* parameter = parameters.getParameter(parameterId))
         parameter->setValueNotifyingHost(active ? 1.0f : 0.0f);
 
     parameters.state.setProperty("activeEffectMask", mask, nullptr);
     if (uiSettingsFile != nullptr)
     {
-        uiSettingsFile->setValue("activeEffectMask", mask);
+        uiSettingsFile->setValue("activeEffectMask", static_cast<int>(mask));
         uiSettingsFile->saveIfNeeded();
     }
 }
