@@ -16,13 +16,15 @@ float dbToGain(float db) noexcept
     return std::pow(10.0f, db / 20.0f);
 }
 
-ParametricEQDSP::Coefficients normalise(double b0, double b1, double b2,
-                                        double a0, double a1, double a2) noexcept
+}
+
+ParametricEQDSP::Coefficients ParametricEQDSP::normalise(
+    double b0, double b1, double b2, double a0, double a1, double a2) noexcept
 {
     if (!std::isfinite(a0) || std::abs(a0) < 1.0e-12)
         return {};
     const double inverse = 1.0 / a0;
-    ParametricEQDSP::Coefficients result;
+    Coefficients result;
     result.b0 = static_cast<float>(b0 * inverse);
     result.b1 = static_cast<float>(b1 * inverse);
     result.b2 = static_cast<float>(b2 * inverse);
@@ -33,7 +35,6 @@ ParametricEQDSP::Coefficients normalise(double b0, double b1, double b2,
         || !std::isfinite(result.a2))
         return {};
     return result;
-}
 }
 
 void ParametricEQDSP::SmoothedValue::reset(float value) noexcept
