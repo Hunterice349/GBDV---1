@@ -1444,11 +1444,22 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     const bool powered = enabled == nullptr || enabled->load(std::memory_order_relaxed) >= 0.5f;
     if (powered == lastPowerState) return;
     lastPowerState = powered;
-    for (auto* component : { static_cast<juce::Component*>(&pedalboard), &modeLabel, &modeSelector,
-                             &skinLabel, &skinSelector, &scaleLabel, &categoryLabel, &categoryKnob,
-                             &selectorLabel, &selectorKnob, &parameterPageButton, &statusLabel,
-                             &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton })
-        component->setVisible(powered);
+    pedalboard.setVisible(powered);
+    modeLabel.setVisible(powered);
+    modeSelector.setVisible(powered);
+    skinLabel.setVisible(powered);
+    skinSelector.setVisible(powered);
+    scaleLabel.setVisible(powered);
+    categoryLabel.setVisible(powered);
+    categoryKnob.setVisible(powered);
+    selectorLabel.setVisible(powered);
+    selectorKnob.setVisible(powered);
+    parameterPageButton.setVisible(powered);
+    statusLabel.setVisible(powered);
+    addFxButton.setVisible(powered);
+    removeFxButton.setVisible(powered);
+    moveLeftButton.setVisible(powered);
+    moveRightButton.setVisible(powered);
     for (auto& button : scaleButtons) button.setVisible(powered);
     for (auto& label : encoderLabels) label.setVisible(powered);
     for (auto& knob : encoders) knob.setVisible(powered);
