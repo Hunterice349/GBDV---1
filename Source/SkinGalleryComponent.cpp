@@ -135,7 +135,7 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
     g.drawText(entry.name, bounds.reduced(8, 0), juce::Justification::centredLeft, true);
     g.setColour(juce::Colour(0xffb9aab2));
-    g.setFont(juce::Font(10.0f));
+    g.setFont(juce::Font(juce::FontOptions(10.0f)));
     g.drawText(entry.factorySkinId > 0 ? "FACTORY ARTWORK  /  READ ONLY"
                                        : "USER DECAL  /  CAN DELETE",
                bounds.reduced(8, 0).withTrimmedTop(43), juce::Justification::centredLeft, false);
@@ -199,14 +199,23 @@ void SkinGalleryComponent::deleteSelected()
     const auto file = entries[static_cast<std::size_t>(row)].file;
     if (file == juce::File()) return;
     if (file.getParentDirectory() != skinDirectory) return;
-    if (juce::AlertWindow::showOkCancelBox(juce::AlertWindow::WarningIcon,
+    // JUCE is built with modal loops disabled for plugin safety. Use the
+    // asynchronous confirmation API so this dialog never blocks the audio host.
+    juce::Component::SafePointer<SkinGalleryComponent> safeThis(this);
+    juce::AlertWindow::showOkCancelBox(juce::AlertWindow::WarningIcon,
         "Delete custom skin?", "This removes the imported image from the custom skin library.",
-        "DELETE", "CANCEL"))
-    {
-        if (onDelete) onDelete(file);
-        file.deleteFile();
-        refresh();
-    }
+        "DELETE", "CANCEL", this,
+        juce::ModalCallbackFunction::create([safeThis, file](int result)
+        {
+            if (result != 1 || safeThis == nullptr)
+                return;
+
+            if (safeThis->onDelete)
+                safeThis->onDelete(file);
+
+            file.deleteFile();
+            safeThis->refresh();
+        }));
 }
 
 void SkinGalleryComponent::paint(juce::Graphics& g)
