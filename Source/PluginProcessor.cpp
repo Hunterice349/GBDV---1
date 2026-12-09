@@ -3,6 +3,26 @@
 
 #include <cmath>
 
+namespace
+{
+constexpr std::uint64_t defaultPedalOrderCode = 0x9876542310ULL;
+
+bool isValidPedalOrderCode(std::uint64_t code) noexcept
+{
+    if ((code >> 40u) != 0u) return false;
+    std::uint16_t seen = 0;
+    for (unsigned int i = 0; i < 10u; ++i)
+    {
+        const auto effect = static_cast<unsigned int>((code >> (i * 4u)) & 0x0fu);
+        if (effect >= 10u) return false;
+        const auto bit = static_cast<std::uint16_t>(1u << effect);
+        if ((seen & bit) != 0u) return false;
+        seen = static_cast<std::uint16_t>(seen | bit);
+    }
+    return seen == 0x03ffu;
+}
+} // namespace
+
 UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     : juce::AudioProcessor(
           BusesProperties()
@@ -23,7 +43,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
                          std::memory_order_relaxed);
     const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654049950480");
     const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
-    effectOrderCode.store(storedOrder <= 0xffULL ? 0x9876542310ULL : storedOrder,
+    effectOrderCode.store(storedOrder <= 0xffULL || !isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
                           std::memory_order_relaxed);
     activeEffectMask.store(static_cast<std::uint32_t>(uiSettingsFile->getIntValue("activeEffectMask", 0x07)) & 0x3ffu,
                            std::memory_order_relaxed);
@@ -556,6 +576,9 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         else
             for (std::size_t i = 0; i < restoredOrder.size(); ++i)
                 restoredOrder[i] = static_cast<int>((restoredOrderCode >> (i * 4u)) & 0x0fu);
+
+        if (!isValidPedalOrderCode(restoredOrderCode))
+            restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
 
         parameters.replaceState(restoredState);
         setUiSkinId(restoredSkin);
