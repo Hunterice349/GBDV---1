@@ -130,7 +130,6 @@ void PedalModDSP::processBlock(float* const* channels, int numChannels, int numS
         const float w = width.next();
         const double lfoHz = effectMode == Mode::delay ? 0.0 : static_cast<double>(r);
         const double increment = twoPi * std::clamp(lfoHz, 0.01, 4000.0) / sampleRateHz;
-        const float modulation = static_cast<float>(std::sin(phase));
         const float filterAlpha = static_cast<float>(1.0 - std::exp(
             -twoPi * std::min(18000.0, 500.0 + 17500.0 * t) / sampleRateHz));
 
