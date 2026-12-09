@@ -1213,12 +1213,9 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(modeSelector);
 
-    skinLabel.setText("FINISH", juce::dontSendNotification);
+    skinLabel.setText("FACTORY", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
-    // Smart catalogue: factory finishes and full-panel artwork collections.
-    // IDs remain stable so saved UI state and preset compatibility are preserved.
-    skinSelector.addSectionHeading("FACTORY FINISHES");
     skinSelector.addItem("IRONWORKS", 1);
     skinSelector.addItem("NEON EMBER", 2);
     skinSelector.addItem("AURORA", 3);
@@ -1229,59 +1226,66 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("DOOM RITUAL", 8);
     skinSelector.addItem("BLACK ELECTRON", 9);
     skinSelector.addItem("PORCELAIN STUDIO", 10);
-
-    // Artist/Band Presets and Atmosphere/Electronic legacy groups are hidden.
-    // Their stable skin IDs and artwork assets remain intact for old sessions.
-    skinSelector.addSectionHeading("FULL-PANEL ARTWORK — ARTISTS");
-    skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 30);
-    skinSelector.addItem("MARILYN MANSON / PORTRAITS", 37);
-    skinSelector.addItem("MARILYN MANSON / HOLY WOOD", 39);
-    skinSelector.addItem("EVANESCENCE / BLUE", 46);
-    skinSelector.addItem("EVANESCENCE / STARS", 47);
-    skinSelector.addItem("EVANESCENCE / GOTHIC", 48);
-    skinSelector.addItem("EVANESCENCE / DARK BLUE", 49);
-    skinSelector.addItem("MARILYN MANSON / GREEN", 51);
-    skinSelector.addItem("CRYSTAL CASTLES / ARCHIVE", 60);
-    skinSelector.addItem("EVANESCENCE / GOTHIC ARCHIVE", 61);
-    skinSelector.addItem("CRYSTAL CASTLES / BLUE", 62);
-    skinSelector.addItem("SISTERS OF MERCY / GOTHIC", 64);
-
-    skinSelector.addSectionHeading("FULL-PANEL ARTWORK — GENRES & AESTHETICS");
-    skinSelector.addItem("WITCH HOUSE / UNDERGROUND", 29);
-    skinSelector.addItem("POP-PUNK / EMO LOGOS", 31);
-    skinSelector.addItem("EMO SKETCH / ALT", 32);
-    skinSelector.addItem("INDUSTRIAL / CYBER", 33);
-    skinSelector.addItem("GOTHIC METAL / LOGOS", 34);
-    skinSelector.addItem("DARK SYNTH / SKULL", 35);
-    skinSelector.addItem("GOTH / POST-PUNK ARCHIVE", 36);
-    skinSelector.addItem("WITCH HOUSE / GLITCH", 38);
-    skinSelector.addItem("PUNK / INDUSTRIAL STREET", 40);
-    skinSelector.addItem("INDUSTRIAL / GAS MASK", 41);
-    skinSelector.addItem("GOTHIC TV / RITUAL", 42);
-    skinSelector.addItem("VIOLET / MEDICAL DREAMCORE", 43);
-    skinSelector.addItem("ALT ROCK / POP-PUNK LOGOS", 44);
-    skinSelector.addItem("PASTEL GOTH / WITCH HOUSE", 45);
-    skinSelector.addItem("BIOMECH / INDUSTRIAL", 50);
-    skinSelector.addItem("INDUSTRIAL / HARDWARE", 52);
-    skinSelector.addItem("INDUSTRIAL / BAND LOGOS", 53);
-    skinSelector.addItem("DARK ROMANTIC / CLASSICAL", 54);
-    skinSelector.addItem("DARK GOTHIC PORTRAIT", 55);
-    skinSelector.addItem("DARKWAVE / POST-PUNK LOGOS", 56);
-    skinSelector.addItem("GOTH / BUTTERFLY", 57);
-    skinSelector.addItem("WITCH HOUSE / DREAMCORE", 58);
-    skinSelector.addItem("DREAMCORE / LIMINAL", 59);
-    skinSelector.addItem("ROCK / GRUNGE", 63);
-    skinSelector.addItem("DARK GOTHIC / MOON", 65);
-    skinSelector.addItem("GOTHIC SKELETON / ETCHING", 66);
-    skinSelector.addItem("POST-HARDCORE / EMO", 67);
-    skinSelector.addItem("GOTHIC / OCCULT GREEN", 68);
-    skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
-        processorRef.setUiSkinId(skinSelector.getSelectedId());
+        const int id = skinSelector.getSelectedId();
+        if (id <= 0) return;
+        processorRef.setUiSkinId(id);
+        artworkSelector.setSelectedId(0, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->removeValue("selectedCustomSkin");
+            skinGallerySettings->saveIfNeeded();
+        }
         applySkin();
     };
     addAndMakeVisible(skinSelector);
+
+    artworkLabel.setText("ARTWORK", juce::dontSendNotification);
+    artworkLabel.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(artworkLabel);
+    static constexpr std::array<const char*, 40> attachedArtworkNames {{
+        "WITCH HOUSE / UNDERGROUND", "CRYSTAL CASTLES / X-RAY",
+        "POP-PUNK / EMO LOGOS", "EMO SKETCH / ALT", "INDUSTRIAL / CYBER",
+        "GOTHIC METAL / LOGOS", "DARK SYNTH / SKULL", "GOTH / POST-PUNK ARCHIVE",
+        "MARILYN MANSON / PORTRAITS", "WITCH HOUSE / GLITCH", "MARILYN MANSON / HOLY WOOD",
+        "PUNK / INDUSTRIAL STREET", "INDUSTRIAL / GAS MASK", "GOTHIC TV / RITUAL",
+        "VIOLET / MEDICAL DREAMCORE", "ALT ROCK / POP-PUNK LOGOS", "PASTEL GOTH / WITCH HOUSE",
+        "EVANESCENCE / BLUE", "EVANESCENCE / STARS", "EVANESCENCE / GOTHIC",
+        "EVANESCENCE / DARK BLUE", "BIOMECH / INDUSTRIAL", "MARILYN MANSON / GREEN",
+        "INDUSTRIAL / HARDWARE", "INDUSTRIAL / BAND LOGOS", "DARK ROMANTIC / CLASSICAL",
+        "DARK GOTHIC PORTRAIT", "DARKWAVE / POST-PUNK LOGOS", "GOTH / BUTTERFLY",
+        "WITCH HOUSE / DREAMCORE", "DREAMCORE / LIMINAL", "CRYSTAL CASTLES / ARCHIVE",
+        "EVANESCENCE / GOTHIC ARCHIVE", "ROCK / GRUNGE", "CRYSTAL CASTLES / BLUE",
+        "DARK GOTHIC / MOON", "SISTERS OF MERCY / GOTHIC",
+        "GOTHIC SKELETON / ETCHING", "POST-HARDCORE / EMO", "GOTHIC / OCCULT GREEN"
+    }};
+    for (int i = 0; i < static_cast<int>(attachedArtworkNames.size()); ++i)
+        artworkSelector.addItem(attachedArtworkNames[static_cast<std::size_t>(i)], 29 + i);
+    artworkSelector.onChange = [this]
+    {
+        const int id = artworkSelector.getSelectedId();
+        if (id < 29 || id > 68) return;
+        processorRef.setUiSkinId(id);
+        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->removeValue("selectedCustomSkin");
+            skinGallerySettings->saveIfNeeded();
+        }
+        applySkin();
+    };
+    addAndMakeVisible(artworkSelector);
+
+    const int initialSkin = processorRef.getUiSkinId();
+    if (initialSkin >= 29 && initialSkin <= 68)
+        artworkSelector.setSelectedId(initialSkin, juce::dontSendNotification);
+    else
+        skinSelector.setSelectedId(juce::jlimit(1, 10, initialSkin), juce::dontSendNotification);
 
     skinGalleryButton.setTooltip("Browse artwork previews, import your own image skins, apply or remove custom skins");
     skinGalleryButton.onClick = [this]
@@ -1329,7 +1333,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGallery->onApplyFactory = [this](int skinId)
     {
         processorRef.setUiSkinId(skinId);
-        skinSelector.setSelectedId(skinId, juce::dontSendNotification);
+        artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
+        skinSelector.setSelectedId(0, juce::dontSendNotification);
         customSkinFile = {};
         customSkinImage = {};
         if (skinGallerySettings != nullptr)
@@ -1591,9 +1596,9 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
-    for (auto* label : { &modeLabel, &skinLabel, &scaleLabel, &selectorLabel, &categoryLabel })
+    for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &selectorLabel, &categoryLabel })
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
-    for (auto* combo : { &modeSelector, &skinSelector })
+    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
         combo->setColour(juce::ComboBox::backgroundColourId, panelFor(skin));
         combo->setColour(juce::ComboBox::textColourId, text);
@@ -1610,7 +1615,14 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.82f));
         b.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
-    for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &parameterPageButton })
+    for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton })
+    {
+        b->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
+        b->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff27232a));
+        b->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
+        b->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
+    }
+    for (auto* b : { &masterSwitch, &parameterPageButton })
     {
         b->setColour(juce::TextButton::buttonColourId, panelFor(skin));
         b->setColour(juce::TextButton::textColourOffId, text);
