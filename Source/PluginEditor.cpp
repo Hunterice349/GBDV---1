@@ -767,24 +767,36 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
 
     auto bounds = button.getLocalBounds().toFloat().reduced(1.5f);
     const bool powerOn = text == "SWITCH" && button.getToggleState();
+    const bool enabled = button.isEnabled();
     auto body = button.findColour(juce::TextButton::buttonColourId);
     if (powerOn) body = juce::Colour(0xff6d2636);
-    if (down) body = body.darker(0.30f);
+    if (!enabled) body = body.darker(0.38f).withAlpha(0.72f);
+    else if (down) body = body.darker(0.30f);
     else if (highlighted) body = body.brighter(0.12f);
 
-    g.setColour(juce::Colours::black.withAlpha(0.72f));
-    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 7.0f);
-    g.setGradientFill(juce::ColourGradient(body.brighter(0.34f), bounds.getTopLeft(),
-        body.darker(0.58f), bounds.getBottomRight(), false));
-    g.fillRoundedRectangle(bounds, 7.0f);
-    g.setColour(juce::Colours::white.withAlpha(down ? 0.08f : 0.24f));
+    // Recessed silicone key with a deep shadow, machined bezel and a soft
+    // top reflection. Disabled actions are visibly dim instead of looking live.
+    g.setColour(juce::Colours::black.withAlpha(enabled ? 0.78f : 0.42f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.2f : 3.0f), 7.0f);
+    g.setGradientFill(juce::ColourGradient(body.brighter(enabled ? 0.38f : 0.10f),
+        bounds.getTopLeft(), body.darker(0.58f), bounds.getBottomRight(), false));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.0f : 0.0f), 7.0f);
+    g.setColour(juce::Colours::white.withAlpha(enabled ? (down ? 0.08f : 0.25f) : 0.06f));
     g.drawRoundedRectangle(bounds.reduced(0.8f), 6.2f, 1.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.42f));
+    g.setColour(juce::Colours::black.withAlpha(0.46f));
     g.drawRoundedRectangle(bounds.reduced(2.4f), 5.0f, 0.8f);
     auto gloss = bounds.reduced(4.0f);
     gloss.setHeight(juce::jmax(2.0f, gloss.getHeight() * 0.18f));
-    g.setColour(juce::Colours::white.withAlpha(down ? 0.04f : 0.12f));
+    g.setColour(juce::Colours::white.withAlpha(enabled && !down ? 0.13f : 0.035f));
     g.fillRoundedRectangle(gloss, 2.0f);
+
+    const auto pilot = enabled ? (down ? juce::Colour(0xffffb1a9)
+        : juce::Colour(0xffff6477)) : juce::Colour(0xff55515a);
+    g.setColour(pilot.withAlpha(enabled ? 0.22f : 0.08f));
+    g.fillEllipse(bounds.getRight() - 11.0f, bounds.getY() + 5.0f, 7.0f, 7.0f);
+    g.setColour(pilot.withAlpha(enabled ? 0.95f : 0.48f));
+    g.fillEllipse(bounds.getRight() - 9.0f, bounds.getY() + 7.0f, 3.0f, 3.0f);
+
     if (powerOn)
     {
         g.setColour(juce::Colour(0xffff6d78).withAlpha(0.55f));
