@@ -1,4 +1,5 @@
 #include "SkinGalleryComponent.h"
+#include <algorithm>
 
 namespace
 {
@@ -139,6 +140,7 @@ void SkinGalleryComponent::deleteSelected()
         "Delete custom skin?", "This removes the imported image from the custom skin library.",
         "DELETE", "CANCEL"))
     {
+        if (onDelete) onDelete(file);
         file.deleteFile();
         refresh();
     }
