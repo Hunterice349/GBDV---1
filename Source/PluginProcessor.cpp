@@ -41,7 +41,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
                    std::memory_order_relaxed);
     uiScalePercent.store(normaliseUiScalePercent(uiSettingsFile->getIntValue("uiScalePercent", 100)),
                          std::memory_order_relaxed);
-    const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654049950480");
+    const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654820254480");
     const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
     effectOrderCode.store(storedOrder <= 0xffULL || !isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
                           std::memory_order_relaxed);
