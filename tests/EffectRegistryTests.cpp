@@ -60,7 +60,7 @@ void testStatusFilteringAndCapacity()
             "Chorus, Hard Clip and six new pedal DSP modules are implemented");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
             "No integrated pedal DSP module should remain in development");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 9,
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 10,
             "Unimplemented catalogue entries must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
