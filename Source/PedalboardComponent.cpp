@@ -833,7 +833,7 @@ void GBDVPedalboardComponent::addSelectedLibraryEffect()
 void GBDVPedalboardComponent::removeSelectedEffectFromChain()
 {
     processorRef.setEffectInChain(selectedEffect, false);
-    refreshTiles();
+    selectEffect(selectedEffect);
 }
 
 void GBDVPedalboardComponent::moveSelectedEffectFromHardware(int direction)
@@ -872,7 +872,7 @@ void GBDVPedalboardComponent::moveSelectedEffect(int direction)
     std::swap(order[static_cast<std::size_t>(activeSlots[static_cast<std::size_t>(selectedPosition)])],
               order[static_cast<std::size_t>(activeSlots[static_cast<std::size_t>(targetPosition)])]);
     processorRef.setEffectOrder(order);
-    refreshTiles();
+    selectEffect(selectedEffect);
 }
 
 void GBDVPedalboardComponent::selectEffectByIndex(int index)
@@ -1046,7 +1046,7 @@ void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
     if (from < to) std::rotate(order.begin() + from, order.begin() + from + 1, order.begin() + to + 1);
     else if (from > to) std::rotate(order.begin() + to, order.begin() + from, order.begin() + from + 1);
     processorRef.setEffectOrder(order);
-    refreshTiles();
+    selectEffect(selectedEffect);
 }
 
 void GBDVPedalboardComponent::paint(juce::Graphics& g)
