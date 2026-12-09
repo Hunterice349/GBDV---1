@@ -678,7 +678,8 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
     s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     // The value field is intentionally editable: click it to type an exact value.
     s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 74, 20);
-    s.setTooltip("Drag to adjust, or click the value field to type an exact value.");
+    s.setTextBoxIsEditable(true);
+    s.setTooltip("Single-click the value to type; press Enter to apply.");
     s.setColour(juce::Slider::rotarySliderFillColourId, accent);
     s.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff55505a));
     s.setColour(juce::Slider::thumbColourId, text);
@@ -692,6 +693,16 @@ void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
     currentSkin = juce::jlimit(1, 28, skin);
     animationPhase = phase;
+}
+
+juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
+{
+    auto* label = juce::LookAndFeel_V4::createSliderTextBox(slider);
+    // One left-click opens the editor. A second click is not required.
+    // Losing focus commits the typed value instead of silently discarding it.
+    label->setEditable(true, false, false);
+    label->setJustificationType(juce::Justification::centred);
+    return label;
 }
 
 void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
@@ -1225,7 +1236,8 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         }
 
         const bool available = encoderAttachments[slot] != nullptr;
-        knob.setEnabled(available);
+        if (knob.isEnabled() != available)
+            knob.setEnabled(available);
         if (!available)
         {
             knob.setRange(0.0, 1.0, 0.001);
@@ -1233,8 +1245,6 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
             knob.valueFromTextFunction = [](const juce::String&) { return 0.0; };
             knob.setValue(0.0, juce::dontSendNotification);
         }
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false,
-                             juce::jmax(36, juce::jmin(74, knob.getWidth() - 4)), 20);
     }
 }
 
