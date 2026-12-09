@@ -42,6 +42,62 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Optimize embedded skin images without removing skins
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          $images = @(Get-ChildItem -LiteralPath $skinDirectory -File -Filter "*.jpg")
+          if ($images.Count -ne 40) {
+            throw "Expected all 40 skin images; found $($images.Count). Refusing to build an incomplete skin library."
+          }
+
+          $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
+            Where-Object { $_.MimeType -eq "image/jpeg" } |
+            Select-Object -First 1
+          if ($null -eq $jpegCodec) { throw "Windows JPEG encoder is unavailable." }
+
+          $qualityEncoder = [System.Drawing.Imaging.Encoder]::Quality
+          $beforeBytes = 0L
+          $afterBytes = 0L
+          foreach ($file in $images) {
+            $beforeBytes += $file.Length
+            $tempFile = "$($file.FullName).optimized.jpg"
+            $source = $null
+            $bitmap = $null
+            $graphics = $null
+            $encoderParameters = $null
+            try {
+              $source = [System.Drawing.Image]::FromFile($file.FullName)
+              $scale = [Math]::Min(1.0, 1600.0 / [Math]::Max($source.Width, $source.Height))
+              $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
+              $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
+              $bitmap = [System.Drawing.Bitmap]::new($width, $height)
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+              $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+              $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+              $graphics.DrawImage($source, 0, 0, $width, $height)
+
+              $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
+              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]82)
+              $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
+            }
+            finally {
+              if ($null -ne $encoderParameters) { $encoderParameters.Dispose() }
+              if ($null -ne $graphics) { $graphics.Dispose() }
+              if ($null -ne $bitmap) { $bitmap.Dispose() }
+              if ($null -ne $source) { $source.Dispose() }
+            }
+
+            Move-Item -LiteralPath $tempFile -Destination $file.FullName -Force
+            $afterBytes += (Get-Item -LiteralPath $file.FullName).Length
+          }
+
+          $savedMiB = [Math]::Round(($beforeBytes - $afterBytes) / 1MB, 2)
+          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB."
+          Write-Host "Skin image data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
+
       - name: Configure CMake
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
 
