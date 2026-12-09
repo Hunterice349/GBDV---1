@@ -217,9 +217,9 @@ void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool act
 {
     if (effectIndex < 0 || effectIndex >= 11) return;
     auto mask = activeEffectMask.load(std::memory_order_relaxed);
-    if (active && std::find(getEffectOrder().begin(), getEffectOrder().end(), effectIndex) == getEffectOrder().end())
+    auto order = getEffectOrder();
+    if (active && std::find(order.begin(), order.end(), effectIndex) == order.end())
     {
-        auto order = getEffectOrder();
         bool assigned = false;
         for (std::size_t slot = 0; slot < order.size(); ++slot)
         {
