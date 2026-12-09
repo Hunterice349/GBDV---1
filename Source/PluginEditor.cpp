@@ -1039,7 +1039,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinLabel.setText("FINISH", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
-    // Smart catalogue: grouped by finish, artist/band, then visual genre.
+    // Smart catalogue: factory finishes and full-panel artwork collections.
     // IDs remain stable so saved UI state and preset compatibility are preserved.
     skinSelector.addSectionHeading("FACTORY FINISHES");
     skinSelector.addItem("IRONWORKS", 1);
