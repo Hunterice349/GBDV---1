@@ -22,6 +22,16 @@ public:
     void selectNextEffect(int direction);
     void selectEffectByIndex(int index);
     void setDisplayMode(bool modularRack);
+    int getLibraryCategoryId() const noexcept;
+    int getLibraryEffectCount() const noexcept;
+    int getLibraryEffectPosition() const noexcept;
+    juce::String getLibraryEffectName() const;
+    void setLibraryCategoryId(int categoryId);
+    void selectLibraryEffectPosition(int position);
+    void addSelectedLibraryEffect();
+    void removeSelectedEffectFromChain();
+    void moveSelectedEffectFromHardware(int direction);
+    void moveSelectedEffect(int direction);
 
 private:
     class PedalTile final : public juce::Component
@@ -41,7 +51,6 @@ private:
     bool isInterestedInDragSource(const SourceDetails&) override;
     void itemDropped(const SourceDetails&) override;
     void selectEffect(int effectIndex);
-    void moveSelectedEffect(int direction);
     void refreshTiles();
     void rebuildLibrary();
     void updateLibraryStatus();
