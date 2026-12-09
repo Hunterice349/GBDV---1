@@ -50,7 +50,8 @@ private:
     juce::TextEditor librarySearch;
     juce::ComboBox categorySelector, librarySelector, colourSelector;
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
-    std::array<std::unique_ptr<PedalTile>, 3> tiles;
+    std::array<juce::TextButton, 10> footswitches;
+    std::array<std::unique_ptr<PedalTile>, 4> tiles;
     int selectedEffect = 0;
     bool modularRack = false;
 
