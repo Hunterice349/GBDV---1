@@ -35,7 +35,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     parameters.state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
     parameters.state.setProperty("effectOrderCode", effectOrderCode.load(), nullptr);
     parameters.state.setProperty("activeEffectMask", activeEffectMask.load(), nullptr);
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 10; ++i)
         parameters.state.setProperty("pedalColor" + juce::String(i),
             pedalColorIds[static_cast<std::size_t>(i)].load(), nullptr);
 
@@ -179,7 +179,7 @@ void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool act
 
 int UniversalFXEngineAudioProcessor::getPedalColorId(int effectIndex) const noexcept
 {
-    if (effectIndex < 0 || effectIndex > 3) return 1;
+    if (effectIndex < 0 || effectIndex >= 10) return 1;
     return pedalColorIds[static_cast<std::size_t>(effectIndex)].load(std::memory_order_relaxed);
 }
 
@@ -539,29 +539,28 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             restoredState.getProperty("uiSkinId", getUiSkinId()));
         const auto restoredScale = static_cast<int>(
             restoredState.getProperty("uiScalePercent", getUiScalePercent()));
-        const auto restoredOrderCode = static_cast<int>(
-            restoredState.getProperty("effectOrderCode", effectOrderCode.load()));
-        const auto restoredMask = static_cast<int>(
-            restoredState.getProperty("activeEffectMask", activeEffectMask.load()));
-        auto restoredOrder = std::array<int, 4> {
-            restoredOrderCode & 0x03, (restoredOrderCode >> 2) & 0x03,
-            (restoredOrderCode >> 4) & 0x03, (restoredOrderCode >> 6) & 0x03
-        };
-        // Migrate sessions saved before the fourth (Hard Clip) slot existed.
-        if (restoredOrder[3] == 0)
-            restoredOrder = { 0, 1, 2, 3 };
+        const auto restoredOrderCode = static_cast<std::uint64_t>(
+            juce::jmax<juce::int64>(0, restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
+        const auto restoredMask = static_cast<std::uint32_t>(
+            static_cast<int>(restoredState.getProperty("activeEffectMask", activeEffectMask.load())));
+        std::array<int, 10> restoredOrder {};
+        if (restoredOrderCode <= 0xffULL)
+            restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
+        else
+            for (std::size_t i = 0; i < restoredOrder.size(); ++i)
+                restoredOrder[i] = static_cast<int>((restoredOrderCode >> (i * 4u)) & 0x0fu);
 
         parameters.replaceState(restoredState);
         setUiSkinId(restoredSkin);
         setUiScalePercent(restoredScale);
         setEffectOrder(restoredOrder);
-        activeEffectMask.store(restoredMask & 0x0f, std::memory_order_relaxed);
+        activeEffectMask.store(restoredMask & 0x3ffu, std::memory_order_relaxed);
         // Older sessions could have active pedals with their DSP enable flag off.
-        for (int i = 0; i < 4; ++i)
-            setEffectInChain(i, (restoredMask & (1 << i)) != 0);
+        for (int i = 0; i < 10; ++i)
+            setEffectInChain(i, (restoredMask & (1u << i)) != 0);
         if (uiSettingsFile != nullptr)
-            uiSettingsFile->setValue("activeEffectMask", restoredMask & 0x0f);
-        for (int i = 0; i < 4; ++i)
+            uiSettingsFile->setValue("activeEffectMask", static_cast<int>(restoredMask & 0x3ffu));
+        for (int i = 0; i < 10; ++i)
             setPedalColorId(i, static_cast<int>(restoredState.getProperty(
                 "pedalColor" + juce::String(i), getPedalColorId(i))));
     }
