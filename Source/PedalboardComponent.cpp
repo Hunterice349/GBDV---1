@@ -1038,7 +1038,7 @@ void GBDVPedalboardComponent::resized()
         switchRow.removeFromLeft(switchGap);
         if (i < 4)
         {
-            const int effect = std::array<int, 4> { 0, 1, 3, 2 }[static_cast<std::size_t>(i)];
+            const int effect = std::array<int, 10> { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 }[static_cast<std::size_t>(i)];
             const auto led = pedalColour(processorRef.getPedalColorId(effect));
             footswitch.setColour(juce::TextButton::buttonOnColourId, led.withAlpha(0.86f));
             footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
