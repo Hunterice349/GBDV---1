@@ -64,7 +64,7 @@ void CabinetDSP::reset() noexcept
 {
     driveGain.reset(decibelsToGain(8.0f));
     lowCut.reset(75.0f);
-    highCut.reset(7500.0f);
+    highCut.reset(std::min(7500.0f, static_cast<float>(sampleRateHz * 0.45)));
     presence.reset(0.45f);
     micBlend.reset(0.35f);
     micPosition.reset(0.5f);
@@ -81,8 +81,10 @@ void CabinetDSP::reset() noexcept
 void CabinetDSP::setParameters(const Parameters& p) noexcept
 {
     driveGain.setTarget(decibelsToGain(finiteClamp(p.driveDb, 0.0f, 30.0f, 8.0f)), rampSamples);
-    lowCut.setTarget(finiteClamp(p.lowCutHz, 20.0f, 250.0f, 75.0f), rampSamples);
-    highCut.setTarget(finiteClamp(p.highCutHz, 1500.0f, 18000.0f, 7500.0f), rampSamples);
+    const auto safeLowCut = finiteClamp(p.lowCutHz, 20.0f, 250.0f, 75.0f);
+    const auto safeHighCut = finiteClamp(p.highCutHz, 1500.0f, 18000.0f, 7500.0f);
+    lowCut.setTarget(std::min(safeLowCut, static_cast<float>(sampleRateHz * 0.20)), rampSamples);
+    highCut.setTarget(std::min(safeHighCut, static_cast<float>(sampleRateHz * 0.45)), rampSamples);
     presence.setTarget(finiteClamp(p.presence, 0.0f, 1.0f, 0.45f), rampSamples);
     micBlend.setTarget(finiteClamp(p.micBlend, 0.0f, 1.0f, 0.35f), rampSamples);
     micPosition.setTarget(finiteClamp(p.micPosition, 0.0f, 1.0f, 0.5f), rampSamples);
@@ -108,7 +110,8 @@ void CabinetDSP::processBlock(float* const* channels, int numChannels, int numSa
         const float hpA = static_cast<float>(std::exp(-twoPi * lowHz / sampleRateHz));
         const float hpB = static_cast<float>(std::exp(-twoPi * (lowHz * 1.35f) / sampleRateHz));
         const float lpA = static_cast<float>(1.0 - std::exp(-twoPi * highHz / sampleRateHz));
-        const float lpB = static_cast<float>(1.0 - std::exp(-twoPi * std::min(20000.0f, highHz * 1.38f) / sampleRateHz));
+        const float micBHighCut = std::min(highHz * 1.38f, static_cast<float>(sampleRateHz * 0.45));
+        const float lpB = static_cast<float>(1.0 - std::exp(-twoPi * micBHighCut / sampleRateHz));
 
         for (int ch = 0; ch < count; ++ch)
         {
