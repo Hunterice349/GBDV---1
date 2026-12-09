@@ -66,19 +66,27 @@ void testDryMixAndBypass()
 void testStereoMicPositionControlsPan()
 {
     constexpr int n = 8192;
-    std::vector<float> left(n, 0.2f), right(n, 0.2f);
+    std::vector<float> left(n), right(n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = 0.2f * std::sin(6.2831853f * 220.0f
+            * static_cast<float>(i) / 48000.0f);
+        left[static_cast<std::size_t>(i)] = sample;
+        right[static_cast<std::size_t>(i)] = sample;
+    }
     ufx::CabinetDSP dsp;
     dsp.prepare(48000.0, 2);
     dsp.setParameters({8.0f, 75.0f, 7500.0f, 0.45f, 0.35f, 0.0f, 0.0f, 1.0f, true});
     float* channels[] { left.data(), right.data() };
     dsp.processBlock(channels, 2, n);
-    float leftWet = 0.0f, rightWet = 0.0f;
+    float leftEnergy = 0.0f, rightEnergy = 0.0f;
     for (int i = 7000; i < n; ++i)
     {
-        leftWet += std::abs(left[static_cast<std::size_t>(i)] - 0.2f);
-        rightWet += std::abs(right[static_cast<std::size_t>(i)] - 0.2f);
+        leftEnergy += std::abs(left[static_cast<std::size_t>(i)]);
+        rightEnergy += std::abs(right[static_cast<std::size_t>(i)]);
     }
-    require(leftWet > rightWet + 0.1f, "Mic position at zero must pan cabinet return left");
+    require(leftEnergy > rightEnergy + 1.0f,
+        "Mic position at zero must place the cabinet return on the left channel");
 }
 
 
