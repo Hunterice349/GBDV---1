@@ -841,7 +841,8 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     // The effect selector is a real rotating control surface: its entire
     // top plate, directional shadow, knurling and specular reflections rotate
     // together. The neon scale beneath it remains fixed to the chassis.
-    juce::Graphics::ScopedSaveState rotatingFace(g);
+    {
+        juce::Graphics::ScopedSaveState rotatingFace(g);
     if (isModuleSelector)
         g.addTransform(juce::AffineTransform::rotation(angle, cx, cy));
 
@@ -1088,7 +1089,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             }
         }
     }
-    rotatingFace.restoreState();
+    }
 
     if (isModuleSelector)
     {
