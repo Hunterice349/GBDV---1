@@ -1091,12 +1091,50 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             g.drawLine(cx + std::cos(a) * inner, cy + std::sin(a) * inner,
                        cx + std::cos(a) * outer, cy + std::sin(a) * outer, 1.15f);
         }
+        // Directional top-plate machining: the asymmetric inlays, grooves,
+        // specular reflection and contact shadow rotate together with the cap.
+        // This makes the physical knob visibly turn instead of moving only a pointer.
+        const float capShadowX = -std::sin(angle) * r * 0.045f;
+        const float capShadowY =  std::cos(angle) * r * 0.045f;
+        g.setColour(juce::Colours::black.withAlpha(0.38f));
+        g.fillEllipse(cx - r * 0.69f + capShadowX, cy - r * 0.69f + capShadowY,
+                      r * 1.38f, r * 1.38f);
+
+        juce::ColourGradient rotatingSheen(
+            juce::Colours::white.withAlpha(0.22f), cx - r * 0.42f, cy - r * 0.48f,
+            juce::Colours::transparentBlack, cx + r * 0.38f, cy + r * 0.42f, true);
+        g.setGradientFill(rotatingSheen);
+        g.fillEllipse(cx - r * 0.68f, cy - r * 0.68f, r * 1.36f, r * 1.36f);
+
+        // A pair of engraved grip channels and a brushed-metal crescent are
+        // deliberately off-axis, so their rotation is visible at a glance.
+        for (int groove = 0; groove < 3; ++groove)
+        {
+            const float offset = static_cast<float>(groove) * r * 0.115f;
+            g.setColour(juce::Colours::black.withAlpha(0.30f));
+            g.drawLine(cx - r * 0.36f + offset, cy - r * 0.25f,
+                       cx + r * 0.10f + offset, cy - r * 0.52f, 2.0f);
+            g.setColour(juce::Colours::white.withAlpha(0.22f));
+            g.drawLine(cx - r * 0.36f + offset, cy - r * 0.27f,
+                       cx + r * 0.10f + offset, cy - r * 0.54f, 0.8f);
+        }
+        juce::Path brushedCrescent;
+        brushedCrescent.addCentredArc(cx - r * 0.12f, cy + r * 0.06f,
+                                      r * 0.48f, r * 0.31f, -0.48f,
+                                      -2.35f, 0.12f, true);
+        g.setColour(juce::Colours::white.withAlpha(0.24f));
+        g.strokePath(brushedCrescent, juce::PathStrokeType(2.2f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colours::black.withAlpha(0.22f));
+        g.drawLine(cx - r * 0.42f, cy + r * 0.18f,
+                   cx + r * 0.30f, cy + r * 0.34f, 1.8f);
+
         g.setColour(juce::Colours::black.withAlpha(0.68f));
         g.drawLine(cx + 1.2f, cy - r * 0.77f + 1.5f, cx + 1.2f, cy - r * 0.48f + 1.5f, 5.2f);
         g.setColour(juce::Colours::white.withAlpha(0.96f));
         g.drawLine(cx, cy - r * 0.78f, cx, cy - r * 0.48f, 2.4f);
-        g.setColour(accent.brighter(0.62f));
-        g.fillEllipse(cx - 2.5f, cy - r * 0.86f - 2.5f, 5.0f, 5.0f);
+        g.setColour(accent.brighter(0.72f));
+        g.fillEllipse(cx - 2.8f, cy - r * 0.86f - 2.8f, 5.6f, 5.6f);
     }
     else
     {
