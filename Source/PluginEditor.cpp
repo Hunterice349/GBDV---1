@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include <BinaryData.h>
 #include <cmath>
 
 namespace
@@ -1174,6 +1175,57 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
                                            bg.darker(0.35f), outer.getBottomRight(), false));
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
     drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
+
+    // Embedded artist artwork is painted only on the empty chassis rails.
+    // The central display and all interactive controls remain unobstructed.
+    if (skin == 16)
+    {
+        static const juce::Image crystalCastlesSticker = juce::ImageCache::getFromMemory(
+            BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpg,
+            BinaryData::_0cd44c88aec7a54237a2d8db14fb6207_jpgSize);
+
+        auto sticker = juce::Rectangle<float>(
+            outer.getX() + 18.0f * scaleFactor,
+            outer.getY() + 116.0f * scaleFactor,
+            96.0f * scaleFactor,
+            170.0f * scaleFactor);
+
+        juce::Graphics::ScopedSaveState stickerState(g);
+        g.addTransform(juce::AffineTransform::rotation(-0.035f,
+            sticker.getCentreX(), sticker.getCentreY()));
+        g.setColour(juce::Colours::black.withAlpha(0.62f));
+        g.fillRoundedRectangle(sticker.translated(3.0f * scaleFactor,
+            4.0f * scaleFactor), 4.0f * scaleFactor);
+        g.setColour(juce::Colour(0xffe9e7e4));
+        g.fillRoundedRectangle(sticker.expanded(3.0f * scaleFactor), 4.0f * scaleFactor);
+
+        if (crystalCastlesSticker.isValid())
+            g.drawImageWithin(crystalCastlesSticker,
+                juce::roundToInt(sticker.getX() + 2.0f * scaleFactor),
+                juce::roundToInt(sticker.getY() + 2.0f * scaleFactor),
+                juce::roundToInt(sticker.getWidth() - 4.0f * scaleFactor),
+                juce::roundToInt(sticker.getHeight() - 4.0f * scaleFactor),
+                juce::RectanglePlacement::centred, false);
+
+        g.setColour(juce::Colours::white.withAlpha(0.72f));
+        g.drawRoundedRectangle(sticker, 2.5f * scaleFactor, 1.0f * scaleFactor);
+
+        auto labelSticker = juce::Rectangle<float>(
+            outer.getRight() - 116.0f * scaleFactor,
+            outer.getY() + 126.0f * scaleFactor,
+            88.0f * scaleFactor,
+            36.0f * scaleFactor);
+        g.setColour(juce::Colours::black.withAlpha(0.52f));
+        g.fillRoundedRectangle(labelSticker.translated(2.0f * scaleFactor,
+            3.0f * scaleFactor), 3.0f * scaleFactor);
+        g.setColour(juce::Colour(0xffe4e1dc));
+        g.fillRoundedRectangle(labelSticker, 3.0f * scaleFactor);
+        g.setColour(juce::Colour(0xff11131a));
+        g.setFont(juce::Font(juce::FontOptions(7.5f * scaleFactor).withStyle("Bold")));
+        g.drawFittedText("CRYSTAL CASTLES  /  X-RAY",
+            labelSticker.toNearestInt().reduced(3, 1),
+            juce::Justification::centred, 2);
+    }
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(outer.reduced(3.0f * scaleFactor), 19.0f * scaleFactor, 5.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.10f));
