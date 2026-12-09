@@ -10,12 +10,16 @@ class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
     void setMaterial(int skin, float phase) noexcept;
+    void setUiScale(float scale) noexcept { uiScale = juce::jlimit(0.5f, 1.0f, scale); }
+    juce::Font getComboBoxFont(juce::ComboBox&) override;
+    juce::Font getTextButtonFont(juce::TextButton&, int buttonHeight) override;
     juce::Label* createSliderTextBox(juce::Slider&) override;
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
     void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
 private:
     int currentSkin = 2;
     float animationPhase = 0.0f;
+    float uiScale = 1.0f;
 };
 
 class UniversalFXEngineAudioProcessorEditor final : public juce::AudioProcessorEditor,
