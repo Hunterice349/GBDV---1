@@ -49,6 +49,7 @@ private:
     juce::Label sectionTitle, displayLabel, colourLabel, libraryStatus;
     juce::TextEditor librarySearch;
     juce::ComboBox categorySelector, librarySelector, colourSelector;
+    juce::TextButton previousDisplayButton { "<" }, nextDisplayButton { ">" };
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
     std::array<std::unique_ptr<PedalTile>, 3> tiles;
     int selectedEffect = 0;
