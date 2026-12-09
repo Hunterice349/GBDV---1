@@ -569,7 +569,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         const auto restoredOrderCode = static_cast<std::uint64_t>(
             juce::jmax<juce::int64>(0, restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
         const auto restoredMask = static_cast<std::uint32_t>(
-            static_cast<int>(restoredState.getProperty("activeEffectMask", activeEffectMask.load())));
+            static_cast<int>(restoredState.getProperty("activeEffectMask", static_cast<int>(activeEffectMask.load()))));
         std::array<int, 10> restoredOrder {};
         if (restoredOrderCode <= 0xffULL)
             restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
