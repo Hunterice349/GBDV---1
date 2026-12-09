@@ -190,4 +190,22 @@ if(BUILD_TESTING)
         target_compile_options(ParametricEQDSPTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME ParametricEQDSPTests COMMAND ParametricEQDSPTests)
+
+    add_executable(EffectDSPStressTests
+        tests/EffectDSPStressTests.cpp
+        Source/FX/OverdriveDSP.cpp
+        Source/FX/FuzzDSP.cpp
+        Source/FX/HardClipDSP.cpp
+        Source/FX/ChorusDSP.cpp
+        Source/FX/PedalModDSP.cpp
+        Source/FX/CabinetDSP.cpp
+        Source/FX/ParametricEQDSP.cpp
+    )
+    target_include_directories(EffectDSPStressTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(EffectDSPStressTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(EffectDSPStressTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME EffectDSPStressTests COMMAND EffectDSPStressTests)
 endif()
