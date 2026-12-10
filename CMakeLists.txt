@@ -93,6 +93,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/FX/PedalModDSP.cpp
         Source/FX/CabinetDSP.cpp
         Source/FX/ParametricEQDSP.cpp
+        Source/FX/CompressorDSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1

@@ -69,7 +69,7 @@ private:
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
     juce::TextButton moveEarlierButton { "MOVE  ←" }, moveLaterButton { "MOVE  →" };
     std::array<juce::TextButton, 10> footswitches;
-    std::array<std::unique_ptr<PedalTile>, 12> tiles;
+    std::array<std::unique_ptr<PedalTile>, 13> tiles;
     int selectedEffect = 0;
     // Stable catalogue-index mapping: the rotary position is never inferred from ComboBox internals.
     std::vector<int> libraryEffectIds;

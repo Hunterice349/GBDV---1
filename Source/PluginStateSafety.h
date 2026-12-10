@@ -15,7 +15,7 @@ inline constexpr bool isValidPedalOrderCode(std::uint64_t code) noexcept
     for (unsigned int slot = 0; slot < 10u; ++slot)
     {
         const auto effect = static_cast<unsigned int>((code >> (slot * 4u)) & 0x0fu);
-        if (effect >= 12u) return false;
+        if (effect >= 13u) return false;
         const auto bit = static_cast<std::uint16_t>(1u << effect);
         if ((seen & bit) != 0u) return false;
         seen = static_cast<std::uint16_t>(seen | bit);
@@ -44,7 +44,7 @@ inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
     std::uint64_t encoded = 0;
     for (std::size_t slot = 0; slot < order.size(); ++slot)
     {
-        if (order[slot] < 0 || order[slot] >= 12) return false;
+        if (order[slot] < 0 || order[slot] >= 13) return false;
         const auto effect = static_cast<unsigned int>(order[slot]);
         const auto bit = static_cast<std::uint16_t>(1u << effect);
         if ((seen & bit) != 0u) return false;

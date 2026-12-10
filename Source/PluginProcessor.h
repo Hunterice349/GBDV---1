@@ -13,6 +13,7 @@
 #include "FX/PedalModDSP.h"
 #include "FX/CabinetDSP.h"
 #include "FX/ParametricEQDSP.h"
+#include "FX/CompressorDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -83,7 +84,7 @@ private:
     // Bypass is stored per chain position, not per effect identity. Reordering
     // effects therefore leaves each physical footswitch attached to its slot.
     std::atomic<std::uint16_t> slotEnabledMask { 0x03ffu };
-    std::array<std::atomic<int>, 12> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5 };
+    std::array<std::atomic<int>, 13> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5, 4 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -120,8 +121,10 @@ private:
     std::array<std::array<std::atomic<float>*, 7>, 6> pedalModParameters {};
     std::array<std::atomic<float>*, 9> cabinetParameters {};
     std::array<std::atomic<float>*, 8> eqParameters {};
+    std::array<std::atomic<float>*, 8> compressorParameters {};
     ufx::CabinetDSP cabinet;
     ufx::ParametricEQDSP parametricEQ;
+    ufx::CompressorDSP compressor;
     std::array<ufx::PedalModDSP, 6> pedalModEffects {
         ufx::PedalModDSP(ufx::PedalModDSP::Mode::phaser),
         ufx::PedalModDSP(ufx::PedalModDSP::Mode::ringModulator),

@@ -15,12 +15,12 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Verified baseline inventory
 
 - 20 catalogue entries across 9 categories.
-- 12 real DSP effect indices are integrated into the signal chain:
+- 13 real DSP effect indices are integrated into the signal chain:
   - Overdrive, Fuzz, Hard Clip
   - Amp & Dual Cabinet
   - Chorus, Phaser, Ring Modulator, Flanger, Tremolo, Vibrato, Delay
-  - Parametric EQ
-- Registry status is explicit: 2 are marked user-tested (Overdrive, Fuzz), 10 are marked implemented but not user-tested, and 8 are planned (Reverb, Compressor, Stereo Width, Vocal Pitch, Vocal Formant, Vocoder, Noise Reduction, Limiter).
+  - Parametric EQ, Compressor
+- Registry status is explicit: 2 are marked user-tested (Overdrive, Fuzz), 11 are marked implemented but not user-tested, and 7 are planned (Reverb, Stereo Width, Vocal Pitch, Vocal Formant, Vocoder, Noise Reduction, Limiter).
 - 10 chain slots and 10 physical slot footswitches.
 - Current editor has 6 parameter encoders plus 2 navigation encoders (library and chain). The long-term product design calls for 10 universal parameter knobs; this is not yet the current implementation.
 - Current project includes 40 embedded factory skin images in `assets/skins/inbox`, a Skin Gallery component, image validation, lazy preview decoding, and persistent UI skin/scale settings.
@@ -30,7 +30,7 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 
 ## Known gaps — do not present as completed
 
-- Eight catalogue effects remain planned and must not be addable as if they have working DSP.
+- Seven catalogue effects remain planned and must not be addable as if they have working DSP.
 - The full envisioned top panel (two speaker visuals, central yellow VU/multifunction display, previous/next screen navigation, tube lamps with smooth glow) is not present as a dedicated implemented control-deck feature in this baseline.
 - The current parameter control bank is six encoders, not the planned ten.
 - Some category entries are placeholders by design until their DSP exists.
@@ -48,8 +48,8 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Next implementation order
 
 1. Preserve and verify the 12-effect baseline and library-to-DSP mapping; audit selector/navigation and state restoration.
-2. Fix any concrete regressions without changing DSP behavior unnecessarily.
-3. Add missing modules one at a time with independent tests and stable parameter/state integration (start with Compressor and Reverb; then Limiter and Stereo Width; vocal/restoration modules only with appropriate routing and quality).
+2. Integrate the independently tested Compressor DSP into the catalogue, APVTS, chain routing, footswitches and backward-compatible state (current milestone).
+3. Add Reverb as the next isolated DSP module; then Limiter and Stereo Width; vocal/restoration modules only with appropriate routing and quality.
 4. Restore the planned Control Deck and ten-knob hardware layout after the existing UI remains stable.
 5. Expand Skin Library presentation and categories without removing any of the 40 existing images or covering controls/display.
 
