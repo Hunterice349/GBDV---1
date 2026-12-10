@@ -52,8 +52,10 @@ public:
 
     int getUiSkinId() const noexcept { return uiSkinId.load(std::memory_order_relaxed); }
     int getUiScalePercent() const noexcept { return uiScalePercent.load(std::memory_order_relaxed); }
+    bool isOledFrameVisible() const noexcept { return oledFrameVisible.load(std::memory_order_relaxed); }
     int getWorkspaceMode() const noexcept { return workspaceMode.load(std::memory_order_relaxed); }
     void setWorkspaceMode(int mode);
+    void setOledFrameVisible(bool visible);
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
     void setCustomSkinData(const juce::String& base64Data);
@@ -81,6 +83,7 @@ private:
     std::atomic<int> workspaceMode { 1 };
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
+    std::atomic<bool> oledFrameVisible { true };
     // Lock-free audio-to-UI peak handoff; the editor consumes the maximum
     // observed block peak at its own timer rate.
     std::atomic<float> outputPeakLeft { 0.0f };

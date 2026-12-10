@@ -29,6 +29,8 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
                    std::memory_order_relaxed);
     uiScalePercent.store(normaliseUiScalePercent(uiSettingsFile->getIntValue("uiScalePercent", 100)),
                          std::memory_order_relaxed);
+    oledFrameVisible.store(uiSettingsFile->getBoolValue("oledFrameVisible", true),
+                           std::memory_order_relaxed);
     const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654820254480");
     const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
     effectOrderCode.store(storedOrder <= 0xffULL || !gbdv::state::isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
@@ -43,6 +45,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
             std::memory_order_relaxed);
     parameters.state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     parameters.state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
+    parameters.state.setProperty("oledFrameVisible", isOledFrameVisible(), nullptr);
     parameters.state.setProperty("workspaceMode", getWorkspaceMode(), nullptr);
     parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load()), nullptr);
     parameters.state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load()), nullptr);
@@ -173,6 +176,17 @@ void UniversalFXEngineAudioProcessor::setUiScalePercent(int scalePercent)
     if (uiSettingsFile != nullptr)
     {
         uiSettingsFile->setValue("uiScalePercent", safeScale);
+        uiSettingsFile->saveIfNeeded();
+    }
+}
+
+void UniversalFXEngineAudioProcessor::setOledFrameVisible(bool visible)
+{
+    oledFrameVisible.store(visible, std::memory_order_relaxed);
+    parameters.state.setProperty("oledFrameVisible", visible, nullptr);
+    if (uiSettingsFile != nullptr)
+    {
+        uiSettingsFile->setValue("oledFrameVisible", visible);
         uiSettingsFile->saveIfNeeded();
     }
 }
@@ -891,6 +905,7 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     auto state = parameters.copyState();
     state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
+    state.setProperty("oledFrameVisible", isOledFrameVisible(), nullptr);
     state.setProperty("workspaceMode", getWorkspaceMode(), nullptr);
     state.setProperty("customSkinData", getCustomSkinData(), nullptr);
     state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
@@ -922,6 +937,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             restoredState.getProperty("uiSkinId", getUiSkinId())));
         const auto restoredScale = normaliseUiScalePercent(static_cast<int>(
             restoredState.getProperty("uiScalePercent", getUiScalePercent())));
+        const auto restoredOledFrameVisible = static_cast<bool>(
+            restoredState.getProperty("oledFrameVisible", isOledFrameVisible()));
         const auto restoredWorkspaceMode = juce::jlimit(1, 2, static_cast<int>(
             restoredState.getProperty("workspaceMode", 1)));
         const auto requestedOrderCode = static_cast<std::uint64_t>(
@@ -958,6 +975,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
 
         uiSkinId.store(restoredSkin, std::memory_order_relaxed);
         uiScalePercent.store(restoredScale, std::memory_order_relaxed);
+        oledFrameVisible.store(restoredOledFrameVisible, std::memory_order_relaxed);
         workspaceMode.store(restoredWorkspaceMode, std::memory_order_relaxed);
         effectOrderCode.store(restoredOrderCode, std::memory_order_relaxed);
         activeEffectMask.store(restoredMask, std::memory_order_relaxed);
@@ -965,6 +983,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
 
         parameters.state.setProperty("uiSkinId", restoredSkin, nullptr);
         parameters.state.setProperty("uiScalePercent", restoredScale, nullptr);
+        parameters.state.setProperty("oledFrameVisible", restoredOledFrameVisible, nullptr);
         parameters.state.setProperty("workspaceMode", restoredWorkspaceMode, nullptr);
         parameters.state.setProperty("customSkinData", validatedCustomSkinData, nullptr);
         parameters.state.setProperty("effectOrderCode",

@@ -1675,6 +1675,9 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 void UniversalFXEngineAudioProcessorEditor::showScaleContextMenu(const juce::MouseEvent& event)
 {
     juce::PopupMenu menu;
+    menu.addSectionHeader("OLED DISPLAY");
+    menu.addItem(100, "SHOW OLED FRAME", true, processorRef.isOledFrameVisible());
+    menu.addSeparator();
     menu.addSectionHeader("INTERFACE SCALE");
     const int currentScale = processorRef.getUiScalePercent();
     for (std::size_t i = 0; i < scaleValues.size(); ++i)
@@ -1688,8 +1691,16 @@ void UniversalFXEngineAudioProcessorEditor::showScaleContextMenu(const juce::Mou
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target),
         [safeEditor](int result)
         {
-            if (safeEditor == nullptr || result < 1
-                || result > static_cast<int>(scaleValues.size()))
+            if (safeEditor == nullptr || result == 0)
+                return;
+            if (result == 100)
+            {
+                safeEditor->processorRef.setOledFrameVisible(
+                    !safeEditor->processorRef.isOledFrameVisible());
+                safeEditor->repaint();
+                return;
+            }
+            if (result < 1 || result > static_cast<int>(scaleValues.size()))
                 return;
             safeEditor->processorRef.setUiScalePercent(
                 scaleValues[static_cast<std::size_t>(result - 1)]);
@@ -2078,16 +2089,19 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         g.drawLine(point.x - 2.0f, point.y - 1.5f, point.x + 2.0f, point.y + 1.5f, 0.8f);
     }
 
-    auto display = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
-    g.setColour(juce::Colours::black.withAlpha(0.65f));
-    g.fillRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor);
-    g.setColour(accent.withAlpha(0.08f));
-    g.fillRoundedRectangle(display.expanded(9.0f * scaleFactor), 20.0f * scaleFactor);
-    g.setColour(accent.withAlpha(0.32f));
-    g.drawRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor, 2.0f * scaleFactor);
-    g.setColour(juce::Colours::white.withAlpha(0.12f));
-    g.drawLine(display.getX() + 14.0f, display.getY() + 2.0f,
-               display.getRight() - 14.0f, display.getY() + 2.0f, 1.0f);
+    if (processorRef.isOledFrameVisible())
+    {
+        auto display = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
+        g.setColour(juce::Colours::black.withAlpha(0.65f));
+        g.fillRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor);
+        g.setColour(accent.withAlpha(0.08f));
+        g.fillRoundedRectangle(display.expanded(9.0f * scaleFactor), 20.0f * scaleFactor);
+        g.setColour(accent.withAlpha(0.32f));
+        g.drawRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor, 2.0f * scaleFactor);
+        g.setColour(juce::Colours::white.withAlpha(0.12f));
+        g.drawLine(display.getX() + 14.0f, display.getY() + 2.0f,
+                   display.getRight() - 14.0f, display.getY() + 2.0f, 1.0f);
+    }
 
     // Recessed hardware-control deck and engraved legends.
     auto deck = juce::Rectangle<float>(outer.getX() + 28.0f * scaleFactor,
