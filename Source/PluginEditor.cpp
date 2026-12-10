@@ -2164,34 +2164,51 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     moveRightButton.setBounds(actionRow.reduced(px(3), px(2)));
 
     area.removeFromTop(px(8));
-    auto hardware = area;
-    auto left = hardware.removeFromLeft(px(340));
-    auto selectorRow = left.removeFromTop(px(166));
-    const int selectorColumnWidth = selectorRow.getWidth() / 2;
+    // Put both navigation selectors and all six parameter encoders on one
+    // shared hardware axis. Equal cells keep every rotary centre aligned at
+    // every supported UI scale instead of splitting the controls into rows.
+    auto hardware = area.reduced(px(4), 0);
+    const int cellWidth = hardware.getWidth() / 8;
+    const int labelHeight = px(17);
+    const int knobSize = px(82);
+    const int groupHeight = labelHeight + knobSize;
+    const int groupTop = hardware.getY() + juce::jmax(0, (hardware.getHeight() - groupHeight) / 2);
+    const int commonKnobCentreY = groupTop + labelHeight + knobSize / 2;
 
-    auto libraryArea = selectorRow.removeFromLeft(selectorColumnWidth);
-    categoryLabel.setBounds(libraryArea.removeFromTop(px(20)));
-    categoryKnob.setBounds(libraryArea.withSizeKeepingCentre(px(112), px(118)));
-
-    auto chainArea = selectorRow;
-    chainLabel.setBounds(chainArea.removeFromTop(px(20)));
-    chainKnob.setBounds(chainArea.withSizeKeepingCentre(px(112), px(118)));
-    parameterPageButton.setBounds(left.withSizeKeepingCentre(px(132), px(22)));
-
-    auto right = hardware.reduced(px(10), 0);
-    right.removeFromRight(px(8));
-    const int colWidth = right.getWidth() / 6;
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 8; ++i)
     {
-        auto col = right.removeFromLeft(colWidth);
-        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(px(17)));
-        auto knobBounds = juce::Rectangle<int>(0, 0, px(82), px(82))
-            .withCentre(col.getCentre());
-        auto& knob = encoders[static_cast<std::size_t>(i)];
-        knob.setBounds(knobBounds);
-        const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
+        auto col = (i == 7) ? hardware : hardware.removeFromLeft(cellWidth);
+        const auto labelBounds = col.removeFromTop(labelHeight);
+
+        if (i == 0)
+        {
+            categoryLabel.setBounds(labelBounds);
+            categoryKnob.setBounds(juce::Rectangle<int>(0, 0, knobSize, knobSize)
+                .withCentre(col.getCentreX(), commonKnobCentreY));
+        }
+        else if (i == 1)
+        {
+            chainLabel.setBounds(labelBounds);
+            chainKnob.setBounds(juce::Rectangle<int>(0, 0, knobSize, knobSize)
+                .withCentre(col.getCentreX(), commonKnobCentreY));
+        }
+        else
+        {
+            const auto slot = static_cast<std::size_t>(i - 2);
+            encoderLabels[slot].setBounds(labelBounds);
+            auto knobBounds = juce::Rectangle<int>(0, 0, knobSize, knobSize)
+                .withCentre(col.getCentreX(), commonKnobCentreY);
+            auto& knob = encoders[slot];
+            knob.setBounds(knobBounds);
+            const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
+            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
+        }
     }
+
+    // Keep parameter-page navigation below the aligned rotary bank.
+    auto navigationFooter = getLocalBounds().reduced(px(28), px(8)).removeFromBottom(px(28));
+    auto selectorFooter = navigationFooter.removeFromLeft(cellWidth * 2 + px(4));
+    parameterPageButton.setBounds(selectorFooter.withSizeKeepingCentre(px(132), px(22)));
 
     auto footer = getLocalBounds().reduced(px(30), px(8)).removeFromBottom(px(20));
     statusLabel.setBounds(footer.removeFromRight(px(250)));
