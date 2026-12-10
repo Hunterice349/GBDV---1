@@ -1,8 +1,8 @@
 # GBDV-1 Project Continuity and Recovery Baseline
 
 Stable foundation: `feature/gbdv-control-deck-rebuild-safe` at commit `a5eeef184e47416b6b11c26d1191b7ecd029719d`.
-Current recovery branch head before this UI milestone: `bbcc504bed7cfcf9924fc6f1235ce470c1e1ed44`.
-The eight-control alignment fix passed both Windows x64 VST3 Actions runs #223 and #224. The user-confirmed FL Studio checkpoint remains #219 (`3164cb33ab7a4dd6c5bb3de9777a3795e40b46b3`).
+Latest completed control-deck commits before this VU milestone: `bbcc504bed7cfcf9924fc6f1235ce470c1e1ed44` (eight-knob alignment) and `6080ad149e0073acdd34383b15e873a2cb2a99ca` (Library / Chain / Engine OLED pages).
+Both alignment validation runs #223/#224 and OLED validation runs #225/#226 passed. The user-confirmed FL Studio checkpoint remains #219 (`3164cb33ab7a4dd6c5bb3de9777a3795e40b46b3`).
 
 Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exact baseline. Do not modify `main`, the archived VST3 package, or the source baseline branch directly.
 
@@ -35,8 +35,8 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Known gaps — do not present as completed
 
 - Seven catalogue effects remain planned and must not be addable as if they have working DSP.
-- The compact OLED strip now has three truthful information pages: Library, Chain and Engine, navigated by tactile previous/next buttons. It is not yet the complete multifunction display.
-- Planned OLED pages still to implement: VU Meter and Spectrum, both driven by real audio telemetry (never a decorative simulated waveform).
+- The compact OLED strip now has four pages: Library, Chain, Engine and VU Meter. The VU page reads real post-chain output peaks through lock-free audio-to-UI atomics and shows separate left/right levels in dB; master bypass meters the pass-through signal.
+- Planned OLED page still to implement: Spectrum, driven by a real FFT analysis of audio (never a decorative simulated waveform).
 - The final chassis design has no decorative speaker visuals on the upper control deck. Cabinet speaker visuals belong only inside the Amp/Cab module.
 - The OLED frame must eventually be hideable through a UI setting.
 - The eight rotary controls are two navigation selectors plus six effect-parameter encoders; they must remain aligned and equal-sized.
@@ -57,7 +57,7 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Next implementation order
 
 1. Keep the recovered multi-effect foundation and verify library-to-DSP mapping, chain order, footswitches and state restoration.
-2. Finish the OLED control deck in isolated stages: add truthful Library / Chain / Engine navigation first, then real VU telemetry, then FFT-based Spectrum; add the hideable screen-frame setting without moving the eight aligned rotary controls.
+2. Finish the OLED control deck in isolated stages: Library / Chain / Engine and real left/right VU telemetry are implemented; next add FFT-based Spectrum, then the hideable screen-frame setting without moving the eight aligned rotary controls.
 3. Improve the pedalboard's physical module presentation while preserving all 10 chain slots, per-slot bypass, chain ordering and the existing 40 skins.
 4. Evolve Amp/Cab into a genuinely modular Amp Head + Cabinet path, then implement two independently switchable and modelled microphones with independent mix/character and stereo placement. Preserve backward compatibility for existing cabinet parameters.
 5. Add missing modulation/space/dynamics DSP (including Reverb, Limiter and Stereo Width) one isolated module at a time; planned catalogue entries must remain unavailable until real DSP and tests exist.

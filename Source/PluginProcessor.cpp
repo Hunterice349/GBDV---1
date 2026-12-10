@@ -532,6 +532,8 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     int maximumExpectedSamplesPerBlock)
 {
     juce::ignoreUnused(maximumExpectedSamplesPerBlock);
+    outputPeakLeft.store(0.0f, std::memory_order_relaxed);
+    outputPeakRight.store(0.0f, std::memory_order_relaxed);
     overdrive.prepare(sampleRate, getTotalNumOutputChannels());
     fuzz.prepare(sampleRate, getTotalNumOutputChannels());
     chorus.prepare(sampleRate, getTotalNumOutputChannels());
@@ -656,6 +658,34 @@ void UniversalFXEngineAudioProcessor::processBlock(
     juce::ignoreUnused(midiMessages);
     juce::ScopedNoDenormals noDenormals;
 
+    const auto publishOutputPeaks = [this, &buffer]() noexcept
+    {
+        float peaks[2] {};
+        const int channels = juce::jmin(buffer.getNumChannels(), 2);
+        for (int channel = 0; channel < channels; ++channel)
+        {
+            const auto* samples = buffer.getReadPointer(channel);
+            for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+            {
+                const float value = samples[sample];
+                if (std::isfinite(value))
+                    peaks[channel] = juce::jmax(peaks[channel], std::abs(value));
+            }
+        }
+
+        const auto publishMaximum = [](std::atomic<float>& destination, float peak)
+        {
+            float previous = destination.load(std::memory_order_relaxed);
+            while (previous < peak
+                   && !destination.compare_exchange_weak(previous, peak,
+                       std::memory_order_relaxed, std::memory_order_relaxed))
+            {
+            }
+        };
+        publishMaximum(outputPeakLeft, peaks[0]);
+        publishMaximum(outputPeakRight, peaks[1]);
+    };
+
     const auto inputChannels = getTotalNumInputChannels();
     const auto outputChannels = getTotalNumOutputChannels();
     for (int channel = inputChannels; channel < outputChannels; ++channel)
@@ -665,7 +695,10 @@ void UniversalFXEngineAudioProcessor::processBlock(
     // untouched preserves the incoming signal while the UI powers down.
     if (masterEnabledParameter != nullptr
         && masterEnabledParameter->load(std::memory_order_relaxed) < 0.5f)
+    {
+        publishOutputPeaks(); // master bypass passes audio through; meter the pass-through signal
         return;
+    }
 
     const ufx::OverdriveDSP::Parameters od {
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
@@ -777,6 +810,8 @@ void UniversalFXEngineAudioProcessor::processBlock(
             default: break;
         }
     }
+
+    publishOutputPeaks();
 }
 
 juce::AudioProcessorEditor* UniversalFXEngineAudioProcessor::createEditor()

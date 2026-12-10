@@ -1942,6 +1942,8 @@ void UniversalFXEngineAudioProcessorEditor::timerCallback()
     animationPhase += 0.022f;
     if (animationPhase > 6.2831853f) animationPhase -= 6.2831853f;
     materialLookAndFeel.setMaterial(processorRef.getUiSkinId(), animationPhase);
+    pedalboard.updateMeterTelemetry(processorRef.consumeOutputPeakLeft(),
+                                    processorRef.consumeOutputPeakRight());
     refreshHardwareControls();
     refreshPowerState();
     repaint();

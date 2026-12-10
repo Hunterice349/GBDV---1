@@ -45,6 +45,8 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState& getParameterState() noexcept { return parameters; }
+    float consumeOutputPeakLeft() noexcept { return outputPeakLeft.exchange(0.0f, std::memory_order_relaxed); }
+    float consumeOutputPeakRight() noexcept { return outputPeakRight.exchange(0.0f, std::memory_order_relaxed); }
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     int getUiSkinId() const noexcept { return uiSkinId.load(std::memory_order_relaxed); }
@@ -78,6 +80,10 @@ private:
     std::atomic<int> workspaceMode { 1 };
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
+    // Lock-free audio-to-UI peak handoff; the editor consumes the maximum
+    // observed block peak at its own timer rate.
+    std::atomic<float> outputPeakLeft { 0.0f };
+    std::atomic<float> outputPeakRight { 0.0f };
     std::array<std::atomic<int>, 9> knobStyleIds {};
     std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
     std::atomic<std::uint32_t> activeEffectMask { 0x07 };

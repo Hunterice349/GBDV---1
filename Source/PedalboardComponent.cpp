@@ -568,8 +568,8 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         button->setTooltip("Switch OLED display page");
         addAndMakeVisible(*button);
     }
-    displayPreviousButton.setTooltip("Previous OLED page: Library, Chain or Engine");
-    displayNextButton.setTooltip("Next OLED page: Library, Chain or Engine");
+    displayPreviousButton.setTooltip("Previous OLED page: Library, Chain, Engine or VU Meter");
+    displayNextButton.setTooltip("Next OLED page: Library, Chain, Engine or VU Meter");
     displayPreviousButton.onClick = [this] { setDisplayPage(-1); };
     displayNextButton.onClick = [this] { setDisplayPage(1); };
 
@@ -1013,9 +1013,21 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 
 void GBDVPedalboardComponent::setDisplayPage(int direction)
 {
-    displayPage = (displayPage + (direction < 0 ? 2 : 1)) % 3;
+    displayPage = (displayPage + (direction < 0 ? 3 : 1)) % 4;
     updateDisplayText();
     repaint();
+}
+
+void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPeak)
+{
+    const auto safePeak = [](float value) noexcept
+    {
+        return std::isfinite(value) ? juce::jlimit(0.0f, 4.0f, value) : 0.0f;
+    };
+    displayPeakLeft = juce::jmax(safePeak(leftPeak), displayPeakLeft * 0.84f);
+    displayPeakRight = juce::jmax(safePeak(rightPeak), displayPeakRight * 0.84f);
+    if (displayPage == 3)
+        updateDisplayText();
 }
 
 void GBDVPedalboardComponent::updateDisplayText()
@@ -1043,10 +1055,32 @@ void GBDVPedalboardComponent::updateDisplayText()
                     + " OF " + juce::String(getChainEffectCount());
             break;
         }
-        default:
+        case 2:
             pageText = "ENGINE  /  13 DSP MODULES  /  "
                 + juce::String(getChainEffectCount()) + " IN CHAIN  /  10 SLOTS";
             break;
+        default:
+        {
+            const auto toDb = [](float peak)
+            {
+                return peak > 1.0e-6f
+                    ? 20.0f * std::log10(peak) : -120.0f;
+            };
+            const auto makeBar = [](float peak)
+            {
+                const int filled = juce::jlimit(0, 12,
+                    juce::roundToInt(juce::jlimit(0.0f, 1.0f, peak) * 12.0f));
+                juce::String bar;
+                for (int i = 0; i < 12; ++i)
+                    bar += i < filled ? "|" : ".";
+                return bar;
+            };
+            pageText = "VU  L [" + makeBar(displayPeakLeft) + "] "
+                + juce::String(toDb(displayPeakLeft), 1) + " dB"
+                + "    R [" + makeBar(displayPeakRight) + "] "
+                + juce::String(toDb(displayPeakRight), 1) + " dB";
+            break;
+        }
     }
 
     displayLabel.setText(workspace + "  •  " + pageText, juce::dontSendNotification);
@@ -1360,9 +1394,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     }
     const float markerY = screen.getBottom() - 3.0f;
     const float markerWidth = juce::jmax(3.0f, (screen.getWidth() - 18.0f) / 9.0f);
-    for (int page = 0; page < 3; ++page)
+    for (int page = 0; page < 4; ++page)
     {
-        const float x = screen.getCentreX() + (static_cast<float>(page) - 1.0f) * 9.0f;
+        const float x = screen.getCentreX() + (static_cast<float>(page) - 1.5f) * 7.0f;
         g.setColour(page == displayPage ? accent.withAlpha(0.95f)
                                         : juce::Colours::white.withAlpha(0.22f));
         g.fillRoundedRectangle(x - markerWidth * 0.5f, markerY, markerWidth, 1.4f, 0.7f);
