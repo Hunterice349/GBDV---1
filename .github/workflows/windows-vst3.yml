@@ -49,10 +49,10 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/archive"
           $images = @(Get-ChildItem -LiteralPath $skinDirectory -File -Filter "*.jpg")
           if ($images.Count -ne 40) {
-            throw "Expected all 40 skin images; found $($images.Count). Refusing to build an incomplete skin library."
+            throw "Expected all 40 archived factory skin images; found $($images.Count). Refusing to build an incomplete skin library."
           }
 
           $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
