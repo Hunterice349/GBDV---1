@@ -25,7 +25,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     options.osxLibrarySubFolder = "Application Support";
     uiSettingsFile = std::make_unique<juce::PropertiesFile>(options);
 
-    uiSkinId.store(juce::jlimit(1, 182, uiSettingsFile->getIntValue("uiSkinId", 2)),
+    uiSkinId.store(normaliseUiSkinId(uiSettingsFile->getIntValue("uiSkinId", 2)),
                    std::memory_order_relaxed);
     uiScalePercent.store(normaliseUiScalePercent(uiSettingsFile->getIntValue("uiScalePercent", 100)),
                          std::memory_order_relaxed);
@@ -128,9 +128,18 @@ int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) n
     return best;
 }
 
+int UniversalFXEngineAudioProcessor::normaliseUiSkinId(int skinId) noexcept
+{
+    // Legacy factory artwork IDs 29..68 now point at the first 40 entries
+    // in the replacement library, preserving older FL Studio project states.
+    if (skinId >= 29 && skinId <= 68)
+        return 69 + (skinId - 29);
+    return juce::jlimit(1, 182, skinId);
+}
+
 void UniversalFXEngineAudioProcessor::setUiSkinId(int skinId)
 {
-    const auto safeSkin = juce::jlimit(1, 182, skinId);
+    const auto safeSkin = normaliseUiSkinId(skinId);
     uiSkinId.store(safeSkin, std::memory_order_relaxed);
     parameters.state.setProperty("uiSkinId", safeSkin, nullptr);
     if (uiSettingsFile != nullptr)
@@ -933,7 +942,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             return;
 
         auto restoredState = juce::ValueTree::fromXml(*xml);
-        const auto restoredSkin = juce::jlimit(1, 182, static_cast<int>(
+        const auto restoredSkin = normaliseUiSkinId(static_cast<int>(
             restoredState.getProperty("uiSkinId", getUiSkinId())));
         const auto restoredScale = normaliseUiScalePercent(static_cast<int>(
             restoredState.getProperty("uiScalePercent", getUiScalePercent())));
