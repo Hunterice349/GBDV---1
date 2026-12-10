@@ -1982,62 +1982,32 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.setGradientFill(juce::ColourGradient(panel.brighter(0.16f), outer.getTopLeft(),
                                            bg.darker(0.35f), outer.getBottomRight(), false));
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
-    drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
+    // Factory and user artwork are full chassis finishes, not small decals.
+    // The parent paints this surface first; JUCE then paints the display,
+    // rotary controls, buttons, switches and labels as child components above it.
+    const bool factoryArtworkSelected = skin >= 69 && skin <= 182;
+    const auto factoryArtwork = factoryArtworkSelected ? artistStickerForSkin(skin) : juce::Image{};
+    const juce::Image* surfaceArtwork = customSkinImage.isValid()
+        ? &customSkinImage
+        : (factoryArtwork.isValid() ? &factoryArtwork : nullptr);
 
-    // Factory artwork is a physical chassis sticker in the reserved left bay.
-    // It is deliberately smaller than the panel and stays clear of the display,
-    // pedalboard, knobs, switches and labels.
-    if (skin >= 69 && skin <= 182)
+    if (surfaceArtwork != nullptr && surfaceArtwork->isValid())
     {
-        const auto sticker = artistStickerForSkin(skin);
-        if (sticker.isValid())
-        {
-            auto decal = juce::Rectangle<float>(
-                outer.getX() + 16.0f * scaleFactor,
-                outer.getY() + 106.0f * scaleFactor,
-                132.0f * scaleFactor,
-                164.0f * scaleFactor);
-
-            g.setColour(juce::Colours::black.withAlpha(0.58f));
-            g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor,
-                                                    4.0f * scaleFactor),
-                                   7.0f * scaleFactor);
-            g.setColour(juce::Colour(0xff171319));
-            g.fillRoundedRectangle(decal, 7.0f * scaleFactor);
-
-            juce::Graphics::ScopedSaveState stickerState(g);
-            juce::Path stickerClip;
-            stickerClip.addRoundedRectangle(decal.reduced(4.0f * scaleFactor),
-                                            4.0f * scaleFactor);
-            g.reduceClipRegion(stickerClip);
-            g.drawImageWithin(sticker,
-                juce::roundToInt(decal.getX() + 5.0f * scaleFactor),
-                juce::roundToInt(decal.getY() + 5.0f * scaleFactor),
-                juce::roundToInt(decal.getWidth() - 10.0f * scaleFactor),
-                juce::roundToInt(decal.getHeight() - 10.0f * scaleFactor),
-                juce::RectanglePlacement::centred, false);
-            g.setColour(juce::Colours::white.withAlpha(0.58f));
-            g.drawRoundedRectangle(decal, 7.0f * scaleFactor, 1.0f * scaleFactor);
-        }
+        const auto surfaceBounds = outer.reduced(5.0f * scaleFactor);
+        juce::Graphics::ScopedSaveState artworkState(g);
+        juce::Path chassisClip;
+        chassisClip.addRoundedRectangle(surfaceBounds, 18.0f * scaleFactor);
+        g.reduceClipRegion(chassisClip);
+        g.drawImageWithin(*surfaceArtwork,
+            surfaceBounds.getXAs<int>(),
+            surfaceBounds.getYAs<int>(),
+            surfaceBounds.getWidthAs<int>(),
+            surfaceBounds.getHeightAs<int>(),
+            juce::RectanglePlacement::fillDestination, false);
     }
-    // User artwork is rendered as a removable chassis decal in the reserved
-    // left-side bay. It never overlaps the display or interactive controls.
-    if (customSkinImage.isValid())
+    else
     {
-        auto decal = juce::Rectangle<float>(outer.getX() + 20.0f * scaleFactor,
-            outer.getY() + 112.0f * scaleFactor, 112.0f * scaleFactor, 142.0f * scaleFactor);
-        g.setColour(juce::Colours::black.withAlpha(0.62f));
-        g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor, 4.0f * scaleFactor), 5.0f);
-        g.setColour(juce::Colour(0xffded8d2));
-        g.fillRoundedRectangle(decal, 5.0f);
-        g.drawImageWithin(customSkinImage,
-            juce::roundToInt(decal.getX() + 4.0f * scaleFactor),
-            juce::roundToInt(decal.getY() + 4.0f * scaleFactor),
-            juce::roundToInt(decal.getWidth() - 8.0f * scaleFactor),
-            juce::roundToInt(decal.getHeight() - 8.0f * scaleFactor),
-            juce::RectanglePlacement::centred, false);
-        g.setColour(juce::Colours::white.withAlpha(0.62f));
-        g.drawRoundedRectangle(decal, 5.0f, 1.0f);
+        drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
     }
 
     g.setColour(juce::Colours::black.withAlpha(0.55f));
