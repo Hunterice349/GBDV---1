@@ -1060,14 +1060,19 @@ void GBDVPedalboardComponent::updateLibraryStatus()
         libraryStatus.setText("NO MATCHES  /  TRY ANOTHER SEARCH", juce::dontSendNotification);
         return;
     }
+
     const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
+    const auto selectedName = item.label.toUpperCase();
+
     if (item.isCategory)
-        libraryStatus.setText("CATEGORY  /  " + item.label.toUpperCase()
+        libraryStatus.setText("CATEGORY  /  " + selectedName
             + "  /  TURN TO BROWSE DEVICES", juce::dontSendNotification);
     else if (getLibraryNavigationEffectIndex() >= 0)
-        libraryStatus.setText("READY  /  CLICK ADD FX TO INSERT", juce::dontSendNotification);
+        libraryStatus.setText("SELECTED  /  " + selectedName
+            + "  /  READY TO ADD", juce::dontSendNotification);
     else
-        libraryStatus.setText("COMING SOON  /  DSP NOT AVAILABLE YET", juce::dontSendNotification);
+        libraryStatus.setText("COMING SOON  /  " + selectedName
+            + "  /  DSP NOT AVAILABLE", juce::dontSendNotification);
 }
 
 void GBDVPedalboardComponent::refreshTiles()
