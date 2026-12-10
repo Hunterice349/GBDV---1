@@ -1405,11 +1405,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         artworkSelector.setSelectedId(0, juce::dontSendNotification);
         customSkinFile = {};
         customSkinImage = {};
-        if (skinGallerySettings != nullptr)
-        {
-            skinGallerySettings->removeValue("selectedCustomSkin");
-            skinGallerySettings->saveIfNeeded();
-        }
+        processorRef.setCustomSkinData({});
+
         applySkin();
     };
     skinSelector.setLookAndFeel(&materialLookAndFeel);
@@ -1444,11 +1441,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         skinSelector.setSelectedId(0, juce::dontSendNotification);
         customSkinFile = {};
         customSkinImage = {};
-        if (skinGallerySettings != nullptr)
-        {
-            skinGallerySettings->removeValue("selectedCustomSkin");
-            skinGallerySettings->saveIfNeeded();
-        }
+        processorRef.setCustomSkinData({});
+
         applySkin();
     };
     artworkSelector.setLookAndFeel(&materialLookAndFeel);
@@ -1479,20 +1473,17 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGalleryButton.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinGalleryButton);
 
-    juce::PropertiesFile::Options skinOptions;
-    skinOptions.applicationName = "GBDV1SkinGallery";
-    skinOptions.filenameSuffix = ".settings";
-    skinOptions.folderName = "Hunterice Audio";
-    skinOptions.osxLibrarySubFolder = "Application Support";
-    skinGallerySettings = std::make_unique<juce::PropertiesFile>(skinOptions);
-    const auto storedCustomSkin = skinGallerySettings->getValue("selectedCustomSkin");
-    if (storedCustomSkin.isNotEmpty())
+    const auto storedCustomSkinData = processorRef.getCustomSkinData();
+    if (storedCustomSkinData.isNotEmpty() && storedCustomSkinData.length() <= 7 * 1024 * 1024)
     {
-        customSkinFile = juce::File(storedCustomSkin);
-        if (customSkinFile.existsAsFile())
-            customSkinImage = juce::ImageFileFormat::loadFrom(customSkinFile);
-        else
-            customSkinFile = {};
+        juce::MemoryBlock decodedSkin;
+        if (decodedSkin.fromBase64Encoding(storedCustomSkinData)
+            && decodedSkin.getSize() <= 5u * 1024u * 1024u)
+        {
+            customSkinImage = juce::ImageFileFormat::loadFrom(decodedSkin.getData(), decodedSkin.getSize());
+            if (!customSkinImage.isValid())
+                processorRef.setCustomSkinData({});
+        }
     }
 
     const auto customSkinDirectory = juce::File::getSpecialLocation(
@@ -1503,10 +1494,16 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     {
         customSkinFile = file;
         customSkinImage = file.existsAsFile() ? juce::ImageFileFormat::loadFrom(file) : juce::Image();
-        if (skinGallerySettings != nullptr)
+        juce::MemoryBlock encodedSkin;
+        if (customSkinFile.existsAsFile() && customSkinFile.getSize() > 0
+            && customSkinFile.getSize() <= 5u * 1024u * 1024u
+            && encodedSkin.loadFromFile(customSkinFile))
+            processorRef.setCustomSkinData(encodedSkin.toBase64Encoding());
+        else
         {
-            skinGallerySettings->setValue("selectedCustomSkin", customSkinFile.getFullPathName());
-            skinGallerySettings->saveIfNeeded();
+            customSkinFile = {};
+            customSkinImage = {};
+            processorRef.setCustomSkinData({});
         }
         repaint();
     };
@@ -1517,11 +1514,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         skinSelector.setSelectedId(0, juce::dontSendNotification);
         customSkinFile = {};
         customSkinImage = {};
-        if (skinGallerySettings != nullptr)
-        {
-            skinGallerySettings->removeValue("selectedCustomSkin");
-            skinGallerySettings->saveIfNeeded();
-        }
+        processorRef.setCustomSkinData({});
+
         applySkin();
     };
     skinGallery->onDelete = [this](const juce::File& file)
@@ -1530,11 +1524,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         {
             customSkinFile = {};
             customSkinImage = {};
-            if (skinGallerySettings != nullptr)
-            {
-                skinGallerySettings->removeValue("selectedCustomSkin");
-                skinGallerySettings->saveIfNeeded();
-            }
+            processorRef.setCustomSkinData({});
             repaint();
         }
     };

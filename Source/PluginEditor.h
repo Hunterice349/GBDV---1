@@ -92,7 +92,6 @@ private:
     std::unique_ptr<SkinGalleryComponent> skinGallery;
     juce::Image customSkinImage;
     juce::File customSkinFile;
-    std::unique_ptr<juce::PropertiesFile> skinGallerySettings;
     std::array<juce::TextButton, 6> scaleButtons;
     GBDVKnobSlider categoryKnob, chainKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };

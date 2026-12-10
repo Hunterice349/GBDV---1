@@ -50,6 +50,8 @@ public:
     int getUiScalePercent() const noexcept { return uiScalePercent.load(std::memory_order_relaxed); }
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
+    void setCustomSkinData(const juce::String& base64Data);
+    juce::String getCustomSkinData() const;
     int getKnobStyle(int knobIndex) const noexcept;
     void setKnobStyle(int knobIndex, int styleIndex);
 
@@ -68,6 +70,7 @@ private:
 
     juce::AudioProcessorValueTreeState parameters;
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
+    juce::String customSkinDataBase64;
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
     std::array<std::atomic<int>, 9> knobStyleIds {};

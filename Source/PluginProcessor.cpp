@@ -146,6 +146,22 @@ void UniversalFXEngineAudioProcessor::setUiSkinId(int skinId)
     }
 }
 
+void UniversalFXEngineAudioProcessor::setCustomSkinData(const juce::String& base64Data)
+{
+    constexpr std::size_t maxEmbeddedSkinBytes = 5u * 1024u * 1024u;
+    if (base64Data.length() > 7 * 1024 * 1024) return;
+    juce::MemoryBlock decoded;
+    if (base64Data.isNotEmpty()
+        && (!decoded.fromBase64Encoding(base64Data) || decoded.getSize() > maxEmbeddedSkinBytes)) return;
+    customSkinDataBase64 = base64Data;
+    parameters.state.setProperty("customSkinData", customSkinDataBase64, nullptr);
+}
+
+juce::String UniversalFXEngineAudioProcessor::getCustomSkinData() const
+{
+    return customSkinDataBase64;
+}
+
 void UniversalFXEngineAudioProcessor::setUiScalePercent(int scalePercent)
 {
     const auto safeScale = normaliseUiScalePercent(scalePercent);
@@ -757,6 +773,7 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     auto state = parameters.copyState();
     state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
+    state.setProperty("customSkinData", customSkinDataBase64, nullptr);
     state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load(std::memory_order_relaxed)), nullptr);
@@ -797,7 +814,18 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
 
         parameters.replaceState(restoredState);
+        const auto restoredCustomSkinData = restoredState.getProperty("customSkinData").toString();
+        customSkinDataBase64.clear();
+        if (restoredCustomSkinData.length() <= 7 * 1024 * 1024)
+        {
+            juce::MemoryBlock decodedSkin;
+            if (restoredCustomSkinData.isEmpty()
+                || (decodedSkin.fromBase64Encoding(restoredCustomSkinData)
+                    && decodedSkin.getSize() <= 5u * 1024u * 1024u))
+                customSkinDataBase64 = restoredCustomSkinData;
+        }
         setUiSkinId(restoredSkin);
+        parameters.state.setProperty("customSkinData", customSkinDataBase64, nullptr);
         setUiScalePercent(restoredScale);
         for (int i = 0; i < 9; ++i)
             setKnobStyle(i, static_cast<int>(restoredState.getProperty(
