@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "SkinImageSafety.h"
 #include "PluginEditor.h"
 
 #include <algorithm>
@@ -153,7 +154,8 @@ void UniversalFXEngineAudioProcessor::setCustomSkinData(const juce::String& base
     if (base64Data.length() > 7 * 1024 * 1024) return;
     juce::MemoryBlock decoded;
     if (base64Data.isNotEmpty()
-        && (!decoded.fromBase64Encoding(base64Data) || decoded.getSize() > maxEmbeddedSkinBytes)) return;
+        && (!decoded.fromBase64Encoding(base64Data) || decoded.getSize() > maxEmbeddedSkinBytes
+            || !SkinImageSafety::isSafeData(decoded.getData(), decoded.getSize()))) return;
     {
         const juce::ScopedLock lock(customSkinDataLock);
         customSkinDataBase64 = base64Data;
@@ -835,7 +837,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             juce::MemoryBlock decodedSkin;
             if (restoredCustomSkinData.isEmpty()
                 || (decodedSkin.fromBase64Encoding(restoredCustomSkinData)
-                    && decodedSkin.getSize() <= 5u * 1024u * 1024u))
+                    && decodedSkin.getSize() <= SkinImageSafety::maxFileBytes
+                    && SkinImageSafety::isSafeData(decodedSkin.getData(), decodedSkin.getSize())))
                 validatedCustomSkinData = restoredCustomSkinData;
         }
 

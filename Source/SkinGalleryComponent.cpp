@@ -1,4 +1,5 @@
 #include "SkinGalleryComponent.h"
+#include "SkinImageSafety.h"
 #include <BinaryData.h>
 #include <algorithm>
 
@@ -128,7 +129,7 @@ void SkinGalleryComponent::refresh()
         // Keep only file metadata here. Image decoding is deferred until a row
         // becomes visible or the user selects the skin for a preview.
         if (file.existsAsFile() && file.getSize() > 0
-            && file.getSize() <= 20 * 1024 * 1024)
+            && file.getSize() <= static_cast<juce::int64>(SkinImageSafety::maxFileBytes))
             entries.push_back({ file.getFileName(), file, 0, nullptr, 0 });
     }
 
@@ -164,15 +165,13 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
         image = juce::ImageFileFormat::loadFrom(
             entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
     }
-    else if (entry.file.existsAsFile() && entry.file.getSize() > 0
-             && entry.file.getSize() <= 20 * 1024 * 1024)
+    else if (entry.file.existsAsFile())
     {
-        image = juce::ImageFileFormat::loadFrom(entry.file);
+        image = SkinImageSafety::loadFromFile(entry.file);
     }
 
     // Reject pathological decoded dimensions and retain only compact previews.
-    if (!image.isValid() || image.getWidth() > 12000 || image.getHeight() > 12000
-        || static_cast<long long>(image.getWidth()) * image.getHeight() > 64000000)
+    if (!image.isValid())
         return {};
 
     constexpr int maxPreviewDimension = 320;
@@ -275,10 +274,12 @@ void SkinGalleryComponent::importImages()
             for (const auto& source : selected)
             {
                 if (!source.existsAsFile() || !isSupportedSkinImage(source)
-                    || source.getSize() <= 0 || source.getSize() > 20 * 1024 * 1024)
+                    || source.getSize() <= 0
+                    || source.getSize() > static_cast<juce::int64>(SkinImageSafety::maxFileBytes))
                     continue;
-                const auto decoded = juce::ImageFileFormat::loadFrom(source);
-                if (!decoded.isValid() || decoded.getWidth() > 12000 || decoded.getHeight() > 12000)
+                // Validate dimensions from the bounded file header before decoding.
+                const auto decoded = SkinImageSafety::loadFromFile(source);
+                if (!decoded.isValid())
                     continue;
                 auto target = safeThis->skinDirectory.getNonexistentChildFile(
                     source.getFileNameWithoutExtension(), source.getFileExtension(), false);

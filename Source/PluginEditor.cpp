@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "SkinImageSafety.h"
 #include <BinaryData.h>
 #include <cmath>
 #include <array>
@@ -1483,7 +1484,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         if (decodedSkin.fromBase64Encoding(storedCustomSkinData)
             && decodedSkin.getSize() <= 5u * 1024u * 1024u)
         {
-            customSkinImage = juce::ImageFileFormat::loadFrom(decodedSkin.getData(), decodedSkin.getSize());
+            customSkinImage = SkinImageSafety::loadFromData(decodedSkin.getData(), decodedSkin.getSize());
             if (!customSkinImage.isValid())
                 processorRef.setCustomSkinData({});
         }
@@ -1496,11 +1497,9 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGallery->onApply = [this](const juce::File& file)
     {
         customSkinFile = file;
-        customSkinImage = file.existsAsFile() ? juce::ImageFileFormat::loadFrom(file) : juce::Image();
+        customSkinImage = SkinImageSafety::loadFromFile(file);
         juce::MemoryBlock encodedSkin;
-        if (customSkinFile.existsAsFile() && customSkinFile.getSize() > 0
-            && customSkinFile.getSize() <= 5u * 1024u * 1024u
-            && customSkinFile.loadFileAsData(encodedSkin))
+        if (customSkinImage.isValid() && file.loadFileAsData(encodedSkin))
             processorRef.setCustomSkinData(encodedSkin.toBase64Encoding());
         else
         {
