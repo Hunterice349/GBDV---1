@@ -13,10 +13,8 @@ on:
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
       - feature/effect-quality-value-entry
-      - feature/gbdv-114-skin-integration
       - feature/gbdv-control-deck-rebuild-safe
       - feature/gbdv-foundation-recovery
-      - feature/gbdv-114-skin-integration
       - feature/gbdv-20-slot-premium-upgrade
       - test/effect-dsp-hardening
   pull_request:
@@ -113,34 +111,33 @@ jobs:
           }
           Write-Host "Validated 114 unique catalogue entries and 114 corresponding artwork files."
 
-      - name: Optimize embedded skin images without removing skins
+      - name: Optimize the 114 embedded artwork files safely
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/archive"
-          $images = @(Get-ChildItem -LiteralPath $skinDirectory -File -Filter "*.jpg")
-          if ($images.Count -ne 40) {
-            throw "Expected all 40 archived factory skin images; found $($images.Count). Refusing to build an incomplete skin library."
+          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          $images = @(Get-ChildItem -LiteralPath $skinDirectory -File | Sort-Object Name)
+          if ($images.Count -ne 114) {
+            throw "Expected exactly 114 staged artwork files; found $($images.Count)."
           }
 
           $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
             Where-Object { $_.MimeType -eq "image/jpeg" } |
             Select-Object -First 1
           if ($null -eq $jpegCodec) { throw "Windows JPEG encoder is unavailable." }
-
           $qualityEncoder = [System.Drawing.Imaging.Encoder]::Quality
           $beforeBytes = 0L
           $afterBytes = 0L
           foreach ($file in $images) {
             $beforeBytes += $file.Length
-            $tempFile = "$($file.FullName).optimized.jpg"
+            $tempFile = "$($file.FullName).optimized"
             $source = $null
             $bitmap = $null
             $graphics = $null
             $encoderParameters = $null
             try {
               $source = [System.Drawing.Image]::FromFile($file.FullName)
-              $scale = [Math]::Min(1.0, 1024.0 / [Math]::Max($source.Width, $source.Height))
+              $scale = [Math]::Min(1.0, 768.0 / [Math]::Max($source.Width, $source.Height))
               $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
               $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
               $bitmap = [System.Drawing.Bitmap]::new($width, $height)
@@ -150,9 +147,13 @@ jobs:
               $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
               $graphics.DrawImage($source, 0, 0, $width, $height)
 
-              $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
-              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]60)
-              $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
+              if ($file.Extension -ieq ".jpg") {
+                $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
+                $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]48)
+                $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
+              } else {
+                $bitmap.Save($tempFile, [System.Drawing.Imaging.ImageFormat]::Png)
+              }
             }
             finally {
               if ($null -ne $encoderParameters) { $encoderParameters.Dispose() }
@@ -160,14 +161,14 @@ jobs:
               if ($null -ne $bitmap) { $bitmap.Dispose() }
               if ($null -ne $source) { $source.Dispose() }
             }
-
             Move-Item -LiteralPath $tempFile -Destination $file.FullName -Force
             $afterBytes += (Get-Item -LiteralPath $file.FullName).Length
           }
-
-          $savedMiB = [Math]::Round(($beforeBytes - $afterBytes) / 1MB, 2)
-          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB (max 1024 px, JPEG quality 60)."
-          Write-Host "Skin image data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
+          Write-Host "Optimized all 114 artwork files (max 768 px; JPEG quality 48; PNG transparency preserved)."
+          Write-Host "Artwork data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
+          if ($afterBytes -gt 8500000) {
+            throw "Optimized 114-artwork library exceeds the 8.5 MB asset budget; refusing an oversized VST3 build."
+          }
 
       - name: Configure CMake
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
