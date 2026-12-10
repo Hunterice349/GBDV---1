@@ -827,74 +827,6 @@ void drawKnobStyleDetails(juce::Graphics& g, int style, float cx, float cy,
 }
 
 
-void drawHardwareSidePlate(juce::Graphics& g, juce::Rectangle<float> bounds,
-                           juce::Colour accent, bool outputSide, float scale)
-{
-    if (bounds.getWidth() < 54.0f * scale || bounds.getHeight() < 90.0f * scale)
-        return;
-
-    const float radius = 8.0f * scale;
-    g.setColour(juce::Colours::black.withAlpha(0.62f));
-    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f * scale), radius);
-    g.setGradientFill(juce::ColourGradient(
-        juce::Colour(0xff34313a), bounds.getTopLeft(),
-        juce::Colour(0xff090a0f), bounds.getBottomRight(), false));
-    g.fillRoundedRectangle(bounds, radius);
-    g.setColour(accent.withAlpha(0.30f));
-    g.drawRoundedRectangle(bounds, radius, 1.2f * scale);
-    g.setColour(juce::Colours::white.withAlpha(0.12f));
-    g.drawLine(bounds.getX() + 6.0f * scale, bounds.getY() + 2.0f * scale,
-               bounds.getRight() - 6.0f * scale, bounds.getY() + 2.0f * scale, 0.8f * scale);
-
-    auto title = bounds.reduced(5.0f * scale).removeFromTop(22.0f * scale);
-    g.setColour(juce::Colours::white.withAlpha(0.76f));
-    g.setFont(juce::Font(juce::FontOptions(8.5f * scale).withStyle("Bold")));
-    g.drawText(outputSide ? "OUTPUT" : "INPUT", title.toNearestInt(),
-               juce::Justification::centred, false);
-
-    auto ventArea = bounds.reduced(11.0f * scale, 32.0f * scale);
-    const int ventCount = 7;
-    const float ventGap = 5.0f * scale;
-    const float ventHeight = juce::jmax(1.4f * scale,
-        (ventArea.getHeight() - ventGap * static_cast<float>(ventCount - 1)) / ventCount);
-    for (int i = 0; i < ventCount; ++i)
-    {
-        auto vent = juce::Rectangle<float>(ventArea.getX(),
-            ventArea.getY() + static_cast<float>(i) * (ventHeight + ventGap),
-            ventArea.getWidth(), ventHeight);
-        g.setColour(juce::Colours::black.withAlpha(0.70f));
-        g.fillRoundedRectangle(vent, ventHeight * 0.5f);
-        g.setColour(juce::Colours::white.withAlpha(0.13f));
-        g.drawLine(vent.getX() + 2.0f * scale, vent.getY(),
-                   vent.getRight() - 2.0f * scale, vent.getY(), 0.6f * scale);
-    }
-
-    const float lampSize = 4.0f * scale;
-    const float lampY = bounds.getBottom() - 13.0f * scale;
-    for (int i = 0; i < 2; ++i)
-    {
-        const float lampX = bounds.getCentreX() + (i == 0 ? -8.0f : 4.0f) * scale;
-        g.setColour(accent.withAlpha(0.20f));
-        g.fillEllipse(lampX - lampSize, lampY - lampSize,
-                      lampSize * 2.0f, lampSize * 2.0f);
-        g.setColour(accent.withAlpha(0.82f));
-        g.fillEllipse(lampX - lampSize * 0.52f, lampY - lampSize * 0.52f,
-                      lampSize * 1.04f, lampSize * 1.04f);
-    }
-
-    for (const auto point : { bounds.getTopLeft().translated(5.0f * scale, 5.0f * scale),
-                              bounds.getTopRight().translated(-5.0f * scale, 5.0f * scale),
-                              bounds.getBottomLeft().translated(5.0f * scale, -5.0f * scale),
-                              bounds.getBottomRight().translated(-5.0f * scale, -5.0f * scale) })
-    {
-        g.setColour(juce::Colours::black.withAlpha(0.68f));
-        g.fillEllipse(point.x - 2.0f * scale, point.y - 2.0f * scale,
-                      4.0f * scale, 4.0f * scale);
-        g.setColour(juce::Colours::white.withAlpha(0.24f));
-        g.drawLine(point.x - 1.0f * scale, point.y,
-                   point.x + 1.0f * scale, point.y, 0.55f * scale);
-    }
-}
 
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 {
@@ -2149,21 +2081,6 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             g.fillRect(outer.toNearestInt());
         }
     }
-    // Physical side plates frame the central display without entering its hit
-    // area. The left decal remains layered above the plate as a removable skin.
-    const auto sideDisplay = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
-    const float sideInset = 13.0f * scaleFactor;
-    const auto leftSidePlate = juce::Rectangle<float>(
-        outer.getX() + sideInset, sideDisplay.getY(),
-        juce::jmax(0.0f, sideDisplay.getX() - outer.getX() - sideInset - 8.0f * scaleFactor),
-        sideDisplay.getHeight());
-    const auto rightSidePlate = juce::Rectangle<float>(
-        sideDisplay.getRight() + 8.0f * scaleFactor, sideDisplay.getY(),
-        juce::jmax(0.0f, outer.getRight() - sideDisplay.getRight() - sideInset - 8.0f * scaleFactor),
-        sideDisplay.getHeight());
-    drawHardwareSidePlate(g, leftSidePlate, accent, false, scaleFactor);
-    drawHardwareSidePlate(g, rightSidePlate, accent, true, scaleFactor);
-
     // User artwork is rendered as a removable chassis decal in the reserved
     // left-side bay. It never overlaps the display or interactive controls.
     if (customSkinImage.isValid())
