@@ -110,6 +110,8 @@ void SkinGalleryComponent::refresh()
                 appendTags(item.getProperty("mood", {}), "MOOD");
                 if (categorySummary.isEmpty())
                     categorySummary = "PENDING VISUAL CLASSIFICATION";
+                if (item.getProperty("status", {}).toString() == "pending_visual_review")
+                    categorySummary = "PENDING VISUAL REVIEW  |  " + categorySummary;
 
                 const auto expectedFileName = juce::File(source).getFileName();
                 const char* data = nullptr;
