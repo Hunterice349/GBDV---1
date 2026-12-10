@@ -138,7 +138,7 @@ jobs:
             $encoderParameters = $null
             try {
               $source = [System.Drawing.Image]::FromFile($file.FullName)
-              $scale = [Math]::Min(1.0, 768.0 / [Math]::Max($source.Width, $source.Height))
+              $scale = [Math]::Min(1.0, 704.0 / [Math]::Max($source.Width, $source.Height))
               $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
               $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
               $bitmap = [System.Drawing.Bitmap]::new($width, $height)
@@ -150,7 +150,7 @@ jobs:
 
               if ($file.Extension -ieq ".jpg") {
                 $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
-                $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]48)
+                $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]38)
                 $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
               } else {
                 $bitmap.Save($tempFile, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -165,7 +165,7 @@ jobs:
             Move-Item -LiteralPath $tempFile -Destination $file.FullName -Force
             $afterBytes += (Get-Item -LiteralPath $file.FullName).Length
           }
-          Write-Host "Optimized all 114 artwork files (max 768 px; JPEG quality 48; PNG transparency preserved)."
+          Write-Host "Optimized all 114 artwork files (max 704 px; JPEG quality 38; PNG transparency preserved)."
           Write-Host "Artwork data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
           if ($afterBytes -gt 8500000) {
             throw "Optimized 114-artwork library exceeds the 8.5 MB asset budget; refusing an oversized VST3 build."
