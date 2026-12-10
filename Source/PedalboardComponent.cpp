@@ -1,10 +1,114 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
+#include <BinaryData.h>
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
+struct FactoryArtworkDescriptor { const char* fileName; const char* displayName; };
+
+const std::array<FactoryArtworkDescriptor, 40>& getFactoryArtworkDescriptors()
+{
+    static constexpr std::array<FactoryArtworkDescriptor, 40> artwork {{
+        { "08a820fc79158054746f1126e5e61c6c.jpg", "WITCH HOUSE / UNDERGROUND" },
+        { "0cd44c88aec7a54237a2d8db14fb6207.jpg", "CRYSTAL CASTLES / X-RAY" },
+        { "0ff4ae6b71b4974c4d99f2e39942544b.jpg", "POP-PUNK / EMO LOGOS" },
+        { "10f63a9b42612201c588e736003883ed.jpg", "EMO SKETCH / ALT" },
+        { "1364b4049517aa1f927f74786593a616.jpg", "INDUSTRIAL / CYBER" },
+        { "19bbee7d8524a2f9ff71b7febfc66006.jpg", "GOTHIC METAL / LOGOS" },
+        { "200b5993857bfd700872acc40171624f.jpg", "DARK SYNTH / SKULL" },
+        { "2c5ec09337235e3ab07aac7e4514f2eb.jpg", "GOTH / POST-PUNK ARCHIVE" },
+        { "312aef71d722d085349ae6d37c02ea75.jpg", "MARILYN MANSON / PORTRAITS" },
+        { "3cca208286e6af663a973c5d8b116a94.jpg", "WITCH HOUSE / GLITCH" },
+        { "3d1510c86574ab238bee223436e38a62.jpg", "MARILYN MANSON / HOLY WOOD" },
+        { "3d39d80a46d36fbab066dd5b5d895fb2.jpg", "PUNK / INDUSTRIAL STREET" },
+        { "3ed39890c50493ef41660ea8fe2ccb76.jpg", "INDUSTRIAL / GAS MASK" },
+        { "52700343d80f64f92e3bb0ef14732a1e.jpg", "GOTHIC TV / RITUAL" },
+        { "532e9df350e4a048b3463551e3d78dc7.jpg", "VIOLET / MEDICAL DREAMCORE" },
+        { "6a4c495661d6041d3e8719b7bf965802.jpg", "ALT ROCK / POP-PUNK LOGOS" },
+        { "6b30cef178658f831a8550603206e75a.jpg", "PASTEL GOTH / WITCH HOUSE" },
+        { "73715aab40b5db6910a26f16e44cafba.jpg", "EVANESCENCE / BLUE" },
+        { "7de2432e60623f6c4e9795a869259723.jpg", "EVANESCENCE / STARS" },
+        { "7eb837b4cc3b5626521c3b763cde8abd.jpg", "EVANESCENCE / GOTHIC" },
+        { "80dc44bd930febe4474161fd0af6a909.jpg", "EVANESCENCE / DARK BLUE" },
+        { "8a4addf89d6629d22bd6314284c5cac7.jpg", "BIOMECH / INDUSTRIAL" },
+        { "9dbdf7d6aa56b8dc987b7cfe1d38af16.jpg", "MARILYN MANSON / GREEN" },
+        { "9e90b5d8f8799d8166bdff8215ed9763.jpg", "INDUSTRIAL / HARDWARE" },
+        { "a4de25b2c11b26762a793951f81c4f1d.jpg", "INDUSTRIAL / BAND LOGOS" },
+        { "a9d01a78be0bd1cfd0e8a00ec7840186.jpg", "DARK ROMANTIC / CLASSICAL" },
+        { "aade6bb2ec10a595994a0802953ae21c.jpg", "DARK GOTHIC PORTRAIT" },
+        { "ad4c82f134465ddefcbc4c2ab2ca963a.jpg", "DARKWAVE / POST-PUNK LOGOS" },
+        { "b25c4fd0bce33a827183f94f94976cdd.jpg", "GOTH / BUTTERFLY" },
+        { "b27012f6cc56394d7fa2bbb8dffd21ec.jpg", "WITCH HOUSE / DREAMCORE" },
+        { "b322396ddf7094ee0c5ad4127c3372f2.jpg", "DREAMCORE / LIMINAL" },
+        { "c2626abc280936aa6072a743353bd6e6.jpg", "CRYSTAL CASTLES / ARCHIVE" },
+        { "d142abab1082b92b23bc9b6b075efb2f.jpg", "EVANESCENCE / GOTHIC ARCHIVE" },
+        { "d4da317814bb24824b22df08e6b2bf14.jpg", "ROCK / GRUNGE" },
+        { "d6520215b83965483a2cd3820f88a123.jpg", "CRYSTAL CASTLES / BLUE" },
+        { "d66b08121c1f6343931c29767e09b0a9.jpg", "DARK GOTHIC / MOON" },
+        { "d7e88b6050414d117a1168a0d4af97dc.jpg", "SISTERS OF MERCY / GOTHIC" },
+        { "dbc9be59f2308b64f6eedfeb7a88d7d2.jpg", "GOTHIC SKELETON / ETCHING" },
+        { "e8ca7c6f51eb137988299f663bf36b1a.jpg", "POST-HARDCORE / EMO" },
+        { "f8e777ed2de4a28e9487e64bd67a3768.jpg", "GOTHIC / OCCULT GREEN" }
+    }};
+    return artwork;
+}
+
+juce::String getFactoryArtworkName(int index)
+{
+    return getFactoryArtworkDescriptors()[static_cast<std::size_t>(
+        juce::jlimit(0, 39, index))].displayName;
+}
+
+juce::Image getFactoryArtworkPreview(int index)
+{
+    struct CacheEntry { int index = -1; juce::Image image; };
+    static std::array<CacheEntry, 8> cache {};
+    static std::size_t replacementIndex = 0;
+    const int safeIndex = juce::jlimit(0, 39, index);
+    for (const auto& entry : cache)
+        if (entry.index == safeIndex && entry.image.isValid())
+            return entry.image;
+
+    const auto& descriptor = getFactoryArtworkDescriptors()[static_cast<std::size_t>(safeIndex)];
+    const char* imageData = nullptr;
+    int imageDataSize = 0;
+    for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+    {
+        const auto* original = BinaryData::originalFilenames[resource];
+        if (original != nullptr
+            && juce::File(original).getFileName().equalsIgnoreCase(descriptor.fileName))
+        {
+            imageData = BinaryData::getNamedResource(BinaryData::namedResourceList[resource],
+                                                     imageDataSize);
+            break;
+        }
+    }
+    if (imageData == nullptr || imageDataSize <= 0)
+        return {};
+
+    auto image = juce::ImageFileFormat::loadFrom(
+        imageData, static_cast<std::size_t>(imageDataSize));
+    if (!image.isValid())
+        return {};
+
+    constexpr int maxPreviewDimension = 240;
+    const int largestDimension = juce::jmax(image.getWidth(), image.getHeight());
+    if (largestDimension > maxPreviewDimension)
+    {
+        const float scale = static_cast<float>(maxPreviewDimension)
+            / static_cast<float>(largestDimension);
+        image = image.rescaled(
+            juce::jmax(1, juce::roundToInt(image.getWidth() * scale)),
+            juce::jmax(1, juce::roundToInt(image.getHeight() * scale)),
+            juce::Graphics::highResamplingQuality);
+    }
+    cache[replacementIndex] = { safeIndex, image };
+    replacementIndex = (replacementIndex + 1) % cache.size();
+    return image;
+}
+
 juce::String effectName(int index)
 {
     static const juce::StringArray names {
@@ -548,6 +652,8 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e)
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
     : processorRef(p)
 {
+    const int initialSkin = processorRef.getUiSkinId();
+    librarySkinPosition = initialSkin >= 29 && initialSkin <= 68 ? initialSkin - 29 : 0;
     sectionTitle.setText("SIGNAL CHAIN", juce::dontSendNotification);
     sectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xfff4e9e9));
     sectionTitle.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
@@ -1135,7 +1241,7 @@ void GBDVPedalboardComponent::updateDisplayText()
     switch (displayPage)
     {
         case 0:
-            pageText = "LIBRARY  /  " + categorySelector.getText().toUpperCase();
+            pageText = "SKIN LIBRARY  /  40 FACTORY ARTWORKS";
             break;
         case 1:
             pageText = "CHAIN SELECT  /  " + effectName(selectedEffect).toUpperCase();
@@ -1468,32 +1574,82 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 
     if (displayPage == 0)
     {
-        const auto selectedLabel = getLibraryNavigationLabel().toUpperCase();
-        const int effect = getLibraryNavigationEffectIndex();
-        const bool ready = effect >= 0;
-        auto category = content.removeFromLeft(content.getWidth() * 0.27f);
-        g.setColour(accent.withAlpha(0.15f));
-        g.fillRoundedRectangle(category, 3.0f);
-        g.setColour(accent);
-        g.setFont(smallBold);
-        g.drawFittedText("CATEGORY", category.toNearestInt().reduced(4, 1),
-                         juce::Justification::centredLeft, 1);
-        g.setColour(textColour);
-        g.setFont(normalFont);
-        g.drawFittedText(categorySelector.getText().toUpperCase(),
-                         category.toNearestInt().reduced(4, 12),
-                         juce::Justification::centredLeft, 1);
+        librarySkinHeroBounds = {};
+        librarySkinThumbBounds.fill(juce::Rectangle<float> {});
+        librarySkinThumbIndices.fill(-1);
 
-        content.removeFromLeft(7.0f);
-        auto state = content.removeFromRight(juce::jmin(112.0f, content.getWidth() * 0.25f));
-        g.setColour(ready ? juce::Colour(0xff7ee0aa) : juce::Colour(0xffffb36b));
-        g.setFont(smallBold);
-        g.drawFittedText(ready ? "DSP READY" : "PLANNED",
-                         state.toNearestInt(), juce::Justification::centredRight, 1);
-        g.setColour(textColour);
-        g.setFont(normalFont);
-        g.drawFittedText(selectedLabel, content.toNearestInt(),
-                         juce::Justification::centredLeft, 1);
+        auto gallery = content.reduced(1.0f, 0.0f);
+        const float heroWidth = juce::jlimit(92.0f, 154.0f, gallery.getWidth() * 0.24f);
+        librarySkinHeroBounds = gallery.removeFromLeft(heroWidth).reduced(2.0f, 1.0f);
+        auto hero = librarySkinHeroBounds;
+        g.setColour(juce::Colours::black.withAlpha(0.42f));
+        g.fillRoundedRectangle(hero.translated(0.0f, 1.5f), 3.0f);
+        g.setColour(juce::Colour(0xff25141d));
+        g.fillRoundedRectangle(hero, 3.0f);
+        const auto selectedImage = getFactoryArtworkPreview(librarySkinPosition);
+        if (selectedImage.isValid())
+        {
+            g.saveState();
+            g.reduceClipRegion(hero.toNearestInt().reduced(1));
+            g.drawImageWithin(selectedImage, hero.getX() + 1.0f, hero.getY() + 1.0f,
+                              hero.getWidth() - 2.0f, hero.getHeight() - 2.0f,
+                              juce::RectanglePlacement::centred);
+            g.restoreState();
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.78f));
+        g.fillRect(hero.getX() + 1.0f, hero.getBottom() - 13.0f,
+                   juce::jmax(0.0f, hero.getWidth() - 2.0f), 12.0f);
+        g.setColour(juce::Colour(0xffffc0ad));
+        g.setFont(juce::Font(juce::FontOptions(6.7f).withStyle("Bold")));
+        g.drawFittedText("TAP TO APPLY", hero.toNearestInt().withTrimmedTop(
+            juce::jmax(0, juce::roundToInt(hero.getHeight() - 13.0f))).reduced(2, 0),
+            juce::Justification::centred, 1);
+        g.setColour(accent.withAlpha(0.94f));
+        g.drawRoundedRectangle(hero, 3.0f, 1.1f);
+
+        gallery.removeFromLeft(5.0f);
+        const float gap = 3.0f;
+        const float thumbWidth = (gallery.getWidth() - gap * 4.0f) / 5.0f;
+        for (int i = 0; i < 5; ++i)
+        {
+            const int offset = i < 2 ? i - 2 : i - 1;
+            const int artworkIndex = (librarySkinPosition + offset + 40) % 40;
+            auto tile = gallery.removeFromLeft(thumbWidth).reduced(1.0f, 1.0f);
+            librarySkinThumbBounds[static_cast<std::size_t>(i)] = tile;
+            librarySkinThumbIndices[static_cast<std::size_t>(i)] = artworkIndex;
+            const auto thumbnail = getFactoryArtworkPreview(artworkIndex);
+            g.setColour(juce::Colours::black.withAlpha(0.46f));
+            g.fillRoundedRectangle(tile.translated(0.0f, 1.2f), 2.5f);
+            g.setColour(juce::Colour(0xff19151d));
+            g.fillRoundedRectangle(tile, 2.5f);
+            if (thumbnail.isValid())
+            {
+                g.saveState();
+                g.reduceClipRegion(tile.toNearestInt().reduced(1));
+                g.drawImageWithin(thumbnail, tile.getX() + 1.0f, tile.getY() + 1.0f,
+                                  tile.getWidth() - 2.0f, tile.getHeight() - 2.0f,
+                                  juce::RectanglePlacement::centred);
+                g.restoreState();
+            }
+            g.setColour(juce::Colours::black.withAlpha(0.70f));
+            g.fillRect(tile.getX() + 1.0f, tile.getBottom() - 11.0f,
+                       juce::jmax(0.0f, tile.getWidth() - 2.0f), 10.0f);
+            g.setColour(textColour.withAlpha(0.96f));
+            g.setFont(juce::Font(juce::FontOptions(6.2f).withStyle("Bold")));
+            g.drawFittedText(getFactoryArtworkName(artworkIndex),
+                tile.toNearestInt().withTrimmedTop(
+                    juce::jmax(0, juce::roundToInt(tile.getHeight() - 11.0f))).reduced(2, 0),
+                juce::Justification::centred, 1);
+            g.setColour(artworkIndex == librarySkinPosition
+                ? accent : juce::Colours::white.withAlpha(0.22f));
+            g.drawRoundedRectangle(tile, 2.5f, artworkIndex == librarySkinPosition ? 1.1f : 0.6f);
+            gallery.removeFromLeft(gap);
+        }
+
+        g.setColour(mutedColour);
+        g.setFont(juce::Font(juce::FontOptions(6.4f)));
+        g.drawText("40 ARTWORKS  /  SCROLL TO BROWSE  /  SELECT A PHOTO, TAP PREVIEW TO APPLY",
+            content.toNearestInt(), juce::Justification::centredRight, false);
     }
     else if (displayPage == 1)
     {
@@ -1645,6 +1801,46 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         g.drawLine(b.getX() + 4, y, b.getRight() - 4, y, 0.5f);
 }
 
+void GBDVPedalboardComponent::mouseDown(const juce::MouseEvent& event)
+{
+    if (displayPage != 0 || !oledBounds.contains(event.getPosition()))
+        return;
+
+    const auto point = event.position;
+    for (std::size_t i = 0; i < librarySkinThumbBounds.size(); ++i)
+    {
+        if (librarySkinThumbBounds[i].contains(point)
+            && librarySkinThumbIndices[i] >= 0)
+        {
+            librarySkinPosition = librarySkinThumbIndices[i];
+            updateDisplayText();
+            repaint();
+            return;
+        }
+    }
+
+    if (librarySkinHeroBounds.contains(point))
+    {
+        const int skinId = 29 + juce::jlimit(0, 39, librarySkinPosition);
+        if (onApplyLibrarySkin)
+            onApplyLibrarySkin(skinId);
+        repaint();
+    }
+}
+
+void GBDVPedalboardComponent::mouseWheelMove(
+    const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+{
+    if (displayPage != 0 || !oledBounds.contains(event.getPosition())
+        || std::abs(wheel.deltaY) < 0.001f)
+        return;
+
+    const int direction = wheel.deltaY > 0.0f ? -1 : 1;
+    librarySkinPosition = (librarySkinPosition + direction + 40) % 40;
+    updateDisplayText();
+    repaint();
+}
+
 void GBDVPedalboardComponent::resized()
 {
     const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 820.0f);
@@ -1655,9 +1851,9 @@ void GBDVPedalboardComponent::resized()
     displayPreviousButton.setBounds(top.removeFromLeft(px(24)).reduced(px(1), px(2)));
     displayNextButton.setBounds(top.removeFromRight(px(24)).reduced(px(1), px(2)));
     displayLabel.setBounds(top.reduced(px(2), 0));
-    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(40))
+    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(72))
         .expanded(px(3), px(2));
-    area.removeFromTop(px(42));
+    area.removeFromTop(px(74));
     area.removeFromTop(px(5));
     auto row = area.removeFromTop(juce::jmin(px(70), area.getHeight() / 2));
     const auto order = processorRef.getEffectOrder();

@@ -1358,6 +1358,18 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     : juce::AudioProcessorEditor(p), processorRef(p), pedalboard(p)
 {
     addAndMakeVisible(pedalboard);
+    pedalboard.onApplyLibrarySkin = [this](int skinId)
+    {
+        if (skinId < 29 || skinId > 68)
+            return;
+        processorRef.setUiSkinId(skinId);
+        artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
+        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        processorRef.setCustomSkinData({});
+        applySkin();
+    };
     scaleContextListener.onPopup = [this](const juce::MouseEvent& event)
     {
         if (dynamic_cast<const GBDVKnobSlider*>(event.originalComponent) != nullptr)
