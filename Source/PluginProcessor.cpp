@@ -806,29 +806,28 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             return;
 
         auto restoredState = juce::ValueTree::fromXml(*xml);
-        const auto restoredSkin = static_cast<int>(
-            restoredState.getProperty("uiSkinId", getUiSkinId()));
-        const auto restoredScale = static_cast<int>(
-            restoredState.getProperty("uiScalePercent", getUiScalePercent()));
+        const auto restoredSkin = juce::jlimit(1, 68, static_cast<int>(
+            restoredState.getProperty("uiSkinId", getUiSkinId())));
+        const auto restoredScale = normaliseUiScalePercent(static_cast<int>(
+            restoredState.getProperty("uiScalePercent", getUiScalePercent())));
         const auto restoredWorkspaceMode = juce::jlimit(1, 2, static_cast<int>(
             restoredState.getProperty("workspaceMode", 1)));
         const auto restoredOrderCode = static_cast<std::uint64_t>(
-            juce::jmax<juce::int64>(0, restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
+            juce::jmax<juce::int64>(0,
+                restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
         const auto restoredMask = static_cast<std::uint32_t>(
-            static_cast<int>(restoredState.getProperty("activeEffectMask", static_cast<int>(activeEffectMask.load()))));
+            static_cast<int>(restoredState.getProperty(
+                "activeEffectMask", static_cast<int>(activeEffectMask.load())))) & 0x0fffu;
         const auto restoredSlotMask = static_cast<std::uint16_t>(
             static_cast<int>(restoredState.getProperty("slotEnabledMask", 0x03ff))) & 0x03ffu;
+
         std::array<int, 10> restoredOrder {};
-        if (restoredOrderCode <= 0xffULL)
+        if (restoredOrderCode <= 0xffULL || !isValidPedalOrderCode(restoredOrderCode))
             restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
         else
             for (std::size_t i = 0; i < restoredOrder.size(); ++i)
                 restoredOrder[i] = static_cast<int>((restoredOrderCode >> (i * 4u)) & 0x0fu);
 
-        if (!isValidPedalOrderCode(restoredOrderCode))
-            restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
-
-        parameters.replaceState(restoredState);
         const auto restoredCustomSkinData = restoredState.getProperty("customSkinData").toString();
         juce::String validatedCustomSkinData;
         if (restoredCustomSkinData.length() <= 7 * 1024 * 1024)
@@ -839,32 +838,63 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
                     && decodedSkin.getSize() <= 5u * 1024u * 1024u))
                 validatedCustomSkinData = restoredCustomSkinData;
         }
+
+        // Replace the APVTS tree first so host automation parameters are restored
+        // from the project. The non-parameter UI/chain state below is then
+        // normalised without writing project-specific values into global prefs.
+        parameters.replaceState(restoredState);
+
         {
             const juce::ScopedLock lock(customSkinDataLock);
             customSkinDataBase64 = validatedCustomSkinData;
         }
-        setUiSkinId(restoredSkin);
-        parameters.state.setProperty("customSkinData", validatedCustomSkinData, nullptr);
-        setUiScalePercent(restoredScale);
-        setWorkspaceMode(restoredWorkspaceMode);
-        for (int i = 0; i < 9; ++i)
-            setKnobStyle(i, static_cast<int>(restoredState.getProperty(
-                "knobStyle" + juce::String(i), 0)));
-        setEffectOrder(restoredOrder);
-        activeEffectMask.store(restoredMask & 0xfffu, std::memory_order_relaxed);
+
+        uiSkinId.store(restoredSkin, std::memory_order_relaxed);
+        uiScalePercent.store(restoredScale, std::memory_order_relaxed);
+        workspaceMode.store(restoredWorkspaceMode, std::memory_order_relaxed);
+        effectOrderCode.store(restoredOrderCode <= 0xffULL
+                                  || !isValidPedalOrderCode(restoredOrderCode)
+                              ? defaultPedalOrderCode : restoredOrderCode,
+                              std::memory_order_relaxed);
+        activeEffectMask.store(restoredMask, std::memory_order_relaxed);
         slotEnabledMask.store(restoredSlotMask, std::memory_order_relaxed);
-        // Older sessions could have active pedals with their DSP enable flag off.
-        for (int i = 0; i < 12; ++i)
-            setEffectInChain(i, (restoredMask & (1u << i)) != 0);
-        if (uiSettingsFile != nullptr)
+
+        parameters.state.setProperty("uiSkinId", restoredSkin, nullptr);
+        parameters.state.setProperty("uiScalePercent", restoredScale, nullptr);
+        parameters.state.setProperty("workspaceMode", restoredWorkspaceMode, nullptr);
+        parameters.state.setProperty("customSkinData", validatedCustomSkinData, nullptr);
+        parameters.state.setProperty("effectOrderCode",
+            static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
+        parameters.state.setProperty("activeEffectMask", static_cast<int>(restoredMask), nullptr);
+        parameters.state.setProperty("slotEnabledMask", static_cast<int>(restoredSlotMask), nullptr);
+
+        for (int i = 0; i < 9; ++i)
         {
-            uiSettingsFile->setValue("activeEffectMask", static_cast<int>(restoredMask & 0xfffu));
-            uiSettingsFile->setValue("slotEnabledMask", static_cast<int>(restoredSlotMask));
-            uiSettingsFile->saveIfNeeded();
+            const int style = juce::jlimit(0, 13, static_cast<int>(
+                restoredState.getProperty("knobStyle" + juce::String(i), 0)));
+            knobStyleIds[static_cast<std::size_t>(i)].store(style, std::memory_order_relaxed);
+            parameters.state.setProperty("knobStyle" + juce::String(i), style, nullptr);
         }
+
+        // Keep legacy projects coherent when their chain mask and per-effect
+        // enable parameters disagree. Do not notify the host during restoration.
+        static constexpr std::array<const char*, 12> enableIds {
+            "enabled", "fuzzEnabled", "chorusEnabled", "clipEnabled",
+            "phaserEnabled", "ringEnabled", "flangerEnabled", "tremoloEnabled",
+            "vibratoEnabled", "delayEnabled", "cabEnabled", "eqEnabled"
+        };
+        for (int i = 0; i < static_cast<int>(enableIds.size()); ++i)
+            if (auto* parameter = parameters.getParameter(enableIds[static_cast<std::size_t>(i)]))
+                parameter->setValue((restoredMask & (1u << i)) != 0u ? 1.0f : 0.0f);
+
         for (int i = 0; i < 12; ++i)
-            setPedalColorId(i, static_cast<int>(restoredState.getProperty(
-                "pedalColor" + juce::String(i), getPedalColorId(i))));
+        {
+            const int colour = juce::jlimit(1, 8, static_cast<int>(
+                restoredState.getProperty("pedalColor" + juce::String(i),
+                                          getPedalColorId(i))));
+            pedalColorIds[static_cast<std::size_t>(i)].store(colour, std::memory_order_relaxed);
+            parameters.state.setProperty("pedalColor" + juce::String(i), colour, nullptr);
+        }
     }
 }
 
