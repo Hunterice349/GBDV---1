@@ -1,10 +1,12 @@
 # Skin collections
 
-The plugin exposes exactly two built-in skin collections:
+The plugin keeps two independent visual systems:
 
-1. **Factory finishes** — the ten original chassis finishes selected with the FACTORY control.
-2. **Attached artwork** — the 40 supplied image assets in `inbox/`, selected independently with the ARTWORK control or browsed in the artwork gallery.
+1. **Factory finishes** — the ten built-in chassis finishes.
+2. **Attached artwork** — the 40 currently embedded artwork images, preserved in `archive/` so existing builds and saved UI selections remain compatible.
 
-The former artist/genre folder placeholders are retired. The original 40 images remain unchanged in `inbox/`; they are not deleted or overwritten.
+## Replacing attached artwork
 
-Additional images imported from the plugin's gallery are stored separately in the user's application-data folder and can be removed there.
+Upload replacement images to `inbox/`. Do not delete or edit the archive while preparing the replacements. Once the new images are uploaded, they can be reviewed, classified, given descriptive filenames, and then integrated into the embedded artwork collection in a separate validated change.
+
+Supported image formats: PNG, JPG/JPEG and GIF. Do not upload executables or archives.

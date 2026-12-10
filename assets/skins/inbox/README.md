@@ -1,9 +1,12 @@
-# Attached artwork collection
+# New artwork inbox
 
-This folder contains the 40 original images supplied for the plugin's attached-artwork skin collection.
+Upload replacement skin/artwork images directly into this folder.
 
-- Keep original image files unchanged.
-- The artwork is selectable independently from the ten factory finishes.
-- The plugin uses the embedded copies for the ARTWORK selector and artwork gallery.
-- Supported imported gallery formats: PNG, JPG/JPEG and GIF.
-- Do not upload executable files or archives here.
+- You may upload images with their original filenames; they do not need to be renamed first.
+- Images will be reviewed visually and renamed descriptively after upload.
+- Classification will include visible genre, atmosphere, aesthetic, band/artist/musician where identifiable.
+- Keep the original image content unchanged; only filenames and project metadata may be adjusted.
+- Supported formats: PNG, JPG/JPEG and GIF.
+- Do not upload executables, archives, or unrelated files.
+
+The current working artwork remains safely preserved in `../archive/` until replacements pass review and build validation.
