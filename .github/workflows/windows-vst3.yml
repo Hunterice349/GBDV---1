@@ -108,6 +108,31 @@ jobs:
       - name: Run DSP tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Validate VST3 compatibility with pluginval
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "pluginval_Windows.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "pluginval"
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip" -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+
+          $validator = Get-ChildItem -LiteralPath $extract -Filter "pluginval.exe" -Recurse -File | Select-Object -First 1
+          if ($null -eq $validator) {
+            throw "pluginval.exe was not found in the pinned v1.0.4 Windows release archive."
+          }
+
+          $pluginBundle = Join-Path $env:GITHUB_WORKSPACE "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/Hunterice Records - GBDV-1.vst3"
+          if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
+            throw "Built VST3 bundle was not found: $pluginBundle"
+          }
+
+          Write-Host "Running pluginval strictness level 5 against: $pluginBundle"
+          & $validator.FullName --strictness-level 5 $pluginBundle
+          if ($LASTEXITCODE -ne 0) {
+            throw "pluginval failed with exit code $LASTEXITCODE. The package will not be published."
+          }
+          Write-Host "pluginval completed successfully."
+
       - name: Prepare clean portable VST3 package
         shell: pwsh
         run: |
