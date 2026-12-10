@@ -2,9 +2,27 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <functional>
 #include "PluginProcessor.h"
 #include "PedalboardComponent.h"
 #include "SkinGalleryComponent.h"
+
+class GBDVKnobSlider final : public juce::Slider
+{
+public:
+    std::function<void(GBDVKnobSlider&)> onContextMenu;
+
+    void mouseDown(const juce::MouseEvent& event) override
+    {
+        if (event.mods.isPopupMenu())
+        {
+            if (onContextMenu)
+                onContextMenu(*this);
+            return;
+        }
+        juce::Slider::mouseDown(event);
+    }
+};
 
 class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
@@ -37,6 +55,10 @@ private:
     void applyUiScale();
     void refreshHardwareControls();
     void refreshPowerState();
+    void showKnobStyleMenu(GBDVKnobSlider& knob);
+    void applyKnobStyle(GBDVKnobSlider& knob, int styleIndex);
+    void applyKnobStyleToAll(int styleIndex);
+    int getKnobStyleIndex(const GBDVKnobSlider& knob) const noexcept;
     static constexpr int baseWidth = 1160;
     static constexpr int baseHeight = 760;
     static constexpr std::array<int, 6> scaleValues { 50, 60, 70, 80, 90, 100 };
@@ -57,13 +79,13 @@ private:
     juce::File customSkinFile;
     std::unique_ptr<juce::PropertiesFile> skinGallerySettings;
     std::array<juce::TextButton, 6> scaleButtons;
-    juce::Slider effectsKnob, categoryKnob, chainKnob;
+    GBDVKnobSlider effectsKnob, categoryKnob, chainKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };
     juce::TextButton moveLeftButton { "MOVE LEFT" }, moveRightButton { "MOVE RIGHT" };
     juce::TextButton masterSwitch { "SWITCH" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> masterPowerAttachment;
     bool lastPowerState = true;
-    std::array<juce::Slider, 6> encoders;
+    std::array<GBDVKnobSlider, 6> encoders;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 6> encoderAttachments;
     std::array<juce::String, 6> mappedParameterIds {};
     std::array<juce::Label, 6> encoderLabels;

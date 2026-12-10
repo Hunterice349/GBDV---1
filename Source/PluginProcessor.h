@@ -50,6 +50,8 @@ public:
     int getUiScalePercent() const noexcept { return uiScalePercent.load(std::memory_order_relaxed); }
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
+    int getKnobStyle(int knobIndex) const noexcept;
+    void setKnobStyle(int knobIndex, int styleIndex);
 
     std::array<int, 10> getEffectOrder() const noexcept;
     void setEffectOrder(const std::array<int, 10>& order);
@@ -68,6 +70,7 @@ private:
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
+    std::array<std::atomic<int>, 9> knobStyleIds {};
     std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
     std::atomic<std::uint32_t> activeEffectMask { 0x07 };
     // Bypass is stored per chain position, not per effect identity. Reordering

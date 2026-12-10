@@ -158,6 +158,23 @@ void UniversalFXEngineAudioProcessor::setUiScalePercent(int scalePercent)
     }
 }
 
+int UniversalFXEngineAudioProcessor::getKnobStyle(int knobIndex) const noexcept
+{
+    if (knobIndex < 0 || knobIndex >= static_cast<int>(knobStyleIds.size()))
+        return 0;
+    return juce::jlimit(0, 13,
+        knobStyleIds[static_cast<std::size_t>(knobIndex)].load(std::memory_order_relaxed));
+}
+
+void UniversalFXEngineAudioProcessor::setKnobStyle(int knobIndex, int styleIndex)
+{
+    if (knobIndex < 0 || knobIndex >= static_cast<int>(knobStyleIds.size()))
+        return;
+    const int safeStyle = juce::jlimit(0, 13, styleIndex);
+    knobStyleIds[static_cast<std::size_t>(knobIndex)].store(safeStyle, std::memory_order_relaxed);
+    parameters.state.setProperty("knobStyle" + juce::String(knobIndex), safeStyle, nullptr);
+}
+
 std::array<int, 10> UniversalFXEngineAudioProcessor::getEffectOrder() const noexcept
 {
     const auto code = effectOrderCode.load(std::memory_order_relaxed);
@@ -745,6 +762,8 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load(std::memory_order_relaxed)), nullptr);
     for (int i = 0; i < 12; ++i)
         state.setProperty("pedalColor" + juce::String(i), getPedalColorId(i), nullptr);
+    for (int i = 0; i < 9; ++i)
+        state.setProperty("knobStyle" + juce::String(i), getKnobStyle(i), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destinationData);
 }
@@ -780,6 +799,9 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         parameters.replaceState(restoredState);
         setUiSkinId(restoredSkin);
         setUiScalePercent(restoredScale);
+        for (int i = 0; i < 9; ++i)
+            setKnobStyle(i, static_cast<int>(restoredState.getProperty(
+                "knobStyle" + juce::String(i), 0)));
         setEffectOrder(restoredOrder);
         activeEffectMask.store(restoredMask & 0xfffu, std::memory_order_relaxed);
         slotEnabledMask.store(restoredSlotMask, std::memory_order_relaxed);

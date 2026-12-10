@@ -673,6 +673,159 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
     g.fillRoundedRectangle(b.reduced(3.0f), 7.0f);
 }
 
+
+void drawKnobStyleDetails(juce::Graphics& g, int style, float cx, float cy,
+                          float r, float angle, float position, juce::Colour accent)
+{
+    const auto steel = juce::Colour(0xffcbd3dc);
+    const auto darkSteel = juce::Colour(0xff343b45);
+    const auto face = juce::Rectangle<float>(cx - r * 0.82f, cy - r * 0.82f,
+                                               r * 1.64f, r * 1.64f);
+    juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(face.toNearestInt());
+    switch (juce::jlimit(0, 13, style))
+    {
+        case 0: case 13:
+        {
+            const int count = style == 0 ? 32 : 44;
+            for (int i = 0; i < count; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / count;
+                const float inner = style == 0 ? 0.78f : 0.74f;
+                const float outer = style == 0 ? 0.96f : 0.99f;
+                g.setColour((i % 2 == 0 ? steel : juce::Colours::black)
+                    .withAlpha(i % 2 == 0 ? 0.50f : 0.62f));
+                g.drawLine(cx + std::cos(a) * r * inner, cy + std::sin(a) * r * inner,
+                           cx + std::cos(a) * r * outer, cy + std::sin(a) * r * outer,
+                           style == 0 ? 0.9f : 1.35f);
+            }
+            g.setColour(steel.withAlpha(0.52f));
+            g.drawEllipse(cx-r*0.77f,cy-r*0.77f,r*1.54f,r*1.54f,1.0f);
+            break;
+        }
+        case 1:
+        {
+            g.setColour(accent.withAlpha(0.20f));
+            g.fillEllipse(cx-r*0.68f,cy-r*0.68f,r*1.36f,r*1.36f);
+            for (int i=0;i<18;++i) {
+                const float a=juce::MathConstants<float>::twoPi*i/18.0f;
+                g.setColour(steel.withAlpha(i%3==0?0.52f:0.20f));
+                g.drawLine(cx+std::cos(a)*r*0.62f,cy+std::sin(a)*r*0.62f,
+                           cx+std::cos(a)*r*0.76f,cy+std::sin(a)*r*0.76f,i%3==0?1.2f:0.7f);
+            }
+            g.setColour(juce::Colours::white.withAlpha(0.50f));
+            g.drawEllipse(cx-r*0.68f,cy-r*0.68f,r*1.36f,r*1.36f,1.0f);
+            break;
+        }
+        case 2:
+        {
+            juce::Path pointer;
+            pointer.startNewSubPath(cx-r*0.15f,cy+r*0.28f);
+            pointer.lineTo(cx-r*0.13f,cy-r*0.10f);
+            pointer.quadraticTo(cx-r*0.12f,cy-r*0.60f,cx,cy-r*0.76f);
+            pointer.quadraticTo(cx+r*0.12f,cy-r*0.60f,cx+r*0.13f,cy-r*0.10f);
+            pointer.lineTo(cx+r*0.15f,cy+r*0.28f);
+            pointer.quadraticTo(cx,cy+r*0.42f,cx-r*0.15f,cy+r*0.28f);
+            pointer.closeSubPath();
+            pointer.applyTransform(juce::AffineTransform::rotation(angle,cx,cy));
+            g.setColour(juce::Colours::black.withAlpha(0.70f));
+            g.fillPath(pointer,juce::AffineTransform::translation(1.0f,2.0f));
+            g.setGradientFill(juce::ColourGradient(steel,cx-r*0.18f,cy-r*0.42f,
+                darkSteel,cx+r*0.18f,cy+r*0.38f,false));
+            g.fillPath(pointer);
+            g.setColour(juce::Colours::white.withAlpha(0.70f));
+            g.strokePath(pointer,juce::PathStrokeType(1.0f));
+            break;
+        }
+        case 3:
+        {
+            g.setColour(juce::Colour(0xff090b10).withAlpha(0.58f));
+            g.drawEllipse(cx-r*0.70f,cy-r*0.70f,r*1.40f,r*1.40f,2.0f);
+            for(int i=0;i<8;++i){const float a=juce::MathConstants<float>::twoPi*i/8.0f;
+                g.setColour(juce::Colours::white.withAlpha(0.16f));
+                g.drawLine(cx+std::cos(a)*r*0.42f,cy+std::sin(a)*r*0.42f,
+                           cx+std::cos(a)*r*0.76f,cy+std::sin(a)*r*0.76f,1.0f);}
+            break;
+        }
+        case 4:
+        {
+            for(int i=0;i<12;++i){const float a=juce::MathConstants<float>::twoPi*i/12.0f;
+                const float px=cx+std::cos(a)*r*0.64f,py=cy+std::sin(a)*r*0.64f;
+                g.setColour(juce::Colours::black.withAlpha(0.42f));
+                g.drawLine(px-std::sin(a)*r*0.10f,py+std::cos(a)*r*0.10f,
+                           px+std::sin(a)*r*0.10f,py-std::cos(a)*r*0.10f,2.0f);}
+            break;
+        }
+        case 5:
+        {
+            g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.40f),
+                cx-r*0.30f,cy-r*0.48f,darkSteel.withAlpha(0.24f),cx+r*0.30f,cy+r*0.56f,false));
+            g.fillEllipse(cx-r*0.70f,cy-r*0.70f,r*1.40f,r*1.40f);
+            g.setColour(juce::Colours::white.withAlpha(0.60f));
+            g.drawEllipse(cx-r*0.70f,cy-r*0.70f,r*1.40f,r*1.40f,1.1f);
+            g.setColour(juce::Colours::white.withAlpha(0.18f));
+            g.fillEllipse(cx-r*0.40f,cy-r*0.50f,r*0.50f,r*0.20f);
+            break;
+        }
+        case 6:
+        {
+            g.setColour(darkSteel.withAlpha(0.58f));g.drawEllipse(cx-r*0.78f,cy-r*0.30f,r*1.56f,r*0.60f,2.0f);
+            g.setColour(steel.withAlpha(0.42f));g.drawEllipse(cx-r*0.60f,cy-r*0.60f,r*1.20f,r*1.20f,1.2f);
+            g.setColour(accent.withAlpha(0.62f));g.drawEllipse(cx-r*0.38f,cy-r*0.38f,r*0.76f,r*0.76f,1.0f);
+            break;
+        }
+        case 7:
+        {
+            g.setColour(steel.withAlpha(0.72f));g.drawEllipse(cx-r*0.74f,cy-r*0.74f,r*1.48f,r*1.48f,2.4f);
+            g.setColour(juce::Colours::black.withAlpha(0.30f));g.drawEllipse(cx-r*0.54f,cy-r*0.54f,r*1.08f,r*1.08f,1.4f);
+            g.setColour(juce::Colours::white.withAlpha(0.50f));g.drawEllipse(cx-r*0.34f,cy-r*0.34f,r*0.68f,r*0.68f,1.0f);
+            break;
+        }
+        case 8:
+        {
+            juce::Path engraving;engraving.startNewSubPath(cx-r*0.48f,cy+r*0.34f);
+            engraving.lineTo(cx-r*0.34f,cy-r*0.08f);
+            engraving.quadraticTo(cx,cy-r*0.58f,cx+r*0.34f,cy-r*0.08f);
+            engraving.lineTo(cx+r*0.48f,cy+r*0.34f);engraving.closeSubPath();
+            g.setColour(steel.withAlpha(0.62f));g.strokePath(engraving,juce::PathStrokeType(1.4f));
+            g.setColour(accent.withAlpha(0.35f));g.drawLine(cx-r*0.42f,cy+r*0.42f,cx+r*0.42f,cy+r*0.42f,1.2f);
+            break;
+        }
+        case 9:
+        {
+            for(int i=0;i<48;++i){const float a=juce::MathConstants<float>::twoPi*i/48.0f;
+                g.setColour(juce::Colours::white.withAlpha(i%2==0?0.44f:0.18f));
+                g.drawLine(cx+std::cos(a)*r*0.55f,cy+std::sin(a)*r*0.55f,
+                           cx+std::cos(a)*r*0.82f,cy+std::sin(a)*r*0.82f,0.7f);}
+            break;
+        }
+        case 10: case 12:
+        {
+            const int count=style==10?16:24;
+            const int lit=juce::jlimit(0,count,juce::roundToInt(position*count));
+            for(int i=0;i<count;++i){const float a=-juce::MathConstants<float>::halfPi+
+                juce::MathConstants<float>::twoPi*static_cast<float>(i)/count;
+                const float px=cx+std::cos(a)*r*0.70f,py=cy+std::sin(a)*r*0.70f;
+                const bool on=i<lit;
+                if(style==12&&on){g.setColour(accent.withAlpha(0.18f));g.fillEllipse(px-4,py-4,8,8);}
+                g.setColour(on?accent.brighter(0.62f):darkSteel.withAlpha(0.82f));
+                g.fillRoundedRectangle(px-1.3f,py-2.4f,2.6f,4.8f,1.2f);}
+            break;
+        }
+        case 11:
+        {
+            g.setColour(darkSteel.withAlpha(0.72f));g.drawEllipse(cx-r*0.90f,cy-r*0.90f,r*1.80f,r*1.80f,2.0f);
+            g.setColour(steel.withAlpha(0.62f));g.drawEllipse(cx-r*0.78f,cy-r*0.78f,r*1.56f,r*1.56f,1.2f);
+            for(int i=0;i<20;++i){const float a=juce::MathConstants<float>::twoPi*i/20.0f;
+                g.setColour(juce::Colours::black.withAlpha(0.40f));
+                g.drawLine(cx+std::cos(a)*r*0.82f,cy+std::sin(a)*r*0.82f,
+                           cx+std::cos(a)*r*0.91f,cy+std::sin(a)*r*0.91f,1.0f);}
+            break;
+        }
+        default: break;
+    }
+}
+
 void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 {
     s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -1153,6 +1306,10 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     }
     }
 
+    const int individualKnobStyle = static_cast<int>(
+        s.getProperties().getWithDefault("knobStyle", 0));
+    drawKnobStyleDetails(g, individualKnobStyle, cx, cy, r, angle, pos, accent);
+
     if (isModuleSelector)
     {
         // Fine radial machining on the rotating selector rim.
@@ -1404,6 +1561,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         refreshHardwareControls();
     };
     addAndMakeVisible(categoryKnob);
+    categoryKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(0));
+    categoryKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
     effectsLabel.setText("EFFECTS", juce::dontSendNotification);
     effectsLabel.setJustificationType(juce::Justification::centred);
@@ -1420,6 +1579,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         refreshHardwareControls();
     };
     addAndMakeVisible(effectsKnob);
+    effectsKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(1));
+    effectsKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
     chainLabel.setText("CHAIN SELECT", juce::dontSendNotification);
     chainLabel.setJustificationType(juce::Justification::centred);
@@ -1436,6 +1597,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         refreshHardwareControls();
     };
     addAndMakeVisible(chainKnob);
+    chainKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(2));
+    chainKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
     for (int i = 0; i < 6; ++i)
     {
@@ -1451,6 +1614,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         knob.setRange(0.0, 1.0, 0.0001);
         knob.setTextValueSuffix("");
         styleKnob(knob, juce::Colour(0xffff786e), juce::Colours::white);
+        knob.getProperties().set("knobStyle", processorRef.getKnobStyle(i + 3));
+        knob.onContextMenu = [this](GBDVKnobSlider& target) { showKnobStyleMenu(target); };
         addAndMakeVisible(knob);
     }
 
@@ -1519,6 +1684,75 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     chainKnob.setLookAndFeel(nullptr);
     for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
         button->setLookAndFeel(nullptr);
+}
+
+
+void UniversalFXEngineAudioProcessorEditor::showKnobStyleMenu(GBDVKnobSlider& knob)
+{
+    static constexpr std::array<const char*, 14> names {{
+        "KNURLED STEEL", "ANODISED METAL TOP", "CHICKEN HEAD", "SCULPTED OBSIDIAN",
+        "PEDAL GRIP", "DOME", "UFO", "RINGO", "BELL", "PRECISION ALUMINIUM",
+        "LED ENCODER", "SKIRTED METAL", "ILLUMINATED ENCODER", "HEAVY KNURL"
+    }};
+    const int knobIndex = getKnobStyleIndex(knob);
+    if (knobIndex < 0) return;
+
+    juce::PopupMenu menu;
+    menu.addSectionHeader("KNOB FINISH");
+    const int current = processorRef.getKnobStyle(knobIndex);
+    for (int i=0;i<static_cast<int>(names.size());++i)
+        menu.addItem(i+1,names[static_cast<std::size_t>(i)],true,current==i);
+    menu.addSeparator();
+    menu.addItem(100,"APPLY THIS FINISH TO ALL KNOBS");
+
+    juce::Component::SafePointer<UniversalFXEngineAudioProcessorEditor> safeEditor(this);
+    juce::Component::SafePointer<GBDVKnobSlider> safeKnob(&knob);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&knob),
+        [safeEditor,safeKnob](int result)
+        {
+            if(safeEditor==nullptr||safeKnob==nullptr||result<=0)return;
+            if(result==100){const int index=safeEditor->getKnobStyleIndex(*safeKnob);
+                if(index>=0)safeEditor->applyKnobStyleToAll(safeEditor->processorRef.getKnobStyle(index));
+                return;}
+            if(result<=14)safeEditor->applyKnobStyle(*safeKnob,result-1);
+        });
+}
+
+int UniversalFXEngineAudioProcessorEditor::getKnobStyleIndex(const GBDVKnobSlider& knob) const noexcept
+{
+    if(&knob==&categoryKnob)return 0;
+    if(&knob==&effectsKnob)return 1;
+    if(&knob==&chainKnob)return 2;
+    for(std::size_t i=0;i<encoders.size();++i)
+        if(&knob==&encoders[i])return static_cast<int>(i)+3;
+    return -1;
+}
+
+void UniversalFXEngineAudioProcessorEditor::applyKnobStyle(GBDVKnobSlider& knob,int styleIndex)
+{
+    const int index=getKnobStyleIndex(knob);
+    if(index<0)return;
+    const int safeStyle=juce::jlimit(0,13,styleIndex);
+    processorRef.setKnobStyle(index,safeStyle);
+    knob.getProperties().set("knobStyle",safeStyle);
+    knob.repaint();
+}
+
+void UniversalFXEngineAudioProcessorEditor::applyKnobStyleToAll(int styleIndex)
+{
+    const int safeStyle=juce::jlimit(0,13,styleIndex);
+    for(int i=0;i<3;++i){
+        GBDVKnobSlider* knob=i==0?&categoryKnob:i==1?&effectsKnob:&chainKnob;
+        processorRef.setKnobStyle(i,safeStyle);
+        knob->getProperties().set("knobStyle",safeStyle);
+        knob->repaint();
+    }
+    for(std::size_t i=0;i<encoders.size();++i){
+        const int index=static_cast<int>(i)+3;
+        processorRef.setKnobStyle(index,safeStyle);
+        encoders[i].getProperties().set("knobStyle",safeStyle);
+        encoders[i].repaint();
+    }
 }
 
 void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
