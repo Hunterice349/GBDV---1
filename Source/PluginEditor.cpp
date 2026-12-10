@@ -1382,7 +1382,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     modeSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(modeSelector);
 
-    skinLabel.setText("FACTORY", juce::dontSendNotification);
+    skinLabel.setText("CHASSIS", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
     skinSelector.addItem("IRONWORKS", 1);
@@ -1413,7 +1413,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinSelector);
 
-    artworkLabel.setText("ARTWORK", juce::dontSendNotification);
+    artworkLabel.setText("SKINS", juce::dontSendNotification);
     artworkLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(artworkLabel);
     static constexpr std::array<const char*, 40> attachedArtworkNames {{
@@ -1464,7 +1464,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
             processorRef.setUiSkinId(safeFactorySkin);
     }
 
-    skinGalleryButton.setTooltip("Browse artwork previews, import your own image skins, apply or remove custom skins");
+    skinGalleryButton.setTooltip("Browse factory and imported skins, preview finishes, and manage custom skins");
     skinGalleryButton.onClick = [this]
     {
         if (skinGallery != nullptr)
@@ -2166,8 +2166,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     titleLabel.setBounds(header.removeFromLeft(px(250)));
     masterSwitch.setBounds(header.removeFromRight(px(76)).withSizeKeepingCentre(px(70), px(50)));
 
-    // Two explicit, mutually-exclusive skin selectors: factory finishes and
-    // the 40 pieces of artwork supplied in the repository's inbox collection.
+    // Separate chassis material and skin artwork selectors; both feed the unified skin library.
     artworkSelector.setBounds(header.removeFromRight(px(132)).reduced(px(2)));
     artworkLabel.setBounds(header.removeFromRight(px(58)));
     skinSelector.setBounds(header.removeFromRight(px(118)).reduced(px(2)));

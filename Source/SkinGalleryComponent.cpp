@@ -15,7 +15,7 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     : skinDirectory(std::move(directory))
 {
     setOpaque(false);
-    heading.setText("ATTACHED ARTWORK LIBRARY", juce::dontSendNotification);
+    heading.setText("SKIN LIBRARY  /  FACTORY + IMPORTED", juce::dontSendNotification);
     heading.setJustificationType(juce::Justification::centred);
     heading.setColour(juce::Label::textColourId, juce::Colours::white);
     heading.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
@@ -32,7 +32,7 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     previewCaption.setJustificationType(juce::Justification::centred);
     previewCaption.setColour(juce::Label::textColourId, juce::Colour(0xffffd6dc));
     previewCaption.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
-    previewCaption.setText("SELECT ARTWORK TO PREVIEW", juce::dontSendNotification);
+    previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
     addAndMakeVisible(previewCaption);
 
     for (auto* button : { &importButton, &applyButton, &deleteButton, &closeButton })
@@ -78,7 +78,24 @@ void SkinGalleryComponent::refresh()
     skinDirectory.createDirectory();
     entries.clear();
 
-    // Factory artwork is previewable and selectable, but never deletable.
+    static constexpr std::array<const char*, 40> factoryDisplayNames {{
+        "WITCH HOUSE / UNDERGROUND", "CRYSTAL CASTLES / X-RAY",
+        "POP-PUNK / EMO LOGOS", "EMO SKETCH / ALT", "INDUSTRIAL / CYBER",
+        "GOTHIC METAL / LOGOS", "DARK SYNTH / SKULL", "GOTH / POST-PUNK ARCHIVE",
+        "MARILYN MANSON / PORTRAITS", "WITCH HOUSE / GLITCH", "MARILYN MANSON / HOLY WOOD",
+        "PUNK / INDUSTRIAL STREET", "INDUSTRIAL / GAS MASK", "GOTHIC TV / RITUAL",
+        "VIOLET / MEDICAL DREAMCORE", "ALT ROCK / POP-PUNK LOGOS", "PASTEL GOTH / WITCH HOUSE",
+        "EVANESCENCE / BLUE", "EVANESCENCE / STARS", "EVANESCENCE / GOTHIC",
+        "EVANESCENCE / DARK BLUE", "BIOMECH / INDUSTRIAL", "MARILYN MANSON / GREEN",
+        "INDUSTRIAL / HARDWARE", "INDUSTRIAL / BAND LOGOS", "DARK ROMANTIC / CLASSICAL",
+        "DARK GOTHIC PORTRAIT", "DARKWAVE / POST-PUNK LOGOS", "GOTH / BUTTERFLY",
+        "WITCH HOUSE / DREAMCORE", "DREAMCORE / LIMINAL", "CRYSTAL CASTLES / ARCHIVE",
+        "EVANESCENCE / GOTHIC ARCHIVE", "ROCK / GRUNGE", "CRYSTAL CASTLES / BLUE",
+        "DARK GOTHIC / MOON", "SISTERS OF MERCY / GOTHIC",
+        "GOTHIC SKELETON / ETCHING", "POST-HARDCORE / EMO", "GOTHIC / OCCULT GREEN"
+    }};
+
+    // Factory skins are previewable and selectable, but never deletable.
     for (std::size_t skin = 0; skin < factoryNames.size(); ++skin)
     {
         const char* data = nullptr;
@@ -97,7 +114,7 @@ void SkinGalleryComponent::refresh()
         {
             auto preview = juce::ImageFileFormat::loadFrom(data, static_cast<std::size_t>(dataSize));
             if (preview.isValid())
-                entries.push_back({ factoryNames[skin], preview, {}, 29 + static_cast<int>(skin) });
+                entries.push_back({ factoryDisplayNames[skin], preview, {}, 29 + static_cast<int>(skin) });
         }
     }
 
@@ -119,7 +136,7 @@ void SkinGalleryComponent::refresh()
     imageList.updateContent();
     imageList.deselectAllRows();
     previewImage.setImage({});
-    previewCaption.setText("SELECT ARTWORK TO PREVIEW", juce::dontSendNotification);
+    previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
     applyButton.setEnabled(false);
     deleteButton.setEnabled(false);
     repaint();
@@ -149,8 +166,8 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     g.drawText(entry.name, bounds.reduced(px(8), 0), juce::Justification::centredLeft, true);
     g.setColour(juce::Colour(0xffb9aab2));
     g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
-    g.drawText(entry.factorySkinId > 0 ? "ATTACHED ARTWORK  /  BUILT-IN"
-                                       : "IMPORTED DECAL  /  CAN DELETE",
+    g.drawText(entry.factorySkinId > 0 ? "FACTORY SKIN  /  BUILT-IN"
+                                       : "CUSTOM SKIN  /  CAN DELETE",
                bounds.reduced(8, 0).withTrimmedTop(43), juce::Justification::centredLeft, false);
 }
 
@@ -164,12 +181,12 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
         const auto& entry = entries[static_cast<std::size_t>(row)];
         previewImage.setImage(entry.preview);
         previewCaption.setText(entry.name + (entry.factorySkinId > 0
-            ? "  /  ATTACHED COLLECTION" : "  /  IMPORTED DECAL"), juce::dontSendNotification);
+            ? "  /  FACTORY COLLECTION" : "  /  IMPORTED SKIN"), juce::dontSendNotification);
     }
     else
     {
         previewImage.setImage({});
-        previewCaption.setText("SELECT ARTWORK TO PREVIEW", juce::dontSendNotification);
+        previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
     }
     repaint();
 }
@@ -177,7 +194,7 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
 void SkinGalleryComponent::importImages()
 {
     chooser = std::make_unique<juce::FileChooser>(
-        "Import skin artwork", juce::File::getSpecialLocation(juce::File::userPicturesDirectory),
+        "Import skins", juce::File::getSpecialLocation(juce::File::userPicturesDirectory),
         "*.png;*.jpg;*.jpeg;*.gif");
     juce::Component::SafePointer<SkinGalleryComponent> safeThis(this);
     chooser->launchAsync(juce::FileBrowserComponent::openMode

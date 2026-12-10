@@ -88,7 +88,7 @@ private:
     juce::Label titleLabel, modeLabel, skinLabel, artworkLabel, scaleLabel,
                 effectsLabel, chainLabel, categoryLabel;
     juce::ComboBox modeSelector, skinSelector, artworkSelector;
-    juce::TextButton skinGalleryButton { "SKIN GALLERY" };
+    juce::TextButton skinGalleryButton { "SKIN LIBRARY" };
     std::unique_ptr<SkinGalleryComponent> skinGallery;
     juce::Image customSkinImage;
     juce::File customSkinFile;
