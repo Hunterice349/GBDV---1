@@ -133,6 +133,25 @@ void SkinGalleryComponent::refresh()
         }
     }
 
+    // Preserve user-imported skins alongside the new 114 factory artworks.
+    // These remain removable and are decoded only when previewed.
+    std::vector<juce::File> customFiles;
+    for (const auto& file : skinDirectory.findChildFiles(juce::File::findFiles, false))
+        if (isSupportedSkinImage(file))
+            customFiles.push_back(file);
+
+    std::sort(customFiles.begin(), customFiles.end(), [](const juce::File& a, const juce::File& b)
+    {
+        return a.getFileName().compareIgnoreCase(b.getFileName()) < 0;
+    });
+
+    for (const auto& file : customFiles)
+    {
+        if (file.existsAsFile() && file.getSize() > 0
+            && file.getSize() <= static_cast<juce::int64>(SkinImageSafety::maxFileBytes))
+            entries.push_back({ file.getFileName(), file, 0, nullptr, 0, {} });
+    }
+
     imageList.updateContent();
     imageList.deselectAllRows();
     previewImage.setImage({});
@@ -162,7 +181,7 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
     juce::Image image;
     if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
     {
-        image = juce::ImageFileFormat::loadFrom(
+        image = SkinImageSafety::loadFromData(
             entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
     }
     else if (entry.file.existsAsFile())
