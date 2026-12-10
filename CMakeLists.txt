@@ -201,6 +201,15 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME PluginStateSafetyTests COMMAND PluginStateSafetyTests)
 
+    add_executable(CompressorDSPTests tests/CompressorDSPTests.cpp Source/FX/CompressorDSP.cpp)
+    target_include_directories(CompressorDSPTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(CompressorDSPTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(CompressorDSPTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME CompressorDSPTests COMMAND CompressorDSPTests)
+
     add_executable(EffectDSPStressTests
         tests/EffectDSPStressTests.cpp
         Source/FX/OverdriveDSP.cpp
