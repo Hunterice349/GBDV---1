@@ -88,6 +88,29 @@ void SkinGalleryComponent::refresh()
                 if (id < 1 || id > 114 || displayName.isEmpty())
                     continue;
 
+                juce::String categorySummary;
+                const auto appendTags = [&categorySummary](const juce::var& value, const juce::String& prefix)
+                {
+                    const auto* tags = value.getArray();
+                    if (tags == nullptr || tags->isEmpty())
+                        return;
+                    juce::StringArray names;
+                    for (const auto& tag : *tags)
+                        if (tag.toString().isNotEmpty())
+                            names.add(tag.toString());
+                    if (names.isEmpty())
+                        return;
+                    if (categorySummary.isNotEmpty())
+                        categorySummary += "  |  ";
+                    categorySummary += prefix + ": " + names.joinIntoString(", ");
+                };
+                appendTags(item.getProperty("groups", {}), "STYLE");
+                appendTags(item.getProperty("genres", {}), "GENRE");
+                appendTags(item.getProperty("subgenres", {}), "SUBGENRE");
+                appendTags(item.getProperty("mood", {}), "MOOD");
+                if (categorySummary.isEmpty())
+                    categorySummary = "PENDING VISUAL CLASSIFICATION";
+
                 const auto expectedFileName = juce::File(source).getFileName();
                 const char* data = nullptr;
                 int dataSize = 0;
@@ -103,7 +126,7 @@ void SkinGalleryComponent::refresh()
                     }
                 }
                 if (data != nullptr && dataSize > 0)
-                    entries.push_back({ displayName, {}, 68 + id, data, dataSize });
+                    entries.push_back({ displayName, {}, 68 + id, data, dataSize, categorySummary });
             }
         }
     }
@@ -208,9 +231,10 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     g.drawText(entry.name, bounds.reduced(px(8), 0), juce::Justification::centredLeft, true);
     g.setColour(juce::Colour(0xffb9aab2));
     g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
-    g.drawText(entry.factorySkinId > 0 ? "FACTORY SKIN  /  BUILT-IN"
-                                       : "CUSTOM SKIN  /  CAN DELETE",
-               bounds.reduced(8, 0).withTrimmedTop(43), juce::Justification::centredLeft, false);
+    const auto detail = entry.factorySkinId > 0
+        ? entry.categorySummary : juce::String("CUSTOM SKIN  /  CAN DELETE");
+    g.drawText(detail, bounds.reduced(8, 0).withTrimmedTop(43),
+               juce::Justification::centredLeft, false);
 }
 
 void SkinGalleryComponent::selectedRowsChanged(int row)
