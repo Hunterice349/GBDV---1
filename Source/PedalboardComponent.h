@@ -5,9 +5,7 @@
 #include <vector>
 #include "PluginProcessor.h"
 
-class GBDVPedalboardComponent final : public juce::Component,
-                                      public juce::DragAndDropContainer,
-                                      private juce::DragAndDropTarget
+class GBDVPedalboardComponent final : public juce::Component
 {
 public:
     explicit GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& processor);
@@ -46,16 +44,12 @@ private:
         PedalTile(GBDVPedalboardComponent& owner, int effectIndex);
         void paint(juce::Graphics&) override;
         void mouseDown(const juce::MouseEvent&) override;
-        void mouseDrag(const juce::MouseEvent&) override;
         void refresh();
     private:
         GBDVPedalboardComponent& owner;
         int effectIndex;
-        bool dragStarted = false;
     };
 
-    bool isInterestedInDragSource(const SourceDetails&) override;
-    void itemDropped(const SourceDetails&) override;
     void selectEffect(int effectIndex);
     void refreshTiles();
     void rebuildLibrary();

@@ -540,18 +540,6 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e)
 {
     if (e.mods.isLeftButtonDown())
         owner.selectEffect(effectIndex);
-    dragStarted = false;
-}
-
-void GBDVPedalboardComponent::PedalTile::mouseDrag(const juce::MouseEvent& e)
-{
-    if (!dragStarted && e.mods.isLeftButtonDown()
-        && e.getDistanceFromDragStart() > 5
-        && owner.processorRef.isEffectInChain(effectIndex))
-    {
-        dragStarted = true;
-        owner.startDragging(juce::var(effectIndex), this, juce::Image{}, true);
-    }
 }
 
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
@@ -1083,42 +1071,6 @@ void GBDVPedalboardComponent::refreshTiles()
     const int libraryIndex = effectIndexForCatalogueId(librarySelector.getSelectedId());
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
     resized();
-}
-
-bool GBDVPedalboardComponent::isInterestedInDragSource(const SourceDetails& d)
-{
-    const int index = d.description.toString().getIntValue();
-    return d.sourceComponent != nullptr && index >= 0 && index < 12
-        && processorRef.isEffectInChain(index);
-}
-
-void GBDVPedalboardComponent::itemDropped(const SourceDetails& d)
-{
-    const int sourceIndex = d.description.toString().getIntValue();
-    if (sourceIndex < 0 || sourceIndex > 11) return;
-    int targetIndex = -1;
-    for (int i = 0; i < 12; ++i)
-    {
-        const auto* tile = tiles[static_cast<std::size_t>(i)].get();
-        if (tile != nullptr && tile->isVisible() && tile->getBounds().contains(d.localPosition))
-        {
-            targetIndex = i;
-            break;
-        }
-    }
-    if (targetIndex < 0 || targetIndex == sourceIndex)
-        return;
-
-    auto order = processorRef.getEffectOrder();
-    auto fromIt = std::find(order.begin(), order.end(), sourceIndex);
-    auto toIt = std::find(order.begin(), order.end(), targetIndex);
-    if (fromIt == order.end() || toIt == order.end()) return;
-    const int from = static_cast<int>(fromIt - order.begin());
-    const int to = static_cast<int>(toIt - order.begin());
-    if (from < to) std::rotate(order.begin() + from, order.begin() + from + 1, order.begin() + to + 1);
-    else if (from > to) std::rotate(order.begin() + to, order.begin() + from, order.begin() + from + 1);
-    processorRef.setEffectOrder(order);
-    refreshTiles();
 }
 
 void GBDVPedalboardComponent::paint(juce::Graphics& g)
