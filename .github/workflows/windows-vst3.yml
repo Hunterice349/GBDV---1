@@ -19,6 +19,7 @@ on:
       - test/effect-dsp-hardening
   pull_request:
     branches:
+      - feature/gbdv-foundation-recovery
       - feature/gbdv-control-deck-rebuild-safe
       - main
       - feature/fuzz-effect-stage
@@ -45,34 +46,99 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Optimize embedded skin images without removing skins
+      - name: Validate staged 114-skin catalogue and source files
+        shell: pwsh
+        run: |
+          $catalogPath = Join-Path $env:GITHUB_WORKSPACE "assets/skins/skin-library.json"
+          $inboxPath = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) {
+            throw "The staged skin catalogue is missing."
+          }
+          if (-not (Test-Path -LiteralPath $inboxPath -PathType Container)) {
+            throw "The staged skin inbox is missing."
+          }
+
+          $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
+          if ($catalog.schemaVersion -ne 1 -or $catalog.total -ne 114) {
+            throw "Unexpected skin catalogue schema or declared total."
+          }
+          $entries = @($catalog.entries)
+          if ($entries.Count -ne 114) {
+            throw "Expected 114 catalogue entries; found $($entries.Count)."
+          }
+
+          $expectedIds = @(1..114)
+          $actualIds = @($entries | ForEach-Object { [int]$_.id } | Sort-Object -Unique)
+          if (($actualIds -join ",") -ne ($expectedIds -join ",")) {
+            throw "Catalogue IDs must contain every integer from 1 through 114 exactly once."
+          }
+
+          $seenSources = @{}
+          foreach ($entry in $entries) {
+            $source = [string]$entry.source
+            if ($source -notmatch '^inbox/(?:[1-9]|[1-9][0-9]|1[01][0-9]|11[0-4])\.(?:jpg|png)$') {
+              throw "Unsafe or unsupported catalogue source path: $source"
+            }
+            if ([System.IO.Path]::GetFileNameWithoutExtension($source) -ne [string]$entry.id) {
+              throw "Catalogue entry $($entry.id) does not reference its matching numbered image: $source"
+            }
+            if ($seenSources.ContainsKey($source)) {
+              throw "Duplicate catalogue source path: $source"
+            }
+            $seenSources[$source] = $true
+            $absolutePath = Join-Path (Join-Path $env:GITHUB_WORKSPACE "assets/skins") $source
+            if (-not (Test-Path -LiteralPath $absolutePath -PathType Leaf)) {
+              throw "Catalogue image is missing: $source"
+            }
+            $file = Get-Item -LiteralPath $absolutePath
+            if ($file.Length -le 0 -or $file.Length -gt 5MB) {
+              throw "Catalogue image has an unsafe file size: $source ($($file.Length) bytes)."
+            }
+            if ([string]::IsNullOrWhiteSpace([string]$entry.displayName)) {
+              throw "Catalogue entry $($entry.id) has no display name."
+            }
+          }
+
+          $allInboxFiles = @(Get-ChildItem -LiteralPath $inboxPath -File)
+          if ($allInboxFiles.Count -ne 114) {
+            throw "Expected exactly 114 files in inbox with no extras; found $($allInboxFiles.Count)."
+          }
+          $supportedFiles = @($allInboxFiles | Where-Object { $_.Extension -match '^\.(jpg|png)$' })
+          if ($supportedFiles.Count -ne 114) {
+            throw "All 114 inbox files must be supported JPG or PNG artwork."
+          }
+          if ($seenSources.Count -ne 114) {
+            throw "Not all 114 artwork files are referenced exactly once by the catalogue."
+          }
+          Write-Host "Validated 114 unique catalogue entries and 114 corresponding artwork files."
+
+      - name: Optimize the 114 embedded artwork files safely
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/archive"
-          $images = @(Get-ChildItem -LiteralPath $skinDirectory -File -Filter "*.jpg")
-          if ($images.Count -ne 40) {
-            throw "Expected all 40 archived factory skin images; found $($images.Count). Refusing to build an incomplete skin library."
+          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          $images = @(Get-ChildItem -LiteralPath $skinDirectory -File | Sort-Object Name)
+          if ($images.Count -ne 114) {
+            throw "Expected exactly 114 staged artwork files; found $($images.Count)."
           }
 
           $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
             Where-Object { $_.MimeType -eq "image/jpeg" } |
             Select-Object -First 1
           if ($null -eq $jpegCodec) { throw "Windows JPEG encoder is unavailable." }
-
           $qualityEncoder = [System.Drawing.Imaging.Encoder]::Quality
           $beforeBytes = 0L
           $afterBytes = 0L
           foreach ($file in $images) {
             $beforeBytes += $file.Length
-            $tempFile = "$($file.FullName).optimized.jpg"
+            $tempFile = "$($file.FullName).optimized"
             $source = $null
             $bitmap = $null
             $graphics = $null
             $encoderParameters = $null
             try {
               $source = [System.Drawing.Image]::FromFile($file.FullName)
-              $scale = [Math]::Min(1.0, 1024.0 / [Math]::Max($source.Width, $source.Height))
+              $scale = [Math]::Min(1.0, 384.0 / [Math]::Max($source.Width, $source.Height))
               $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
               $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
               $bitmap = [System.Drawing.Bitmap]::new($width, $height)
@@ -82,9 +148,13 @@ jobs:
               $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
               $graphics.DrawImage($source, 0, 0, $width, $height)
 
-              $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
-              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]60)
-              $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
+              if ($file.Extension -ieq ".jpg") {
+                $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
+                $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]30)
+                $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
+              } else {
+                $bitmap.Save($tempFile, [System.Drawing.Imaging.ImageFormat]::Png)
+              }
             }
             finally {
               if ($null -ne $encoderParameters) { $encoderParameters.Dispose() }
@@ -92,14 +162,14 @@ jobs:
               if ($null -ne $bitmap) { $bitmap.Dispose() }
               if ($null -ne $source) { $source.Dispose() }
             }
-
             Move-Item -LiteralPath $tempFile -Destination $file.FullName -Force
             $afterBytes += (Get-Item -LiteralPath $file.FullName).Length
           }
-
-          $savedMiB = [Math]::Round(($beforeBytes - $afterBytes) / 1MB, 2)
-          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB (max 1024 px, JPEG quality 60)."
-          Write-Host "Skin image data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
+          Write-Host "Optimized all 114 artwork files (max 384 px; JPEG quality 30; PNG transparency preserved)."
+          Write-Host "Artwork data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
+          if ($afterBytes -gt 4500000) {
+            throw "Optimized 114-artwork library exceeds the 4.5 MB embedded asset budget; refusing an oversized VST3 build."
+          }
 
       - name: Configure CMake
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release

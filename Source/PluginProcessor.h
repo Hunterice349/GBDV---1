@@ -75,6 +75,7 @@ public:
 
 private:
     static int normaliseUiScalePercent(int scalePercent) noexcept;
+    static int normaliseUiSkinId(int skinId) noexcept;
 
     juce::AudioProcessorValueTreeState parameters;
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;

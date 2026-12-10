@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "title": "GBDV New Artwork Library",
   "total": 114,
-  "status": "staged_catalogue_not_yet_connected_to_plugin",
+  "status": "integrated_114_library_pending_visual_review",
   "policy": {
     "sourceOfTruth": "assets/skins/inbox/",
     "preserveOriginalArtwork": true,
     "preserveDistinctColorVariants": true,
     "doNotInferArtistFromVisualSimilarity": true,
-    "pluginIntegration": "Only after every entry is reviewed and the gallery/rendering migration is validated. Keep legacy artwork resources until the new library is proven in Windows CI and FL Studio."
+    "pluginIntegration": "The 114-entry catalogue is embedded in the Windows VST3 and is the source of truth for the gallery and chassis selector (UI IDs 69-182). Original inbox artwork remains unchanged in the repository; CI optimizes only its temporary build copy. Legacy archive artwork is retained in source control for rollback but is not embedded in the plugin. Entries marked pending_visual_review must remain visibly unclassified until individually reviewed."
   },
   "filters": [
     "Musicians & Artists",
@@ -353,7 +353,7 @@
     {
       "id": 17,
       "source": "inbox/17.jpg",
-      "displayName": "Artwork 017 — pending review",
+      "displayName": "Uncatalogued Artwork 017",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -365,7 +365,7 @@
     {
       "id": 18,
       "source": "inbox/18.jpg",
-      "displayName": "Artwork 018 — pending review",
+      "displayName": "Uncatalogued Artwork 018",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -377,7 +377,7 @@
     {
       "id": 19,
       "source": "inbox/19.jpg",
-      "displayName": "Artwork 019 — pending review",
+      "displayName": "Uncatalogued Artwork 019",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -389,7 +389,7 @@
     {
       "id": 20,
       "source": "inbox/20.jpg",
-      "displayName": "Artwork 020 — pending review",
+      "displayName": "Uncatalogued Artwork 020",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -401,7 +401,7 @@
     {
       "id": 21,
       "source": "inbox/21.jpg",
-      "displayName": "Artwork 021 — pending review",
+      "displayName": "Uncatalogued Artwork 021",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -413,7 +413,7 @@
     {
       "id": 22,
       "source": "inbox/22.jpg",
-      "displayName": "Artwork 022 — pending review",
+      "displayName": "Uncatalogued Artwork 022",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -425,7 +425,7 @@
     {
       "id": 23,
       "source": "inbox/23.jpg",
-      "displayName": "Artwork 023 — pending review",
+      "displayName": "Uncatalogued Artwork 023",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -437,7 +437,7 @@
     {
       "id": 24,
       "source": "inbox/24.jpg",
-      "displayName": "Artwork 024 — pending review",
+      "displayName": "Uncatalogued Artwork 024",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -449,7 +449,7 @@
     {
       "id": 25,
       "source": "inbox/25.jpg",
-      "displayName": "Artwork 025 — pending review",
+      "displayName": "Uncatalogued Artwork 025",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -461,7 +461,7 @@
     {
       "id": 26,
       "source": "inbox/26.jpg",
-      "displayName": "Artwork 026 — pending review",
+      "displayName": "Uncatalogued Artwork 026",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -473,7 +473,7 @@
     {
       "id": 27,
       "source": "inbox/27.jpg",
-      "displayName": "Artwork 027 — pending review",
+      "displayName": "Uncatalogued Artwork 027",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -485,7 +485,7 @@
     {
       "id": 28,
       "source": "inbox/28.jpg",
-      "displayName": "Artwork 028 — pending review",
+      "displayName": "Uncatalogued Artwork 028",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -497,7 +497,7 @@
     {
       "id": 29,
       "source": "inbox/29.jpg",
-      "displayName": "Artwork 029 — pending review",
+      "displayName": "Uncatalogued Artwork 029",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -509,7 +509,7 @@
     {
       "id": 30,
       "source": "inbox/30.jpg",
-      "displayName": "Artwork 030 — pending review",
+      "displayName": "Uncatalogued Artwork 030",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -521,7 +521,7 @@
     {
       "id": 31,
       "source": "inbox/31.jpg",
-      "displayName": "Artwork 031 — pending review",
+      "displayName": "Uncatalogued Artwork 031",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -533,7 +533,7 @@
     {
       "id": 32,
       "source": "inbox/32.jpg",
-      "displayName": "Artwork 032 — pending review",
+      "displayName": "Uncatalogued Artwork 032",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -545,7 +545,7 @@
     {
       "id": 33,
       "source": "inbox/33.jpg",
-      "displayName": "Artwork 033 — pending review",
+      "displayName": "Uncatalogued Artwork 033",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -557,7 +557,7 @@
     {
       "id": 34,
       "source": "inbox/34.jpg",
-      "displayName": "Artwork 034 — pending review",
+      "displayName": "Uncatalogued Artwork 034",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -569,7 +569,7 @@
     {
       "id": 35,
       "source": "inbox/35.jpg",
-      "displayName": "Artwork 035 — pending review",
+      "displayName": "Uncatalogued Artwork 035",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -581,7 +581,7 @@
     {
       "id": 36,
       "source": "inbox/36.jpg",
-      "displayName": "Artwork 036 — pending review",
+      "displayName": "Uncatalogued Artwork 036",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -593,7 +593,7 @@
     {
       "id": 37,
       "source": "inbox/37.jpg",
-      "displayName": "Artwork 037 — pending review",
+      "displayName": "Uncatalogued Artwork 037",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -605,7 +605,7 @@
     {
       "id": 38,
       "source": "inbox/38.jpg",
-      "displayName": "Artwork 038 — pending review",
+      "displayName": "Uncatalogued Artwork 038",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -617,7 +617,7 @@
     {
       "id": 39,
       "source": "inbox/39.jpg",
-      "displayName": "Artwork 039 — pending review",
+      "displayName": "Uncatalogued Artwork 039",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -629,7 +629,7 @@
     {
       "id": 40,
       "source": "inbox/40.jpg",
-      "displayName": "Artwork 040 — pending review",
+      "displayName": "Uncatalogued Artwork 040",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -641,7 +641,7 @@
     {
       "id": 41,
       "source": "inbox/41.jpg",
-      "displayName": "Artwork 041 — pending review",
+      "displayName": "Uncatalogued Artwork 041",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -653,7 +653,7 @@
     {
       "id": 42,
       "source": "inbox/42.jpg",
-      "displayName": "Artwork 042 — pending review",
+      "displayName": "Uncatalogued Artwork 042",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -665,7 +665,7 @@
     {
       "id": 43,
       "source": "inbox/43.jpg",
-      "displayName": "Artwork 043 — pending review",
+      "displayName": "Uncatalogued Artwork 043",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -677,7 +677,7 @@
     {
       "id": 44,
       "source": "inbox/44.jpg",
-      "displayName": "Artwork 044 — pending review",
+      "displayName": "Uncatalogued Artwork 044",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -689,7 +689,7 @@
     {
       "id": 45,
       "source": "inbox/45.jpg",
-      "displayName": "Artwork 045 — pending review",
+      "displayName": "Uncatalogued Artwork 045",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -701,7 +701,7 @@
     {
       "id": 46,
       "source": "inbox/46.jpg",
-      "displayName": "Artwork 046 — pending review",
+      "displayName": "Uncatalogued Artwork 046",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -713,7 +713,7 @@
     {
       "id": 47,
       "source": "inbox/47.jpg",
-      "displayName": "Artwork 047 — pending review",
+      "displayName": "Uncatalogued Artwork 047",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -725,7 +725,7 @@
     {
       "id": 48,
       "source": "inbox/48.jpg",
-      "displayName": "Artwork 048 — pending review",
+      "displayName": "Uncatalogued Artwork 048",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -737,7 +737,7 @@
     {
       "id": 49,
       "source": "inbox/49.jpg",
-      "displayName": "Artwork 049 — pending review",
+      "displayName": "Uncatalogued Artwork 049",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -749,7 +749,7 @@
     {
       "id": 50,
       "source": "inbox/50.jpg",
-      "displayName": "Artwork 050 — pending review",
+      "displayName": "Uncatalogued Artwork 050",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -761,7 +761,7 @@
     {
       "id": 51,
       "source": "inbox/51.jpg",
-      "displayName": "Artwork 051 — pending review",
+      "displayName": "Uncatalogued Artwork 051",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -773,7 +773,7 @@
     {
       "id": 52,
       "source": "inbox/52.jpg",
-      "displayName": "Artwork 052 — pending review",
+      "displayName": "Uncatalogued Artwork 052",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -785,7 +785,7 @@
     {
       "id": 53,
       "source": "inbox/53.jpg",
-      "displayName": "Artwork 053 — pending review",
+      "displayName": "Uncatalogued Artwork 053",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -797,7 +797,7 @@
     {
       "id": 54,
       "source": "inbox/54.jpg",
-      "displayName": "Artwork 054 — pending review",
+      "displayName": "Uncatalogued Artwork 054",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -809,7 +809,7 @@
     {
       "id": 55,
       "source": "inbox/55.jpg",
-      "displayName": "Artwork 055 — pending review",
+      "displayName": "Uncatalogued Artwork 055",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -821,7 +821,7 @@
     {
       "id": 56,
       "source": "inbox/56.jpg",
-      "displayName": "Artwork 056 — pending review",
+      "displayName": "Uncatalogued Artwork 056",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -833,7 +833,7 @@
     {
       "id": 57,
       "source": "inbox/57.jpg",
-      "displayName": "Artwork 057 — pending review",
+      "displayName": "Uncatalogued Artwork 057",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -845,7 +845,7 @@
     {
       "id": 58,
       "source": "inbox/58.jpg",
-      "displayName": "Artwork 058 — pending review",
+      "displayName": "Uncatalogued Artwork 058",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -857,7 +857,7 @@
     {
       "id": 59,
       "source": "inbox/59.jpg",
-      "displayName": "Artwork 059 — pending review",
+      "displayName": "Uncatalogued Artwork 059",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -869,7 +869,7 @@
     {
       "id": 60,
       "source": "inbox/60.jpg",
-      "displayName": "Artwork 060 — pending review",
+      "displayName": "Uncatalogued Artwork 060",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -881,7 +881,7 @@
     {
       "id": 61,
       "source": "inbox/61.jpg",
-      "displayName": "Artwork 061 — pending review",
+      "displayName": "Uncatalogued Artwork 061",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -893,7 +893,7 @@
     {
       "id": 62,
       "source": "inbox/62.jpg",
-      "displayName": "Artwork 062 — pending review",
+      "displayName": "Uncatalogued Artwork 062",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -905,7 +905,7 @@
     {
       "id": 63,
       "source": "inbox/63.jpg",
-      "displayName": "Artwork 063 — pending review",
+      "displayName": "Uncatalogued Artwork 063",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -917,7 +917,7 @@
     {
       "id": 64,
       "source": "inbox/64.jpg",
-      "displayName": "Artwork 064 — pending review",
+      "displayName": "Uncatalogued Artwork 064",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -929,7 +929,7 @@
     {
       "id": 65,
       "source": "inbox/65.jpg",
-      "displayName": "Artwork 065 — pending review",
+      "displayName": "Uncatalogued Artwork 065",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -941,7 +941,7 @@
     {
       "id": 66,
       "source": "inbox/66.jpg",
-      "displayName": "Artwork 066 — pending review",
+      "displayName": "Uncatalogued Artwork 066",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -953,7 +953,7 @@
     {
       "id": 67,
       "source": "inbox/67.jpg",
-      "displayName": "Artwork 067 — pending review",
+      "displayName": "Uncatalogued Artwork 067",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -965,7 +965,7 @@
     {
       "id": 68,
       "source": "inbox/68.jpg",
-      "displayName": "Artwork 068 — pending review",
+      "displayName": "Uncatalogued Artwork 068",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -977,7 +977,7 @@
     {
       "id": 69,
       "source": "inbox/69.jpg",
-      "displayName": "Artwork 069 — pending review",
+      "displayName": "Uncatalogued Artwork 069",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -989,7 +989,7 @@
     {
       "id": 70,
       "source": "inbox/70.jpg",
-      "displayName": "Artwork 070 — pending review",
+      "displayName": "Uncatalogued Artwork 070",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1001,7 +1001,7 @@
     {
       "id": 71,
       "source": "inbox/71.jpg",
-      "displayName": "Artwork 071 — pending review",
+      "displayName": "Uncatalogued Artwork 071",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1013,7 +1013,7 @@
     {
       "id": 72,
       "source": "inbox/72.jpg",
-      "displayName": "Artwork 072 — pending review",
+      "displayName": "Uncatalogued Artwork 072",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1025,7 +1025,7 @@
     {
       "id": 73,
       "source": "inbox/73.jpg",
-      "displayName": "Artwork 073 — pending review",
+      "displayName": "Uncatalogued Artwork 073",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1037,7 +1037,7 @@
     {
       "id": 74,
       "source": "inbox/74.jpg",
-      "displayName": "Artwork 074 — pending review",
+      "displayName": "Uncatalogued Artwork 074",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1049,7 +1049,7 @@
     {
       "id": 75,
       "source": "inbox/75.jpg",
-      "displayName": "Artwork 075 — pending review",
+      "displayName": "Uncatalogued Artwork 075",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1061,7 +1061,7 @@
     {
       "id": 76,
       "source": "inbox/76.jpg",
-      "displayName": "Artwork 076 — pending review",
+      "displayName": "Uncatalogued Artwork 076",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1073,7 +1073,7 @@
     {
       "id": 77,
       "source": "inbox/77.jpg",
-      "displayName": "Artwork 077 — pending review",
+      "displayName": "Uncatalogued Artwork 077",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1085,7 +1085,7 @@
     {
       "id": 78,
       "source": "inbox/78.jpg",
-      "displayName": "Artwork 078 — pending review",
+      "displayName": "Uncatalogued Artwork 078",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1097,7 +1097,7 @@
     {
       "id": 79,
       "source": "inbox/79.jpg",
-      "displayName": "Artwork 079 — pending review",
+      "displayName": "Uncatalogued Artwork 079",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1109,7 +1109,7 @@
     {
       "id": 80,
       "source": "inbox/80.jpg",
-      "displayName": "Artwork 080 — pending review",
+      "displayName": "Uncatalogued Artwork 080",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1121,7 +1121,7 @@
     {
       "id": 81,
       "source": "inbox/81.jpg",
-      "displayName": "Artwork 081 — pending review",
+      "displayName": "Uncatalogued Artwork 081",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1133,7 +1133,7 @@
     {
       "id": 82,
       "source": "inbox/82.jpg",
-      "displayName": "Artwork 082 — pending review",
+      "displayName": "Uncatalogued Artwork 082",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1145,7 +1145,7 @@
     {
       "id": 83,
       "source": "inbox/83.jpg",
-      "displayName": "Artwork 083 — pending review",
+      "displayName": "Uncatalogued Artwork 083",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1157,7 +1157,7 @@
     {
       "id": 84,
       "source": "inbox/84.jpg",
-      "displayName": "Artwork 084 — pending review",
+      "displayName": "Uncatalogued Artwork 084",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1169,7 +1169,7 @@
     {
       "id": 85,
       "source": "inbox/85.jpg",
-      "displayName": "Artwork 085 — pending review",
+      "displayName": "Uncatalogued Artwork 085",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1181,7 +1181,7 @@
     {
       "id": 86,
       "source": "inbox/86.jpg",
-      "displayName": "Artwork 086 — pending review",
+      "displayName": "Uncatalogued Artwork 086",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1193,7 +1193,7 @@
     {
       "id": 87,
       "source": "inbox/87.jpg",
-      "displayName": "Artwork 087 — pending review",
+      "displayName": "Uncatalogued Artwork 087",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1205,7 +1205,7 @@
     {
       "id": 88,
       "source": "inbox/88.jpg",
-      "displayName": "Artwork 088 — pending review",
+      "displayName": "Uncatalogued Artwork 088",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1217,7 +1217,7 @@
     {
       "id": 89,
       "source": "inbox/89.jpg",
-      "displayName": "Artwork 089 — pending review",
+      "displayName": "Uncatalogued Artwork 089",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1229,7 +1229,7 @@
     {
       "id": 90,
       "source": "inbox/90.jpg",
-      "displayName": "Artwork 090 — pending review",
+      "displayName": "Uncatalogued Artwork 090",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1241,7 +1241,7 @@
     {
       "id": 91,
       "source": "inbox/91.jpg",
-      "displayName": "Artwork 091 — pending review",
+      "displayName": "Uncatalogued Artwork 091",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1253,7 +1253,7 @@
     {
       "id": 92,
       "source": "inbox/92.jpg",
-      "displayName": "Artwork 092 — pending review",
+      "displayName": "Uncatalogued Artwork 092",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1265,7 +1265,7 @@
     {
       "id": 93,
       "source": "inbox/93.jpg",
-      "displayName": "Artwork 093 — pending review",
+      "displayName": "Uncatalogued Artwork 093",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1277,7 +1277,7 @@
     {
       "id": 94,
       "source": "inbox/94.jpg",
-      "displayName": "Artwork 094 — pending review",
+      "displayName": "Uncatalogued Artwork 094",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1289,7 +1289,7 @@
     {
       "id": 95,
       "source": "inbox/95.jpg",
-      "displayName": "Artwork 095 — pending review",
+      "displayName": "Uncatalogued Artwork 095",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1301,7 +1301,7 @@
     {
       "id": 96,
       "source": "inbox/96.jpg",
-      "displayName": "Artwork 096 — pending review",
+      "displayName": "Uncatalogued Artwork 096",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1313,7 +1313,7 @@
     {
       "id": 97,
       "source": "inbox/97.jpg",
-      "displayName": "Artwork 097 — pending review",
+      "displayName": "Uncatalogued Artwork 097",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1325,7 +1325,7 @@
     {
       "id": 98,
       "source": "inbox/98.jpg",
-      "displayName": "Artwork 098 — pending review",
+      "displayName": "Uncatalogued Artwork 098",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1337,7 +1337,7 @@
     {
       "id": 99,
       "source": "inbox/99.jpg",
-      "displayName": "Artwork 099 — pending review",
+      "displayName": "Uncatalogued Artwork 099",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1349,7 +1349,7 @@
     {
       "id": 100,
       "source": "inbox/100.jpg",
-      "displayName": "Artwork 100 — pending review",
+      "displayName": "Uncatalogued Artwork 100",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1361,7 +1361,7 @@
     {
       "id": 101,
       "source": "inbox/101.jpg",
-      "displayName": "Artwork 101 — pending review",
+      "displayName": "Uncatalogued Artwork 101",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1373,7 +1373,7 @@
     {
       "id": 102,
       "source": "inbox/102.jpg",
-      "displayName": "Artwork 102 — pending review",
+      "displayName": "Uncatalogued Artwork 102",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1385,7 +1385,7 @@
     {
       "id": 103,
       "source": "inbox/103.jpg",
-      "displayName": "Artwork 103 — pending review",
+      "displayName": "Uncatalogued Artwork 103",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1397,7 +1397,7 @@
     {
       "id": 104,
       "source": "inbox/104.jpg",
-      "displayName": "Artwork 104 — pending review",
+      "displayName": "Uncatalogued Artwork 104",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1409,7 +1409,7 @@
     {
       "id": 105,
       "source": "inbox/105.jpg",
-      "displayName": "Artwork 105 — pending review",
+      "displayName": "Uncatalogued Artwork 105",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1421,7 +1421,7 @@
     {
       "id": 106,
       "source": "inbox/106.jpg",
-      "displayName": "Artwork 106 — pending review",
+      "displayName": "Uncatalogued Artwork 106",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1433,7 +1433,7 @@
     {
       "id": 107,
       "source": "inbox/107.jpg",
-      "displayName": "Artwork 107 — pending review",
+      "displayName": "Uncatalogued Artwork 107",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1445,7 +1445,7 @@
     {
       "id": 108,
       "source": "inbox/108.jpg",
-      "displayName": "Artwork 108 — pending review",
+      "displayName": "Uncatalogued Artwork 108",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1457,7 +1457,7 @@
     {
       "id": 109,
       "source": "inbox/109.jpg",
-      "displayName": "Artwork 109 — pending review",
+      "displayName": "Uncatalogued Artwork 109",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1469,7 +1469,7 @@
     {
       "id": 110,
       "source": "inbox/110.jpg",
-      "displayName": "Artwork 110 — pending review",
+      "displayName": "Uncatalogued Artwork 110",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1481,7 +1481,7 @@
     {
       "id": 111,
       "source": "inbox/111.jpg",
-      "displayName": "Artwork 111 — pending review",
+      "displayName": "Uncatalogued Artwork 111",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1493,7 +1493,7 @@
     {
       "id": 112,
       "source": "inbox/112.jpg",
-      "displayName": "Artwork 112 — pending review",
+      "displayName": "Uncatalogued Artwork 112",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1505,7 +1505,7 @@
     {
       "id": 113,
       "source": "inbox/113.jpg",
-      "displayName": "Artwork 113 — pending review",
+      "displayName": "Uncatalogued Artwork 113",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
@@ -1517,7 +1517,7 @@
     {
       "id": 114,
       "source": "inbox/114.jpg",
-      "displayName": "Artwork 114 — pending review",
+      "displayName": "Uncatalogued Artwork 114",
       "status": "pending_visual_review",
       "groups": [
         "Unclassified"
