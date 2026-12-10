@@ -687,6 +687,66 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
     s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff111318));
     s.setColour(juce::Slider::textBoxOutlineColourId, accent.withAlpha(0.45f));
 }
+
+
+void drawKnobStyleOverlay(juce::Graphics& g, int style, float cx, float cy,
+                          float r, float angle, float position, juce::Colour accent)
+{
+    const auto steel = juce::Colour(0xffc7d0d8);
+    const auto shadow = juce::Colour(0xff343b45);
+    switch (style)
+    {
+        case 0: case 13: // Knurled pedal / heavy grip
+            for (int i=0;i<(style==0?32:40);++i) {
+                const float a=juce::MathConstants<float>::twoPi*static_cast<float>(i)/(style==0?32.0f:40.0f);
+                g.setColour((i%2==0?juce::Colours::white:juce::Colours::black).withAlpha(i%2==0?0.46f:0.62f));
+                g.drawLine(cx+std::cos(a)*r*0.79f,cy+std::sin(a)*r*0.79f,cx+std::cos(a)*r*0.98f,cy+std::sin(a)*r*0.98f,1.0f);
+            }
+            g.setColour(steel.withAlpha(0.55f)); g.drawEllipse(cx-r*0.82f,cy-r*0.82f,r*1.64f,r*1.64f,1.0f); break;
+        case 1: // Coloured cap / metal top
+            g.setColour(shadow); g.drawEllipse(cx-r*0.80f,cy-r*0.80f,r*1.60f,r*1.60f,2.0f);
+            g.setGradientFill(juce::ColourGradient(accent.brighter(0.60f),cx-r*0.38f,cy-r*0.52f,accent.darker(0.50f),cx+r*0.46f,cy+r*0.48f,true));
+            g.fillEllipse(cx-r*0.68f,cy-r*0.68f,r*1.36f,r*1.36f);
+            g.setColour(steel); g.drawEllipse(cx-r*0.68f,cy-r*0.68f,r*1.36f,r*1.36f,1.8f); break;
+        case 2: { // Chicken-head
+            juce::Graphics::ScopedSaveState st(g); g.addTransform(juce::AffineTransform::rotation(angle,cx,cy));
+            juce::Path p; p.startNewSubPath(cx-r*0.20f,cy+r*0.30f); p.lineTo(cx-r*0.18f,cy-r*0.12f);
+            p.quadraticTo(cx-r*0.18f,cy-r*0.72f,cx,cy-r*0.84f); p.quadraticTo(cx+r*0.18f,cy-r*0.72f,cx+r*0.18f,cy-r*0.12f);
+            p.lineTo(cx+r*0.20f,cy+r*0.30f); p.quadraticTo(cx,cy+r*0.48f,cx-r*0.20f,cy+r*0.30f); p.closeSubPath();
+            g.setColour(juce::Colours::black.withAlpha(0.72f)); g.fillPath(p,juce::AffineTransform::translation(1.0f,2.0f));
+            g.setGradientFill(juce::ColourGradient(steel,cx-r*0.16f,cy-r*0.55f,shadow,cx+r*0.18f,cy+r*0.32f,false)); g.fillPath(p);
+            g.setColour(juce::Colours::white.withAlpha(0.72f)); g.strokePath(p,juce::PathStrokeType(1.0f)); break; }
+        case 3: { // Sculptural black
+            juce::Path p; for(int i=0;i<12;++i){const float a=-juce::MathConstants<float>::halfPi+juce::MathConstants<float>::twoPi*i/12.0f;const float rr=r*(i%2==0?0.96f:0.80f);juce::Point<float> q(cx+std::cos(a)*rr,cy+std::sin(a)*rr);if(i==0)p.startNewSubPath(q);else p.lineTo(q);} p.closeSubPath();
+            g.setColour(juce::Colour(0xff090a0e));g.fillPath(p);g.setColour(shadow);g.strokePath(p,juce::PathStrokeType(2.0f));
+            g.setColour(juce::Colours::white.withAlpha(0.24f));for(int i=0;i<6;++i){const float a=-juce::MathConstants<float>::halfPi+juce::MathConstants<float>::twoPi*i/6.0f;g.drawLine(cx+std::cos(a)*r*0.42f,cy+std::sin(a)*r*0.42f,cx+std::cos(a)*r*0.83f,cy+std::sin(a)*r*0.83f,1.0f);}break; }
+        case 4: case 11: // Pedal grip / skirted
+            g.setColour(juce::Colours::black.withAlpha(0.55f));g.drawEllipse(cx-r*0.98f,cy-r*0.68f,r*1.96f,r*1.36f,2.0f);
+            g.setColour(steel.withAlpha(0.72f));g.drawEllipse(cx-r*0.90f,cy-r*0.78f,r*1.80f,r*1.56f,1.5f);break;
+        case 5: // Dome
+            g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.78f),cx-r*0.35f,cy-r*0.56f,shadow.withAlpha(0.55f),cx+r*0.35f,cy+r*0.62f,false));
+            g.fillEllipse(cx-r*0.72f,cy-r*0.72f,r*1.44f,r*1.44f);g.setColour(juce::Colours::white.withAlpha(0.62f));g.drawArc(cx-r*0.58f,cy-r*0.58f,r*1.16f,r*1.16f,-2.7f,-0.65f,1.8f);break;
+        case 6: // UFO
+            g.setColour(shadow);g.fillEllipse(cx-r*0.96f,cy-r*0.48f,r*1.92f,r*0.96f);
+            g.setGradientFill(juce::ColourGradient(steel,cx,cy-r*0.50f,juce::Colours::black,cx,cy+r*0.52f,false));g.fillEllipse(cx-r*0.78f,cy-r*0.58f,r*1.56f,r*1.16f);
+            g.setColour(accent);g.drawEllipse(cx-r*0.68f,cy-r*0.18f,r*1.36f,r*0.42f,1.4f);break;
+        case 7: // Ringo
+            g.setColour(steel);g.drawEllipse(cx-r*0.78f,cy-r*0.78f,r*1.56f,r*1.56f,r*0.24f);
+            g.setColour(juce::Colours::black.withAlpha(0.82f));g.fillEllipse(cx-r*0.48f,cy-r*0.48f,r*0.96f,r*0.96f);
+            g.setColour(juce::Colours::white.withAlpha(0.62f));g.drawEllipse(cx-r*0.40f,cy-r*0.40f,r*0.80f,r*0.80f,1.2f);break;
+        case 8: { // Bell
+            juce::Path p;p.startNewSubPath(cx-r*0.62f,cy+r*0.52f);p.lineTo(cx-r*0.42f,cy-r*0.18f);p.quadraticTo(cx,cy-r*0.90f,cx+r*0.42f,cy-r*0.18f);p.lineTo(cx+r*0.62f,cy+r*0.52f);p.closeSubPath();
+            g.setGradientFill(juce::ColourGradient(steel,cx-r*0.3f,cy-r*0.6f,shadow,cx+r*0.3f,cy+r*0.5f,false));g.fillPath(p);g.setColour(juce::Colours::white.withAlpha(0.60f));g.strokePath(p,juce::PathStrokeType(1.1f));break; }
+        case 9: // Precision aluminium
+            for(int i=0;i<48;++i){const float a=juce::MathConstants<float>::twoPi*i/48.0f;g.setColour(juce::Colours::white.withAlpha(i%2==0?0.48f:0.18f));g.drawLine(cx+std::cos(a)*r*0.54f,cy+std::sin(a)*r*0.54f,cx+std::cos(a)*r*0.88f,cy+std::sin(a)*r*0.88f,0.65f);}break;
+        case 10: case 12: { // LED / illuminated encoder
+            const int count=style==10?16:24,active=juce::jlimit(0,count,juce::roundToInt(position*count));
+            for(int i=0;i<count;++i){const float a=-juce::MathConstants<float>::halfPi+juce::MathConstants<float>::twoPi*i/static_cast<float>(count);const float rr=r*(style==10?1.10f:1.16f),dot=style==10?2.1f:2.6f;g.setColour(i<active?accent.brighter(0.55f):shadow.withAlpha(0.72f));g.fillEllipse(cx+std::cos(a)*rr-dot,cy+std::sin(a)*rr-dot,dot*2.0f,dot*2.0f);if(style==12&&i<active){g.setColour(accent.withAlpha(0.18f));g.fillEllipse(cx+std::cos(a)*rr-dot*2.0f,cy+std::sin(a)*rr-dot*2.0f,dot*4.0f,dot*4.0f);}}break; }
+        default:
+            g.setColour(steel.withAlpha(0.72f));g.drawEllipse(cx-r*0.80f,cy-r*0.80f,r*1.60f,r*1.60f,1.5f);break;
+    }
+}
+
 }
 
 juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
@@ -1185,6 +1245,9 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         g.drawLine(cx, cy, cx + std::sin(angle) * pointerLength,
                    cy - std::cos(angle) * pointerLength, 2.0f);
     }
+    if (!isModuleSelector)
+        drawKnobStyleOverlay(g, currentKnobStyle, cx, cy, r, angle, pos, accent);
+
     const float hotspotX = cx - std::sin(angle) * r * 0.28f;
     const float hotspotY = cy - std::cos(angle) * r * 0.28f;
     g.setColour(juce::Colours::white.withAlpha(isModuleSelector ? 0.17f : 0.0f));
