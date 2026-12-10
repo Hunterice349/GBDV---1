@@ -1355,6 +1355,13 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     : juce::AudioProcessorEditor(p), processorRef(p), pedalboard(p)
 {
     addAndMakeVisible(pedalboard);
+    scaleContextListener.onPopup = [this](const juce::MouseEvent& event)
+    {
+        if (dynamic_cast<const GBDVKnobSlider*>(event.originalComponent) != nullptr)
+            return; // Rotary controls own their right-click finish menus.
+        showScaleContextMenu(event);
+    };
+    addMouseListener(&scaleContextListener, true);
     titleLabel.setText("HUNTERICE RECORDS   /   GBDV-1", juce::dontSendNotification);
     titleLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(titleLabel);
@@ -1675,6 +1682,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
 UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 {
     stopTimer();
+    removeMouseListener(&scaleContextListener);
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
@@ -1686,6 +1694,32 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
         button->setLookAndFeel(nullptr);
 }
 
+
+
+void UniversalFXEngineAudioProcessorEditor::showScaleContextMenu(const juce::MouseEvent& event)
+{
+    juce::PopupMenu menu;
+    menu.addSectionHeader("INTERFACE SCALE");
+    const int currentScale = processorRef.getUiScalePercent();
+    for (std::size_t i = 0; i < scaleValues.size(); ++i)
+        menu.addItem(static_cast<int>(i) + 1,
+                     juce::String(scaleValues[i]) + "%",
+                     true, scaleValues[i] == currentScale);
+
+    juce::Component::SafePointer<UniversalFXEngineAudioProcessorEditor> safeEditor(this);
+    auto* target = event.originalComponent != nullptr
+        ? event.originalComponent : static_cast<juce::Component*>(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target),
+        [safeEditor](int result)
+        {
+            if (safeEditor == nullptr || result < 1
+                || result > static_cast<int>(scaleValues.size()))
+                return;
+            safeEditor->processorRef.setUiScalePercent(
+                scaleValues[static_cast<std::size_t>(result - 1)]);
+            safeEditor->applyUiScale();
+        });
+}
 
 void UniversalFXEngineAudioProcessorEditor::showKnobStyleMenu(GBDVKnobSlider& knob)
 {

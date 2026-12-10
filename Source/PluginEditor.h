@@ -24,6 +24,18 @@ public:
     }
 };
 
+class GBDVScaleContextListener final : public juce::MouseListener
+{
+public:
+    std::function<void(const juce::MouseEvent&)> onPopup;
+
+    void mouseDown(const juce::MouseEvent& event) override
+    {
+        if (event.mods.isPopupMenu() && onPopup)
+            onPopup(event);
+    }
+};
+
 class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
@@ -56,6 +68,7 @@ private:
     void refreshHardwareControls();
     void refreshPowerState();
     void showKnobStyleMenu(GBDVKnobSlider& knob);
+    void showScaleContextMenu(const juce::MouseEvent& event);
     void applyKnobStyle(GBDVKnobSlider& knob, int styleIndex);
     void applyKnobStyleToAll(int styleIndex);
     int getKnobStyleIndex(const GBDVKnobSlider& knob) const noexcept;
@@ -66,6 +79,7 @@ private:
     UniversalFXEngineAudioProcessor& processorRef;
     GBDVPedalboardComponent pedalboard;
     GBDVMaterialLookAndFeel materialLookAndFeel;
+    GBDVScaleContextListener scaleContextListener;
     float animationPhase = 0.0f;
     float scaleFactor = 1.0f;
     bool modularRack = false;
