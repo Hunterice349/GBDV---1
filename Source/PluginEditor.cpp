@@ -768,7 +768,7 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
         return;
     }
 
-    const bool hardwareKey = text == "ADD FX" || text == "REMOVE"
+    const bool hardwareKey = text == "ADD FX" || text == "DELETE"
         || text == "MOVE LEFT" || text == "MOVE RIGHT";
     if (!hardwareKey)
     {
@@ -811,7 +811,7 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
 void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                                 float pos, float start, float end, juce::Slider& s)
 {
-    const bool isModuleSelector = s.getName() == "module-selector";
+    const bool isModuleSelector = s.getName() == "effects-selector";
     const float d = static_cast<float>(juce::jmin(w, h));
     const float r = d * (isModuleSelector ? 0.32f : 0.36f);
     const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.50f : 0.43f);
@@ -1405,21 +1405,37 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(categoryKnob);
 
-    selectorLabel.setText("EFFECT SELECT", juce::dontSendNotification);
-    selectorLabel.setJustificationType(juce::Justification::centred);
-    addAndMakeVisible(selectorLabel);
-    selectorKnob.setName("module-selector");
-    selectorKnob.setLookAndFeel(&materialLookAndFeel);
-    selectorKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    selectorKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    selectorKnob.setRange(0, juce::jmax(0, pedalboard.getLibraryEffectCount() - 1), 1);
-    selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
-    selectorKnob.onValueChange = [this]
+    effectsLabel.setText("EFFECTS", juce::dontSendNotification);
+    effectsLabel.setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(effectsLabel);
+    effectsKnob.setName("effects-selector");
+    effectsKnob.setLookAndFeel(&materialLookAndFeel);
+    effectsKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    effectsKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    effectsKnob.setRange(0, juce::jmax(0, pedalboard.getLibraryEffectCount() - 1), 1);
+    effectsKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
+    effectsKnob.onValueChange = [this]
     {
-        pedalboard.selectLibraryEffectPosition(juce::roundToInt(selectorKnob.getValue()));
+        pedalboard.selectLibraryEffectPosition(juce::roundToInt(effectsKnob.getValue()));
         refreshHardwareControls();
     };
-    addAndMakeVisible(selectorKnob);
+    addAndMakeVisible(effectsKnob);
+
+    chainLabel.setText("CHAIN SELECT", juce::dontSendNotification);
+    chainLabel.setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(chainLabel);
+    chainKnob.setName("chain-selector");
+    chainKnob.setLookAndFeel(&materialLookAndFeel);
+    chainKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    chainKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    chainKnob.setRange(0, juce::jmax(0, pedalboard.getChainEffectCount() - 1), 1);
+    chainKnob.setValue(juce::jmax(0, pedalboard.getChainEffectPosition()), juce::dontSendNotification);
+    chainKnob.onValueChange = [this]
+    {
+        pedalboard.selectChainEffectPosition(juce::roundToInt(chainKnob.getValue()));
+        refreshHardwareControls();
+    };
+    addAndMakeVisible(chainKnob);
 
     for (int i = 0; i < 6; ++i)
     {
@@ -1448,8 +1464,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         button.setTooltip(tooltip);
         addAndMakeVisible(button);
     };
-    configureHardwareKey(addFxButton, "Insert the effect selected by the large EFFECT SELECT knob");
-    configureHardwareKey(removeFxButton, "Remove the selected effect from the active chain");
+    configureHardwareKey(addFxButton, "Add the effect selected by the EFFECTS encoder in the selected category");
+    configureHardwareKey(removeFxButton, "Delete the effect selected by CHAIN SELECT from the active chain");
     configureHardwareKey(moveLeftButton, "Move the selected effect one place earlier in the chain");
     configureHardwareKey(moveRightButton, "Move the selected effect one place later in the chain");
     addFxButton.onClick = [this] { pedalboard.addSelectedLibraryEffect(); refreshHardwareControls(); };
@@ -1498,8 +1514,9 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
-    selectorKnob.setLookAndFeel(nullptr);
+    effectsKnob.setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
+    chainKnob.setLookAndFeel(nullptr);
     for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
         button->setLookAndFeel(nullptr);
 }
@@ -1522,6 +1539,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
 
     const int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
     const int libraryCount = pedalboard.getLibraryEffectCount();
+    const int chainCount = pedalboard.getChainEffectCount();
 
     // The category control owns category selection. Empty categories stay
     // selected and show an empty library instead of silently jumping to ALL.
@@ -1536,21 +1554,35 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     // It is only interactive when there are at least two implemented choices;
     // a single choice has no rotary travel, and an empty category must not
     // look like a broken/black control.
-    selectorKnob.setEnabled(libraryCount > 1);
-    selectorKnob.setAlpha(1.0f);
-    selectorKnob.setTooltip(libraryCount > 1
-        ? "Select an implemented effect in this category"
-        : libraryCount == 1
-            ? "Only one implemented effect is available in this category"
-            : "No implemented effects in this category yet");
+    effectsKnob.setEnabled(libraryCount > 0);
+    effectsKnob.setAlpha(1.0f);
+    effectsKnob.setTooltip(libraryCount > 0
+        ? "Choose an effect available in the selected category"
+        : "No implemented effects in this category yet");
 
-    // Do not reset the rotary range on every refresh/timer tick: repeatedly
-    // calling setRange while dragging caused the selector to jump or feel stuck.
-    if (selectorKnob.getMinimum() != 0.0
-        || selectorKnob.getMaximum() != static_cast<double>(lastPosition))
-        selectorKnob.setRange(0.0, static_cast<double>(lastPosition), 1.0);
-    if (std::abs(selectorKnob.getValue() - static_cast<double>(safePosition)) > 0.001)
-        selectorKnob.setValue(static_cast<double>(safePosition), juce::dontSendNotification);
+    // Update rotary ranges only when their category/chain population changes.
+    // Avoid resetting the active drag range on every timer refresh.
+    if (effectsKnob.getMinimum() != 0.0
+        || effectsKnob.getMaximum() != static_cast<double>(lastPosition))
+        effectsKnob.setRange(0.0, static_cast<double>(lastPosition), 1.0);
+    if (std::abs(effectsKnob.getValue() - static_cast<double>(safePosition)) > 0.001)
+        effectsKnob.setValue(static_cast<double>(safePosition), juce::dontSendNotification);
+
+    const int chainPosition = pedalboard.getChainEffectPosition();
+    const int safeChainPosition = chainCount > 0
+        ? juce::jlimit(0, chainCount - 1, chainPosition < 0 ? 0 : chainPosition) : 0;
+    chainKnob.setEnabled(chainCount > 0);
+    chainKnob.setTooltip(chainCount > 0
+        ? "Select an effect already inserted in the signal chain"
+        : "The active effect chain is empty");
+    chainLabel.setText(chainCount > 0
+        ? "CHAIN SELECT  /  " + pedalboard.getSelectedEffectName()
+        : "CHAIN SELECT  /  EMPTY", juce::dontSendNotification);
+    if (chainKnob.getMinimum() != 0.0
+        || chainKnob.getMaximum() != static_cast<double>(juce::jmax(0, chainCount - 1)))
+        chainKnob.setRange(0.0, static_cast<double>(juce::jmax(0, chainCount - 1)), 1.0);
+    if (std::abs(chainKnob.getValue() - static_cast<double>(safeChainPosition)) > 0.001)
+        chainKnob.setValue(static_cast<double>(safeChainPosition), juce::dontSendNotification);
 
     const auto effectOrder = processorRef.getEffectOrder();
     int selectedChainPosition = -1;
@@ -1561,7 +1593,8 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         if (effect == selected) selectedChainPosition = activeChainCount;
         ++activeChainCount;
     }
-    addFxButton.setEnabled(libraryCount > 0);
+    const int libraryEffect = pedalboard.getLibrarySelectedEffectIndex();
+    addFxButton.setEnabled(libraryEffect >= 0 && !processorRef.isEffectInChain(libraryEffect));
     removeFxButton.setEnabled(selectedChainPosition >= 0);
     moveLeftButton.setEnabled(selectedChainPosition > 0);
     moveRightButton.setEnabled(selectedChainPosition >= 0
@@ -1626,7 +1659,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
-    for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &selectorLabel, &categoryLabel })
+    for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &effectsLabel, &chainLabel, &categoryLabel })
     {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
         label->setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
@@ -1666,8 +1699,10 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
         label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
-    selectorKnob.setColour(juce::Slider::rotarySliderFillColourId, accent);
-    selectorKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
+    effectsKnob.setColour(juce::Slider::rotarySliderFillColourId, accent);
+    effectsKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
+    chainKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.12f));
+    chainKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -1702,8 +1737,10 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     scaleLabel.setVisible(powered);
     categoryLabel.setVisible(powered);
     categoryKnob.setVisible(powered);
-    selectorLabel.setVisible(powered);
-    selectorKnob.setVisible(powered);
+    effectsLabel.setVisible(powered);
+    effectsKnob.setVisible(powered);
+    chainLabel.setVisible(powered);
+    chainKnob.setVisible(powered);
     parameterPageButton.setVisible(powered);
     statusLabel.setVisible(powered);
     addFxButton.setVisible(powered);
@@ -1823,7 +1860,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.36f));
     g.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
-    g.drawText("DEDICATED MODULE SELECTOR", selectorLabel.getBounds().translated(0, -13),
+    g.drawText("CATEGORY  /  LIBRARY  /  ACTIVE CHAIN",
+               effectsLabel.getBounds().united(chainLabel.getBounds()).translated(0, -13),
                juce::Justification::centred, false);
     g.drawText("CHASSIS CONTROL  /  SIGNAL ROUTING", deck.removeFromRight(350.0f * scaleFactor),
                juce::Justification::centred, false);
@@ -1884,14 +1922,19 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto hardware = area;
     auto left = hardware.removeFromLeft(px(340));
     auto selectorRow = left.removeFromTop(px(166));
+    const int selectorColumnWidth = selectorRow.getWidth() / 3;
 
-    auto categoryArea = selectorRow.removeFromLeft(px(174));
+    auto categoryArea = selectorRow.removeFromLeft(selectorColumnWidth);
     categoryLabel.setBounds(categoryArea.removeFromTop(px(20)));
-    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(px(136), px(126)));
+    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(px(98), px(112)));
 
-    auto selectorArea = selectorRow;
-    selectorLabel.setBounds(selectorArea.removeFromTop(px(20)));
-    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(px(108), px(104)));
+    auto effectsArea = selectorRow.removeFromLeft(selectorColumnWidth);
+    effectsLabel.setBounds(effectsArea.removeFromTop(px(20)));
+    effectsKnob.setBounds(effectsArea.withSizeKeepingCentre(px(98), px(112)));
+
+    auto chainArea = selectorRow;
+    chainLabel.setBounds(chainArea.removeFromTop(px(20)));
+    chainKnob.setBounds(chainArea.withSizeKeepingCentre(px(98), px(112)));
     parameterPageButton.setBounds(left.withSizeKeepingCentre(px(132), px(22)));
 
     auto right = hardware.reduced(px(10), 0);

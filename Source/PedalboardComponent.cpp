@@ -774,6 +774,54 @@ juce::String GBDVPedalboardComponent::getLibraryEffectName() const
     return librarySelector.getText();
 }
 
+int GBDVPedalboardComponent::getLibrarySelectedEffectIndex() const noexcept
+{
+    return effectIndexForCatalogueId(librarySelector.getSelectedId());
+}
+
+int GBDVPedalboardComponent::getChainEffectCount() const noexcept
+{
+    int count = 0;
+    for (const int effect : processorRef.getEffectOrder())
+        if (processorRef.isEffectInChain(effect))
+            ++count;
+    return count;
+}
+
+int GBDVPedalboardComponent::getChainEffectPosition() const noexcept
+{
+    int position = 0;
+    for (const int effect : processorRef.getEffectOrder())
+    {
+        if (!processorRef.isEffectInChain(effect))
+            continue;
+        if (effect == selectedEffect)
+            return position;
+        ++position;
+    }
+    return -1;
+}
+
+void GBDVPedalboardComponent::selectChainEffectPosition(int requestedPosition)
+{
+    std::array<int, 10> chainEffects {};
+    int count = 0;
+    for (const int effect : processorRef.getEffectOrder())
+        if (processorRef.isEffectInChain(effect) && count < static_cast<int>(chainEffects.size()))
+            chainEffects[static_cast<std::size_t>(count++)] = effect;
+
+    if (count == 0)
+    {
+        selectedEffect = 0;
+        displayLabel.setText("PEDALBOARD  /  CHAIN EMPTY", juce::dontSendNotification);
+        refreshTiles();
+        return;
+    }
+
+    const int safePosition = juce::jlimit(0, count - 1, requestedPosition);
+    selectEffect(chainEffects[static_cast<std::size_t>(safePosition)]);
+}
+
 void GBDVPedalboardComponent::setLibraryCategoryId(int categoryId)
 {
     const int safeCategory = juce::jlimit(1, 10, categoryId);
@@ -801,9 +849,8 @@ void GBDVPedalboardComponent::selectLibraryEffectPosition(int position)
 
     selectedLibraryEffectPosition = safePosition;
     librarySelector.setSelectedId(catalogueId, juce::dontSendNotification);
-    const int effect = effectIndexForCatalogueId(catalogueId);
-    if (effect >= 0)
-        selectEffect(effect);
+    // Library browsing must never change the effect currently selected in
+    // the active signal chain. The dedicated CHAIN SELECT encoder owns that.
     updateLibraryStatus();
 }
 
@@ -811,6 +858,7 @@ void GBDVPedalboardComponent::addSelectedLibraryEffect()
 {
     const int effect = effectIndexForCatalogueId(librarySelector.getSelectedId());
     if (effect < 0) return;
+
     processorRef.setEffectInChain(effect, true);
     selectEffect(effect);
     refreshTiles();
@@ -818,8 +866,22 @@ void GBDVPedalboardComponent::addSelectedLibraryEffect()
 
 void GBDVPedalboardComponent::removeSelectedEffectFromChain()
 {
+    if (!processorRef.isEffectInChain(selectedEffect))
+        return;
+
     processorRef.setEffectInChain(selectedEffect, false);
-    refreshTiles();
+
+    const auto order = processorRef.getEffectOrder();
+    const auto next = std::find_if(order.begin(), order.end(),
+        [this](int effect) { return processorRef.isEffectInChain(effect); });
+    if (next != order.end())
+        selectEffect(*next);
+    else
+    {
+        selectedEffect = 0;
+        displayLabel.setText("PEDALBOARD  /  CHAIN EMPTY", juce::dontSendNotification);
+        refreshTiles();
+    }
 }
 
 void GBDVPedalboardComponent::moveSelectedEffectFromHardware(int direction)

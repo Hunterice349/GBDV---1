@@ -28,6 +28,10 @@ public:
     int getLibraryEffectCount() const noexcept;
     int getLibraryEffectPosition() const noexcept;
     juce::String getLibraryEffectName() const;
+    int getLibrarySelectedEffectIndex() const noexcept;
+    int getChainEffectCount() const noexcept;
+    int getChainEffectPosition() const noexcept;
+    void selectChainEffectPosition(int position);
     void setLibraryCategoryId(int categoryId);
     void selectLibraryEffectPosition(int position);
     void addSelectedLibraryEffect();
