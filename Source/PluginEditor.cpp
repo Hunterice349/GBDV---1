@@ -1497,7 +1497,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         juce::MemoryBlock encodedSkin;
         if (customSkinFile.existsAsFile() && customSkinFile.getSize() > 0
             && customSkinFile.getSize() <= 5u * 1024u * 1024u
-            && encodedSkin.loadFromFile(customSkinFile))
+            && customSkinFile.loadFileAsData(encodedSkin))
             processorRef.setCustomSkinData(encodedSkin.toBase64Encoding());
         else
         {
