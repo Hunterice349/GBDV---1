@@ -27,7 +27,9 @@ private:
     void importImages();
     void applySelected();
     void deleteSelected();
-    juce::Image getPreviewForEntry(int row);
+    void updateVisibleEntries();
+    int entryIndexForRow(int row) const noexcept;
+    juce::Image getPreviewForEntry(int entryIndex);
 
     struct SkinEntry
     {
@@ -37,6 +39,10 @@ private:
         const char* embeddedData = nullptr;
         int embeddedDataSize = 0;
         juce::String categorySummary;
+        juce::String collectionTags;
+        juce::String genreTags;
+        juce::String moodTags;
+        bool reviewed = false;
     };
     struct PreviewCacheEntry
     {
@@ -46,6 +52,10 @@ private:
     juce::File skinDirectory;
     std::vector<SkinEntry> entries;
     std::vector<PreviewCacheEntry> previewCache;
+    std::vector<int> visibleEntryIndices;
+    juce::TextEditor searchEditor;
+    juce::ComboBox categorySelector;
+    juce::Label resultCountLabel;
     juce::ListBox imageList { "SKINS", this };
     juce::ImageComponent previewImage;
     juce::Label heading, previewCaption;
