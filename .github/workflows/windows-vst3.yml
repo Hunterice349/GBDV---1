@@ -168,7 +168,7 @@ jobs:
           Write-Host "Optimized all 114 artwork files (max 448 px; JPEG quality 30; PNG transparency preserved)."
           Write-Host "Artwork data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
           if ($afterBytes -gt 4500000) {
-            throw "Optimized 114-artwork library exceeds the 8.5 MB asset budget; refusing an oversized VST3 build."
+            throw "Optimized 114-artwork library exceeds the 4.5 MB embedded asset budget; refusing an oversized VST3 build."
           }
 
       - name: Configure CMake
