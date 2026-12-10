@@ -36,6 +36,7 @@ private:
         int factorySkinId = 0;
         const char* embeddedData = nullptr;
         int embeddedDataSize = 0;
+        juce::String categorySummary;
     };
     struct PreviewCacheEntry
     {
