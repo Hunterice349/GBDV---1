@@ -2184,20 +2184,20 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         {
             categoryLabel.setBounds(labelBounds);
             categoryKnob.setBounds(juce::Rectangle<int>(0, 0, knobSize, knobSize)
-                .withCentre(col.getCentreX(), commonKnobCentreY));
+                .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY)));
         }
         else if (i == 1)
         {
             chainLabel.setBounds(labelBounds);
             chainKnob.setBounds(juce::Rectangle<int>(0, 0, knobSize, knobSize)
-                .withCentre(col.getCentreX(), commonKnobCentreY));
+                .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY)));
         }
         else
         {
             const auto slot = static_cast<std::size_t>(i - 2);
             encoderLabels[slot].setBounds(labelBounds);
             auto knobBounds = juce::Rectangle<int>(0, 0, knobSize, knobSize)
-                .withCentre(col.getCentreX(), commonKnobCentreY);
+                .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY));
             auto& knob = encoders[slot];
             knob.setBounds(knobBounds);
             const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
