@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "title": "GBDV New Artwork Library",
   "total": 114,
-  "status": "staged_catalogue_not_yet_connected_to_plugin",
+  "status": "integrated_114_library_pending_visual_review",
   "policy": {
     "sourceOfTruth": "assets/skins/inbox/",
     "preserveOriginalArtwork": true,
     "preserveDistinctColorVariants": true,
     "doNotInferArtistFromVisualSimilarity": true,
-    "pluginIntegration": "Only after every entry is reviewed and the gallery/rendering migration is validated. Keep legacy artwork resources until the new library is proven in Windows CI and FL Studio."
+    "pluginIntegration": "The 114-entry catalogue is embedded in the Windows VST3 and is the source of truth for the gallery and chassis selector (UI IDs 69-182). Original inbox artwork remains unchanged in the repository; CI optimizes only its temporary build copy. Legacy archive artwork is retained in source control for rollback but is not embedded in the plugin. Entries marked pending_visual_review must remain visibly unclassified until individually reviewed."
   },
   "filters": [
     "Musicians & Artists",
