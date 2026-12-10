@@ -568,8 +568,8 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         button->setTooltip("Switch OLED display page");
         addAndMakeVisible(*button);
     }
-    displayPreviousButton.setTooltip("Previous OLED page: Library, Chain, Engine or VU Meter");
-    displayNextButton.setTooltip("Next OLED page: Library, Chain, Engine or VU Meter");
+    displayPreviousButton.setTooltip("Previous OLED page: Library, Chain, Engine, VU Meter or Spectrum");
+    displayNextButton.setTooltip("Next OLED page: Library, Chain, Engine, VU Meter or Spectrum");
     displayPreviousButton.onClick = [this] { setDisplayPage(-1); };
     displayNextButton.onClick = [this] { setDisplayPage(1); };
 
@@ -1013,7 +1013,7 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 
 void GBDVPedalboardComponent::setDisplayPage(int direction)
 {
-    displayPage = (displayPage + (direction < 0 ? 3 : 1)) % 4;
+    displayPage = (displayPage + (direction < 0 ? 4 : 1)) % 5;
     updateDisplayText();
     repaint();
 }
@@ -1028,6 +1028,73 @@ void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPe
     displayPeakRight = juce::jmax(safePeak(rightPeak), displayPeakRight * 0.84f);
     if (displayPage == 3)
         updateDisplayText();
+}
+
+void GBDVPedalboardComponent::updateSpectrumTelemetry()
+{
+    constexpr int fftSize = spectrumFftSize;
+    const bool hasSamples = processorRef.copyLatestSpectrumSamples(
+        spectrumInput.data(), fftSize);
+
+    if (hasSamples)
+    {
+        for (int i = 0; i < fftSize; ++i)
+        {
+            const float phase = static_cast<float>(i)
+                / static_cast<float>(fftSize - 1);
+            const float window = 0.5f - 0.5f
+                * std::cos(juce::MathConstants<float>::twoPi * phase);
+            spectrumFftData[static_cast<std::size_t>(i)] =
+                spectrumInput[static_cast<std::size_t>(i)] * window;
+        }
+        std::fill(spectrumFftData.begin() + fftSize, spectrumFftData.end(), 0.0f);
+        spectrumFFT.performFrequencyOnlyForwardTransform(spectrumFftData.data());
+
+        const double sampleRate = processorRef.getSampleRate() > 0.0
+            ? processorRef.getSampleRate() : 44100.0;
+        const double minFrequency = 35.0;
+        const double maxFrequency = juce::jmax(
+            minFrequency * 1.1, juce::jmin(18000.0, sampleRate * 0.48));
+        for (std::size_t band = 0; band < spectrumBands.size(); ++band)
+        {
+            const double lowerRatio = static_cast<double>(band)
+                / static_cast<double>(spectrumBands.size());
+            const double upperRatio = static_cast<double>(band + 1)
+                / static_cast<double>(spectrumBands.size());
+            const double lowFrequency = minFrequency
+                * std::pow(maxFrequency / minFrequency, lowerRatio);
+            const double highFrequency = minFrequency
+                * std::pow(maxFrequency / minFrequency, upperRatio);
+            const int firstBin = juce::jlimit(1, fftSize / 2 - 1,
+                static_cast<int>(std::floor(lowFrequency * fftSize / sampleRate)));
+            const int lastBin = juce::jlimit(firstBin + 1, fftSize / 2,
+                static_cast<int>(std::ceil(highFrequency * fftSize / sampleRate)));
+
+            float magnitude = 0.0f;
+            for (int bin = firstBin; bin < lastBin; ++bin)
+                magnitude = juce::jmax(magnitude,
+                    spectrumFftData[static_cast<std::size_t>(bin)]);
+
+            const float amplitude = magnitude * (4.0f / static_cast<float>(fftSize));
+            const float decibels = amplitude > 1.0e-6f
+                ? 20.0f * std::log10(amplitude) : -120.0f;
+            const float level = juce::jlimit(0.0f, 1.0f,
+                (decibels + 72.0f) / 72.0f);
+            auto& smoothed = spectrumBands[band];
+            smoothed = juce::jmax(level, smoothed * 0.78f);
+        }
+    }
+    else
+    {
+        for (auto& band : spectrumBands)
+            band *= 0.78f;
+    }
+
+    if (displayPage == 4)
+    {
+        updateDisplayText();
+        repaint();
+    }
 }
 
 void GBDVPedalboardComponent::updateDisplayText()
@@ -1059,7 +1126,7 @@ void GBDVPedalboardComponent::updateDisplayText()
             pageText = "ENGINE  /  13 DSP MODULES  /  "
                 + juce::String(getChainEffectCount()) + " IN CHAIN  /  10 SLOTS";
             break;
-        default:
+        case 3:
         {
             const auto toDb = [](float peak)
             {
@@ -1079,6 +1146,19 @@ void GBDVPedalboardComponent::updateDisplayText()
                 + juce::String(toDb(displayPeakLeft), 1) + " dB"
                 + "    R [" + makeBar(displayPeakRight) + "] "
                 + juce::String(toDb(displayPeakRight), 1) + " dB";
+            break;
+        }
+        default:
+        {
+            static constexpr char levels[] = " .:-=+*#@";
+            juce::String bars;
+            for (const float level : spectrumBands)
+            {
+                const int index = juce::jlimit(0, 8,
+                    juce::roundToInt(level * 8.0f));
+                bars += levels[index];
+            }
+            pageText = "SPECTRUM  " + bars;
             break;
         }
     }

@@ -47,6 +47,7 @@ public:
     juce::AudioProcessorValueTreeState& getParameterState() noexcept { return parameters; }
     float consumeOutputPeakLeft() noexcept { return outputPeakLeft.exchange(0.0f, std::memory_order_relaxed); }
     float consumeOutputPeakRight() noexcept { return outputPeakRight.exchange(0.0f, std::memory_order_relaxed); }
+    bool copyLatestSpectrumSamples(float* destination, int numSamples) const noexcept;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     int getUiSkinId() const noexcept { return uiSkinId.load(std::memory_order_relaxed); }
@@ -84,6 +85,11 @@ private:
     // observed block peak at its own timer rate.
     std::atomic<float> outputPeakLeft { 0.0f };
     std::atomic<float> outputPeakRight { 0.0f };
+    // Atomic circular history keeps the audio thread lock-free and lets the UI
+    // analyse a recent mono fold-down without touching the live audio buffer.
+    static constexpr std::size_t spectrumBufferSize = 32768;
+    std::array<std::atomic<float>, spectrumBufferSize> spectrumSamples {};
+    std::atomic<std::uint64_t> spectrumWriteCounter { 0 };
     std::array<std::atomic<int>, 9> knobStyleIds {};
     std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
     std::atomic<std::uint32_t> activeEffectMask { 0x07 };

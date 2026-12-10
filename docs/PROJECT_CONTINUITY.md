@@ -35,8 +35,8 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Known gaps — do not present as completed
 
 - Seven catalogue effects remain planned and must not be addable as if they have working DSP.
-- The compact OLED strip now has four pages: Library, Chain, Engine and VU Meter. The VU page reads real post-chain output peaks through lock-free audio-to-UI atomics and shows separate left/right levels in dB; master bypass meters the pass-through signal.
-- Planned OLED page still to implement: Spectrum, driven by a real FFT analysis of audio (never a decorative simulated waveform).
+- The compact OLED strip now has five pages: Library, Chain, Engine, VU Meter and Spectrum. The VU page reads real post-chain output peaks through lock-free audio-to-UI atomics and shows separate left/right levels in dB; master bypass meters the pass-through signal. Spectrum uses a bounded atomic audio-history buffer and a real 2048-point Hann-windowed FFT on the editor timer thread; it is not a simulated waveform.
+- Remaining OLED item: make the screen frame hideable through a persistent UI setting.
 - The final chassis design has no decorative speaker visuals on the upper control deck. Cabinet speaker visuals belong only inside the Amp/Cab module.
 - The OLED frame must eventually be hideable through a UI setting.
 - The eight rotary controls are two navigation selectors plus six effect-parameter encoders; they must remain aligned and equal-sized.
@@ -57,7 +57,7 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Next implementation order
 
 1. Keep the recovered multi-effect foundation and verify library-to-DSP mapping, chain order, footswitches and state restoration.
-2. Finish the OLED control deck in isolated stages: Library / Chain / Engine and real left/right VU telemetry are implemented; next add FFT-based Spectrum, then the hideable screen-frame setting without moving the eight aligned rotary controls.
+2. Finish the OLED control deck in isolated stages: Library / Chain / Engine, real left/right VU telemetry and FFT-based Spectrum are implemented; next add the hideable screen-frame setting without moving the eight aligned rotary controls.
 3. Improve the pedalboard's physical module presentation while preserving all 10 chain slots, per-slot bypass, chain ordering and the existing 40 skins.
 4. Evolve Amp/Cab into a genuinely modular Amp Head + Cabinet path, then implement two independently switchable and modelled microphones with independent mix/character and stereo placement. Preserve backward compatibility for existing cabinet parameters.
 5. Add missing modulation/space/dynamics DSP (including Reverb, Limiter and Stereo Width) one isolated module at a time; planned catalogue entries must remain unavailable until real DSP and tests exist.

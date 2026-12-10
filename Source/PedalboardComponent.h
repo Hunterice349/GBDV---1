@@ -12,6 +12,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     void updateMeterTelemetry(float leftPeak, float rightPeak);
+    void updateSpectrumTelemetry();
 
     int getSelectedEffectIndex() const noexcept { return selectedEffect; }
     juce::RangedAudioParameter* getSelectedParameter(int index, int page = 0) const noexcept;
@@ -82,9 +83,14 @@ private:
     std::vector<LibraryNavigationItem> libraryNavigation;
     int selectedLibraryNavigationPosition = -1;
     juce::Rectangle<int> cabinetBounds;
-    int displayPage = 0; // 0 = Library, 1 = Chain, 2 = Engine, 3 = VU
+    int displayPage = 0; // 0 = Library, 1 = Chain, 2 = Engine, 3 = VU, 4 = Spectrum
     float displayPeakLeft = 0.0f;
     float displayPeakRight = 0.0f;
+    static constexpr int spectrumFftSize = 2048;
+    juce::dsp::FFT spectrumFFT { 11 };
+    std::array<float, spectrumFftSize> spectrumInput {};
+    std::array<float, spectrumFftSize * 2> spectrumFftData {};
+    std::array<float, 32> spectrumBands {};
     bool modularRack = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GBDVPedalboardComponent)

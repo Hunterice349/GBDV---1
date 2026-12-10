@@ -534,6 +534,9 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     juce::ignoreUnused(maximumExpectedSamplesPerBlock);
     outputPeakLeft.store(0.0f, std::memory_order_relaxed);
     outputPeakRight.store(0.0f, std::memory_order_relaxed);
+    spectrumWriteCounter.store(0, std::memory_order_relaxed);
+    for (auto& sample : spectrumSamples)
+        sample.store(0.0f, std::memory_order_relaxed);
     overdrive.prepare(sampleRate, getTotalNumOutputChannels());
     fuzz.prepare(sampleRate, getTotalNumOutputChannels());
     chorus.prepare(sampleRate, getTotalNumOutputChannels());
@@ -684,6 +687,23 @@ void UniversalFXEngineAudioProcessor::processBlock(
         };
         publishMaximum(outputPeakLeft, peaks[0]);
         publishMaximum(outputPeakRight, peaks[1]);
+
+        const auto* left = channels > 0 ? buffer.getReadPointer(0) : nullptr;
+        const auto* right = channels > 1 ? buffer.getReadPointer(1) : nullptr;
+        auto writePosition = spectrumWriteCounter.load(std::memory_order_relaxed);
+        for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+        {
+            float value = left != nullptr ? left[sample] : 0.0f;
+            if (right != nullptr)
+                value = 0.5f * (value + right[sample]);
+            if (!std::isfinite(value))
+                value = 0.0f;
+            value = juce::jlimit(-8.0f, 8.0f, value);
+            spectrumSamples[static_cast<std::size_t>(writePosition % spectrumBufferSize)]
+                .store(value, std::memory_order_relaxed);
+            ++writePosition;
+        }
+        spectrumWriteCounter.store(writePosition, std::memory_order_release);
     };
 
     const auto inputChannels = getTotalNumInputChannels();
@@ -812,6 +832,34 @@ void UniversalFXEngineAudioProcessor::processBlock(
     }
 
     publishOutputPeaks();
+}
+
+bool UniversalFXEngineAudioProcessor::copyLatestSpectrumSamples(
+    float* destination, int numSamples) const noexcept
+{
+    if (destination == nullptr || numSamples <= 0
+        || numSamples > static_cast<int>(spectrumBufferSize))
+        return false;
+
+    std::fill(destination, destination + numSamples, 0.0f);
+    const auto writePosition = spectrumWriteCounter.load(std::memory_order_acquire);
+    const auto available = juce::jmin<std::uint64_t>(
+        writePosition, static_cast<std::uint64_t>(spectrumBufferSize));
+    const auto copyCount = juce::jmin<std::uint64_t>(
+        static_cast<std::uint64_t>(numSamples), available);
+    if (copyCount == 0)
+        return false;
+
+    const auto firstPosition = writePosition - copyCount;
+    const auto leadingZeros = numSamples - static_cast<int>(copyCount);
+    for (std::uint64_t i = 0; i < copyCount; ++i)
+    {
+        const auto index = static_cast<std::size_t>(
+            (firstPosition + i) % spectrumBufferSize);
+        destination[leadingZeros + static_cast<int>(i)] =
+            spectrumSamples[index].load(std::memory_order_relaxed);
+    }
+    return true;
 }
 
 juce::AudioProcessorEditor* UniversalFXEngineAudioProcessor::createEditor()

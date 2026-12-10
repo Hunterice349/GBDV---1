@@ -1944,6 +1944,7 @@ void UniversalFXEngineAudioProcessorEditor::timerCallback()
     materialLookAndFeel.setMaterial(processorRef.getUiSkinId(), animationPhase);
     pedalboard.updateMeterTelemetry(processorRef.consumeOutputPeakLeft(),
                                     processorRef.consumeOutputPeakRight());
+    pedalboard.updateSpectrumTelemetry();
     refreshHardwareControls();
     refreshPowerState();
     repaint();
