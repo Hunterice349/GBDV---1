@@ -77,6 +77,7 @@ void SkinGalleryComponent::refresh()
 
     skinDirectory.createDirectory();
     entries.clear();
+    previewCache.clear();
 
     static constexpr std::array<const char*, 40> factoryDisplayNames {{
         "WITCH HOUSE / UNDERGROUND", "CRYSTAL CASTLES / X-RAY",
@@ -111,11 +112,7 @@ void SkinGalleryComponent::refresh()
             }
         }
         if (data != nullptr && dataSize > 0)
-        {
-            auto preview = juce::ImageFileFormat::loadFrom(data, static_cast<std::size_t>(dataSize));
-            if (preview.isValid())
-                entries.push_back({ factoryDisplayNames[skin], preview, {}, 29 + static_cast<int>(skin) });
-        }
+            entries.push_back({ factoryDisplayNames[skin], {}, {}, 29 + static_cast<int>(skin), data, dataSize });
     }
 
     std::vector<juce::File> customFiles;
@@ -128,9 +125,11 @@ void SkinGalleryComponent::refresh()
     });
     for (const auto& file : customFiles)
     {
-        auto preview = juce::ImageFileFormat::loadFrom(file);
-        if (preview.isValid())
-            entries.push_back({ file.getFileName(), preview, file, 0 });
+        // Keep only file metadata here. Image decoding is deferred until a row
+        // becomes visible or the user selects the skin for a preview.
+        if (file.existsAsFile() && file.getSize() > 0
+            && file.getSize() <= 20 * 1024 * 1024)
+            entries.push_back({ file.getFileName(), {}, file, 0, nullptr, 0 });
     }
 
     imageList.updateContent();
@@ -140,6 +139,74 @@ void SkinGalleryComponent::refresh()
     applyButton.setEnabled(false);
     deleteButton.setEnabled(false);
     repaint();
+}
+
+juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
+{
+    if (row < 0 || row >= static_cast<int>(entries.size()))
+        return {};
+
+    const auto cached = std::find_if(previewCache.begin(), previewCache.end(),
+        [row](const PreviewCacheEntry& item) { return item.entryIndex == row; });
+    if (cached != previewCache.end())
+    {
+        auto image = cached->image;
+        auto item = std::move(*cached);
+        previewCache.erase(cached);
+        previewCache.push_back(std::move(item));
+        return image;
+    }
+
+    const auto& entry = entries[static_cast<std::size_t>(row)];
+    juce::Image image;
+    if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
+    {
+        image = juce::ImageFileFormat::loadFrom(
+            entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
+    }
+    else if (entry.file.existsAsFile() && entry.file.getSize() > 0
+             && entry.file.getSize() <= 20 * 1024 * 1024)
+    {
+        image = juce::ImageFileFormat::loadFrom(entry.file);
+    }
+
+    // Reject pathological decoded dimensions and retain only compact previews.
+    if (!image.isValid() || image.getWidth() > 12000 || image.getHeight() > 12000
+        || static_cast<int64_t>(image.getWidth()) * image.getHeight() > 64000000)
+        return {};
+
+    constexpr int maxPreviewDimension = 384;
+    const auto largestDimension = juce::jmax(image.getWidth(), image.getHeight());
+    if (largestDimension > maxPreviewDimension)
+    {
+        const auto scale = static_cast<float>(maxPreviewDimension)
+            / static_cast<float>(largestDimension);
+        const auto width = juce::jmax(1, juce::roundToInt(image.getWidth() * scale));
+        const auto height = juce::jmax(1, juce::roundToInt(image.getHeight() * scale));
+        image = image.rescaled(width, height, juce::Graphics::highResamplingQuality);
+    }
+
+    if (image.isValid())
+    {
+        previewCache.push_back({ row, image });
+        constexpr std::size_t maxCachedPreviews = 6;
+        if (previewCache.size() > maxCachedPreviews)
+            previewCache.erase(previewCache.begin());
+    }
+
+    return image;
+}
+
+void SkinGalleryComponent::visibilityChanged()
+{
+    if (!isVisible())
+    {
+        // The gallery is hidden after close/apply and when the host powers down.
+        // Release decoded custom/factory previews immediately; keep only metadata.
+        previewCache.clear();
+        previewImage.setImage({});
+        previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
+    }
 }
 
 int SkinGalleryComponent::getNumRows()
@@ -158,8 +225,9 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     g.setColour(selected ? juce::Colour(0xff4a2635) : juce::Colour(0xff1a171d));
     g.fillRoundedRectangle(bounds.toFloat(), 6.0f);
     auto preview = bounds.removeFromLeft(px(76)).reduced(px(3));
-    if (entry.preview.isValid())
-        g.drawImageWithin(entry.preview, preview.getX(), preview.getY(), preview.getWidth(),
+    const auto thumbnail = getPreviewForEntry(row);
+    if (thumbnail.isValid())
+        g.drawImageWithin(thumbnail, preview.getX(), preview.getY(), preview.getWidth(),
                           preview.getHeight(), juce::RectanglePlacement::centred, false);
     g.setColour(juce::Colours::white.withAlpha(0.92f));
     g.setFont(juce::Font(juce::FontOptions(12.0f * uiScale).withStyle("Bold")));
@@ -179,7 +247,7 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
     if (valid)
     {
         const auto& entry = entries[static_cast<std::size_t>(row)];
-        previewImage.setImage(entry.preview);
+        previewImage.setImage(getPreviewForEntry(row));
         previewCaption.setText(entry.name + (entry.factorySkinId > 0
             ? "  /  FACTORY COLLECTION" : "  /  IMPORTED SKIN"), juce::dontSendNotification);
     }

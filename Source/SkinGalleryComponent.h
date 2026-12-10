@@ -18,6 +18,7 @@ public:
     void refresh();
     void paint(juce::Graphics&) override;
     void resized() override;
+    void visibilityChanged() override;
 
 private:
     int getNumRows() override;
@@ -26,16 +27,24 @@ private:
     void importImages();
     void applySelected();
     void deleteSelected();
+    juce::Image getPreviewForEntry(int row);
 
     struct SkinEntry
     {
         juce::String name;
-        juce::Image preview;
         juce::File file;
         int factorySkinId = 0;
+        const char* embeddedData = nullptr;
+        int embeddedDataSize = 0;
+    };
+    struct PreviewCacheEntry
+    {
+        int entryIndex = -1;
+        juce::Image image;
     };
     juce::File skinDirectory;
     std::vector<SkinEntry> entries;
+    std::vector<PreviewCacheEntry> previewCache;
     juce::ListBox imageList { "SKINS", this };
     juce::ImageComponent previewImage;
     juce::Label heading, previewCaption;
