@@ -184,10 +184,21 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
 
 void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
+    // Reject empty, null, or unexpectedly large state blocks before parsing.
+    constexpr int maximumStateSizeBytes = 1024 * 1024;
+    if (data == nullptr || sizeInBytes <= 0 || sizeInBytes > maximumStateSizeBytes)
+        return;
+
     if (const auto xml = getXmlFromBinary(data, sizeInBytes))
     {
-        if (xml->hasTagName(parameters.state.getType().toString()))
-            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+        if (!xml->hasTagName(parameters.state.getType().toString()))
+            return;
+
+        const auto restoredState = juce::ValueTree::fromXml(*xml);
+        if (!restoredState.isValid() || restoredState.getType() != parameters.state.getType())
+            return;
+
+        parameters.replaceState(restoredState);
     }
 }
 
