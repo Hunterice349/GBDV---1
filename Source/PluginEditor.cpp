@@ -725,7 +725,15 @@ void drawKnobStyleOverlay(juce::Graphics& g, int style, float cx, float cy,
             g.setColour(steel.withAlpha(0.72f));g.drawEllipse(cx-r*0.90f,cy-r*0.78f,r*1.80f,r*1.56f,1.5f);break;
         case 5: // Dome
             g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.78f),cx-r*0.35f,cy-r*0.56f,shadow.withAlpha(0.55f),cx+r*0.35f,cy+r*0.62f,false));
-            g.fillEllipse(cx-r*0.72f,cy-r*0.72f,r*1.44f,r*1.44f);g.setColour(juce::Colours::white.withAlpha(0.62f));g.drawArc(cx-r*0.58f,cy-r*0.58f,r*1.16f,r*1.16f,-2.7f,-0.65f,1.8f);break;
+            g.fillEllipse(cx-r*0.72f,cy-r*0.72f,r*1.44f,r*1.44f);
+            g.setColour(juce::Colours::white.withAlpha(0.62f));
+            {
+                juce::Path highlightArc;
+                highlightArc.addArc(juce::Rectangle<float>(cx-r*0.58f, cy-r*0.58f, r*1.16f, r*1.16f),
+                                    -2.7f, -0.65f, true);
+                g.strokePath(highlightArc, juce::PathStrokeType(1.8f));
+            }
+            break;
         case 6: // UFO
             g.setColour(shadow);g.fillEllipse(cx-r*0.96f,cy-r*0.48f,r*1.92f,r*0.96f);
             g.setGradientFill(juce::ColourGradient(steel,cx,cy-r*0.50f,juce::Colours::black,cx,cy+r*0.52f,false));g.fillEllipse(cx-r*0.78f,cy-r*0.58f,r*1.56f,r*1.16f);
