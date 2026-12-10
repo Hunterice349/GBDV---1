@@ -59,6 +59,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
             std::memory_order_relaxed);
     parameters.state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     parameters.state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
+    parameters.state.setProperty("workspaceMode", getWorkspaceMode(), nullptr);
     parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load()), nullptr);
     parameters.state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load()), nullptr);
     parameters.state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load()), nullptr);
@@ -153,13 +154,24 @@ void UniversalFXEngineAudioProcessor::setCustomSkinData(const juce::String& base
     juce::MemoryBlock decoded;
     if (base64Data.isNotEmpty()
         && (!decoded.fromBase64Encoding(base64Data) || decoded.getSize() > maxEmbeddedSkinBytes)) return;
-    customSkinDataBase64 = base64Data;
-    parameters.state.setProperty("customSkinData", customSkinDataBase64, nullptr);
+    {
+        const juce::ScopedLock lock(customSkinDataLock);
+        customSkinDataBase64 = base64Data;
+    }
+    parameters.state.setProperty("customSkinData", base64Data, nullptr);
 }
 
 juce::String UniversalFXEngineAudioProcessor::getCustomSkinData() const
 {
+    const juce::ScopedLock lock(customSkinDataLock);
     return customSkinDataBase64;
+}
+
+void UniversalFXEngineAudioProcessor::setWorkspaceMode(int mode)
+{
+    const int safeMode = juce::jlimit(1, 2, mode);
+    workspaceMode.store(safeMode, std::memory_order_relaxed);
+    parameters.state.setProperty("workspaceMode", safeMode, nullptr);
 }
 
 void UniversalFXEngineAudioProcessor::setUiScalePercent(int scalePercent)
@@ -773,7 +785,8 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
     auto state = parameters.copyState();
     state.setProperty("uiSkinId", getUiSkinId(), nullptr);
     state.setProperty("uiScalePercent", getUiScalePercent(), nullptr);
-    state.setProperty("customSkinData", customSkinDataBase64, nullptr);
+    state.setProperty("workspaceMode", getWorkspaceMode(), nullptr);
+    state.setProperty("customSkinData", getCustomSkinData(), nullptr);
     state.setProperty("effectOrderCode", static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load(std::memory_order_relaxed)), nullptr);
     state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load(std::memory_order_relaxed)), nullptr);
@@ -797,6 +810,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             restoredState.getProperty("uiSkinId", getUiSkinId()));
         const auto restoredScale = static_cast<int>(
             restoredState.getProperty("uiScalePercent", getUiScalePercent()));
+        const auto restoredWorkspaceMode = juce::jlimit(1, 2, static_cast<int>(
+            restoredState.getProperty("workspaceMode", 1)));
         const auto restoredOrderCode = static_cast<std::uint64_t>(
             juce::jmax<juce::int64>(0, restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
         const auto restoredMask = static_cast<std::uint32_t>(
@@ -815,18 +830,23 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
 
         parameters.replaceState(restoredState);
         const auto restoredCustomSkinData = restoredState.getProperty("customSkinData").toString();
-        customSkinDataBase64.clear();
+        juce::String validatedCustomSkinData;
         if (restoredCustomSkinData.length() <= 7 * 1024 * 1024)
         {
             juce::MemoryBlock decodedSkin;
             if (restoredCustomSkinData.isEmpty()
                 || (decodedSkin.fromBase64Encoding(restoredCustomSkinData)
                     && decodedSkin.getSize() <= 5u * 1024u * 1024u))
-                customSkinDataBase64 = restoredCustomSkinData;
+                validatedCustomSkinData = restoredCustomSkinData;
+        }
+        {
+            const juce::ScopedLock lock(customSkinDataLock);
+            customSkinDataBase64 = validatedCustomSkinData;
         }
         setUiSkinId(restoredSkin);
-        parameters.state.setProperty("customSkinData", customSkinDataBase64, nullptr);
+        parameters.state.setProperty("customSkinData", validatedCustomSkinData, nullptr);
         setUiScalePercent(restoredScale);
+        setWorkspaceMode(restoredWorkspaceMode);
         for (int i = 0; i < 9; ++i)
             setKnobStyle(i, static_cast<int>(restoredState.getProperty(
                 "knobStyle" + juce::String(i), 0)));

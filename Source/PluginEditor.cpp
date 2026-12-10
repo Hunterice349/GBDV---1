@@ -1373,10 +1373,13 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     addAndMakeVisible(modeLabel);
     modeSelector.addItem("PEDALBOARD", 1);
     modeSelector.addItem("MODULAR RACK", 2);
-    modeSelector.setSelectedId(1, juce::dontSendNotification);
+    modeSelector.setSelectedId(processorRef.getWorkspaceMode(), juce::dontSendNotification);
+    modularRack = modeSelector.getSelectedId() == 2;
+    pedalboard.setDisplayMode(modularRack);
     modeSelector.onChange = [this]
     {
         modularRack = modeSelector.getSelectedId() == 2;
+        processorRef.setWorkspaceMode(modeSelector.getSelectedId());
         pedalboard.setDisplayMode(modularRack);
         resized();
         repaint();
