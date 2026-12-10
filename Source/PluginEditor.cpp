@@ -2094,9 +2094,11 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.36f));
     g.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
+    auto selectorHeadingBounds = effectsLabel.getBounds();
+    selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
+    selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);
     g.drawText("CATEGORY  /  LIBRARY  /  ACTIVE CHAIN",
-               effectsLabel.getBounds().united(chainLabel.getBounds()).translated(0, -13),
-               juce::Justification::centred, false);
+               selectorHeadingBounds, juce::Justification::centred, false);
     g.drawText("CHASSIS CONTROL  /  SIGNAL ROUTING", deck.removeFromRight(350.0f * scaleFactor),
                juce::Justification::centred, false);
 
