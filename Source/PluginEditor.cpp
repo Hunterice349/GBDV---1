@@ -729,7 +729,7 @@ void drawKnobStyleOverlay(juce::Graphics& g, int style, float cx, float cy,
             g.setColour(juce::Colours::white.withAlpha(0.62f));
             {
                 juce::Path highlightArc;
-                highlightArc.addArc(juce::Rectangle<float>(cx-r*0.58f, cy-r*0.58f, r*1.16f, r*1.16f),
+                highlightArc.addArc(cx-r*0.58f, cy-r*0.58f, r*1.16f, r*1.16f,
                                     -2.7f, -0.65f, true);
                 g.strokePath(highlightArc, juce::PathStrokeType(1.8f));
             }
