@@ -14,7 +14,6 @@ public:
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    std::function<void(int)> onApplyLibrarySkin;
     void updateMeterTelemetry(float leftPeak, float rightPeak);
     void updateSpectrumTelemetry();
 
@@ -88,10 +87,7 @@ private:
     int selectedLibraryNavigationPosition = -1;
     juce::Rectangle<int> cabinetBounds;
     juce::Rectangle<int> oledBounds;
-    juce::Rectangle<float> librarySkinHeroBounds;
-    std::array<juce::Rectangle<float>, 5> librarySkinThumbBounds {};
-    std::array<int, 5> librarySkinThumbIndices { -1, -1, -1, -1, -1 };
-    int librarySkinPosition = 0;
+    juce::Rectangle<float> libraryActionBounds;
     int displayPage = 0; // 0 = Skin Library, 1 = Chain, 2 = Engine, 3 = VU, 4 = Spectrum
     float displayPeakLeft = 0.0f;
     float displayPeakRight = 0.0f;
