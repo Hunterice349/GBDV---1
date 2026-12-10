@@ -69,6 +69,56 @@ void testStatusFilteringAndCapacity()
     std::span<const ufx::EffectDescriptor*> empty;
     require(ufx::searchEffects("", empty) == 0, "Empty result span must be safe");
 }
+
+
+void testSingleEncoderLibrarySequence()
+{
+    const auto catalogue = ufx::getEffectCatalogue();
+    const auto categoryCount = ufx::getLibraryCategoryCount();
+    require(categoryCount == 9, "Library categories must be derived from catalogue metadata");
+    require(ufx::getLibraryNavigationEntryCount() == categoryCount + catalogue.size(),
+            "Library sequence must contain one header per category and every effect");
+
+    std::array<bool, 20> seenEffects {};
+    std::size_t categoryHeaders = 0;
+    std::size_t effectEntries = 0;
+    std::string_view previousCategory;
+
+    for (std::size_t position = 0;
+         position < ufx::getLibraryNavigationEntryCount(); ++position)
+    {
+        ufx::LibraryNavigationEntry entry;
+        require(ufx::getLibraryNavigationEntry(position, entry),
+                "Every valid library position must resolve");
+        if (entry.kind == ufx::LibraryEntryKind::category)
+        {
+            require(entry.effect == nullptr, "Category header must not reference an effect");
+            require(!entry.category.empty(), "Category header needs a display name");
+            require(entry.category != previousCategory,
+                    "Adjacent category headers must not be duplicated");
+            previousCategory = entry.category;
+            ++categoryHeaders;
+        }
+        else
+        {
+            require(entry.effect != nullptr, "Effect entry must reference its descriptor");
+            require(entry.effect->category == entry.category,
+                    "Effect entry must stay inside its category section");
+            const auto* begin = catalogue.data();
+            const auto index = static_cast<std::size_t>(entry.effect - begin);
+            require(index < catalogue.size(), "Effect pointer must belong to the catalogue");
+            require(!seenEffects[index], "Each catalogue effect must appear exactly once");
+            seenEffects[index] = true;
+            ++effectEntries;
+        }
+    }
+
+    require(categoryHeaders == categoryCount, "Every category must have one header");
+    require(effectEntries == catalogue.size(), "Every catalogue effect must be browsable");
+    ufx::LibraryNavigationEntry invalid;
+    require(!ufx::getLibraryNavigationEntry(ufx::getLibraryNavigationEntryCount(), invalid),
+            "Out-of-range library positions must fail safely");
+}
 }
 
 int main()
@@ -76,6 +126,7 @@ int main()
     testCatalogueHasStableUniqueIds();
     testLookupAndSearch();
     testStatusFilteringAndCapacity();
+    testSingleEncoderLibrarySequence();
     std::cout << "All Effect Registry tests passed.\n";
     return EXIT_SUCCESS;
 }

@@ -104,9 +104,82 @@ std::size_t searchEffectsImpl(
     }
     return written;
 }
+
+bool isFirstCategory(std::size_t index) noexcept
+{
+    for (std::size_t previous = 0; previous < index; ++previous)
+        if (catalogue[previous].category == catalogue[index].category)
+            return false;
+    return true;
+}
+
+std::string_view categoryAt(std::size_t requestedIndex) noexcept
+{
+    std::size_t categoryIndex = 0;
+    for (std::size_t index = 0; index < catalogue.size(); ++index)
+    {
+        if (!isFirstCategory(index))
+            continue;
+        if (categoryIndex++ == requestedIndex)
+            return catalogue[index].category;
+    }
+    return {};
+}
 }
 
 std::span<const EffectDescriptor> getEffectCatalogue() noexcept { return catalogue; }
+
+std::size_t getLibraryCategoryCount() noexcept
+{
+    std::size_t count = 0;
+    for (std::size_t index = 0; index < catalogue.size(); ++index)
+        if (isFirstCategory(index))
+            ++count;
+    return count;
+}
+
+std::size_t getLibraryNavigationEntryCount() noexcept
+{
+    return catalogue.size() + getLibraryCategoryCount();
+}
+
+bool getLibraryNavigationEntry(
+    std::size_t position,
+    LibraryNavigationEntry& result) noexcept
+{
+    if (position >= getLibraryNavigationEntryCount())
+        return false;
+
+    std::size_t cursor = 0;
+    for (std::size_t categoryIndex = 0;
+         categoryIndex < getLibraryCategoryCount(); ++categoryIndex)
+    {
+        const auto category = categoryAt(categoryIndex);
+        if (position == cursor)
+        {
+            result = { LibraryEntryKind::category, category, nullptr,
+                       categoryIndex, 0 };
+            return true;
+        }
+        ++cursor;
+
+        std::size_t itemIndex = 0;
+        for (const auto& effect : catalogue)
+        {
+            if (effect.category != category)
+                continue;
+            if (position == cursor)
+            {
+                result = { LibraryEntryKind::effect, category, &effect,
+                           categoryIndex, itemIndex };
+                return true;
+            }
+            ++cursor;
+            ++itemIndex;
+        }
+    }
+    return false;
+}
 
 const EffectDescriptor* findEffectById(std::string_view id) noexcept
 {

@@ -25,6 +25,29 @@ struct EffectDescriptor
     EffectStatus status;
 };
 
+enum class LibraryEntryKind
+{
+    category,
+    effect
+};
+
+// A stable item in the one-encoder library sequence. Category entries act as
+// section headers; effect entries point at the immutable catalogue descriptor.
+struct LibraryNavigationEntry
+{
+    LibraryEntryKind kind = LibraryEntryKind::category;
+    std::string_view category;
+    const EffectDescriptor* effect = nullptr;
+    std::size_t categoryIndex = 0;
+    std::size_t itemIndex = 0;
+};
+
+std::size_t getLibraryCategoryCount() noexcept;
+std::size_t getLibraryNavigationEntryCount() noexcept;
+bool getLibraryNavigationEntry(
+    std::size_t position,
+    LibraryNavigationEntry& result) noexcept;
+
 std::span<const EffectDescriptor> getEffectCatalogue() noexcept;
 const EffectDescriptor* findEffectById(std::string_view id) noexcept;
 
