@@ -19,6 +19,7 @@ on:
       - test/effect-dsp-hardening
   pull_request:
     branches:
+      - feature/gbdv-foundation-recovery
       - feature/gbdv-control-deck-rebuild-safe
       - main
       - feature/fuzz-effect-stage
