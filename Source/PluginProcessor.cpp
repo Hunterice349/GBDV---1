@@ -1,31 +1,14 @@
 #include "PluginProcessor.h"
 #include "SkinImageSafety.h"
 #include "PluginEditor.h"
+#include "PluginStateSafety.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
-constexpr std::uint64_t defaultPedalOrderCode = 0x9876542310ULL;
-
-bool isValidPedalOrderCode(std::uint64_t code) noexcept
-{
-    if ((code >> 40u) != 0u) return false;
-    std::uint16_t seen = 0;
-    for (unsigned int i = 0; i < 10u; ++i)
-    {
-        const auto effect = static_cast<unsigned int>((code >> (i * 4u)) & 0x0fu);
-        if (effect >= 12u) return false;
-        const auto bit = static_cast<std::uint16_t>(1u << effect);
-        if ((seen & bit) != 0u) return false;
-        seen = static_cast<std::uint16_t>(seen | bit);
-    }
-    unsigned int uniqueCount = 0;
-    for (unsigned int i = 0; i < 12u; ++i)
-        if ((seen & static_cast<std::uint16_t>(1u << i)) != 0u) ++uniqueCount;
-    return uniqueCount == 10u;
-}
+constexpr auto defaultPedalOrderCode = gbdv::state::defaultPedalOrderCode;
 } // namespace
 
 UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
@@ -48,7 +31,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
                          std::memory_order_relaxed);
     const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654820254480");
     const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
-    effectOrderCode.store(storedOrder <= 0xffULL || !isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
+    effectOrderCode.store(storedOrder <= 0xffULL || !gbdv::state::isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
                           std::memory_order_relaxed);
     activeEffectMask.store(static_cast<std::uint32_t>(uiSettingsFile->getIntValue("activeEffectMask", 0x07)) & 0xfffu,
                            std::memory_order_relaxed);
@@ -207,23 +190,15 @@ void UniversalFXEngineAudioProcessor::setKnobStyle(int knobIndex, int styleIndex
 
 std::array<int, 10> UniversalFXEngineAudioProcessor::getEffectOrder() const noexcept
 {
-    const auto code = effectOrderCode.load(std::memory_order_relaxed);
-    std::array<int, 10> order {};
-    for (std::size_t i = 0; i < order.size(); ++i)
-        order[i] = static_cast<int>((code >> (i * 4u)) & 0x0fu);
-    return order;
+    return gbdv::state::decodePedalOrder(effectOrderCode.load(std::memory_order_relaxed));
 }
 
 void UniversalFXEngineAudioProcessor::setEffectOrder(const std::array<int, 10>& order)
 {
     std::uint64_t code = 0;
-    for (std::size_t i = 0; i < order.size(); ++i)
-    {
-        if (order[i] < 0 || order[i] >= 12) return;
-        for (std::size_t j = i + 1; j < order.size(); ++j)
-            if (order[i] == order[j]) return;
-        code |= static_cast<std::uint64_t>(order[i]) << (i * 4u);
-    }
+    if (!gbdv::state::encodePedalOrder(order, code))
+        return;
+
     effectOrderCode.store(code, std::memory_order_relaxed);
     parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(code), nullptr);
     if (uiSettingsFile != nullptr)
@@ -820,21 +795,15 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             restoredState.getProperty("uiScalePercent", getUiScalePercent())));
         const auto restoredWorkspaceMode = juce::jlimit(1, 2, static_cast<int>(
             restoredState.getProperty("workspaceMode", 1)));
-        const auto restoredOrderCode = static_cast<std::uint64_t>(
+        const auto requestedOrderCode = static_cast<std::uint64_t>(
             juce::jmax<juce::int64>(0,
                 restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
+        const auto restoredOrderCode = gbdv::state::normalisePedalOrderCode(requestedOrderCode);
         const auto restoredMask = static_cast<std::uint32_t>(
             static_cast<int>(restoredState.getProperty(
                 "activeEffectMask", static_cast<int>(activeEffectMask.load())))) & 0x0fffu;
         const auto restoredSlotMask = static_cast<std::uint16_t>(
             static_cast<int>(restoredState.getProperty("slotEnabledMask", 0x03ff))) & 0x03ffu;
-
-        std::array<int, 10> restoredOrder {};
-        if (restoredOrderCode <= 0xffULL || !isValidPedalOrderCode(restoredOrderCode))
-            restoredOrder = { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
-        else
-            for (std::size_t i = 0; i < restoredOrder.size(); ++i)
-                restoredOrder[i] = static_cast<int>((restoredOrderCode >> (i * 4u)) & 0x0fu);
 
         const auto restoredCustomSkinData = restoredState.getProperty("customSkinData").toString();
         juce::String validatedCustomSkinData;
@@ -861,10 +830,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         uiSkinId.store(restoredSkin, std::memory_order_relaxed);
         uiScalePercent.store(restoredScale, std::memory_order_relaxed);
         workspaceMode.store(restoredWorkspaceMode, std::memory_order_relaxed);
-        effectOrderCode.store(restoredOrderCode <= 0xffULL
-                                  || !isValidPedalOrderCode(restoredOrderCode)
-                              ? defaultPedalOrderCode : restoredOrderCode,
-                              std::memory_order_relaxed);
+        effectOrderCode.store(restoredOrderCode, std::memory_order_relaxed);
         activeEffectMask.store(restoredMask, std::memory_order_relaxed);
         slotEnabledMask.store(restoredSlotMask, std::memory_order_relaxed);
 

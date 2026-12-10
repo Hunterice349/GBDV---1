@@ -192,6 +192,15 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME ParametricEQDSPTests COMMAND ParametricEQDSPTests)
 
+    add_executable(PluginStateSafetyTests tests/PluginStateSafetyTests.cpp)
+    target_include_directories(PluginStateSafetyTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(PluginStateSafetyTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(PluginStateSafetyTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME PluginStateSafetyTests COMMAND PluginStateSafetyTests)
+
     add_executable(EffectDSPStressTests
         tests/EffectDSPStressTests.cpp
         Source/FX/OverdriveDSP.cpp
