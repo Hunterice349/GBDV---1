@@ -21,6 +21,11 @@ public:
     void selectNextEffect(int direction);
     void selectEffectByIndex(int index);
     void setDisplayMode(bool modularRack);
+    int getLibraryNavigationCount() const noexcept;
+    int getLibraryNavigationPosition() const noexcept;
+    juce::String getLibraryNavigationLabel() const;
+    int getLibraryNavigationEffectIndex() const noexcept;
+    void selectLibraryNavigationPosition(int position);
     int getLibraryCategoryId() const noexcept;
     juce::String getLibraryCategoryName() const;
     int getLibraryEffectCount() const noexcept;
@@ -69,6 +74,9 @@ private:
     // Stable catalogue-index mapping: the rotary position is never inferred from ComboBox internals.
     std::vector<int> libraryEffectIds;
     int selectedLibraryEffectPosition = -1;
+    struct LibraryNavigationItem { bool isCategory = false; int catalogueId = 0; juce::String label; };
+    std::vector<LibraryNavigationItem> libraryNavigation;
+    int selectedLibraryNavigationPosition = -1;
     juce::Rectangle<int> cabinetBounds;
     bool modularRack = false;
 

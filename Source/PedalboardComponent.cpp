@@ -742,6 +742,48 @@ int GBDVPedalboardComponent::getSelectedParameterCount() const
 
 juce::String GBDVPedalboardComponent::getSelectedEffectName() const { return effectName(selectedEffect); }
 
+int GBDVPedalboardComponent::getLibraryNavigationCount() const noexcept
+{
+    return static_cast<int>(libraryNavigation.size());
+}
+
+int GBDVPedalboardComponent::getLibraryNavigationPosition() const noexcept
+{
+    return selectedLibraryNavigationPosition;
+}
+
+juce::String GBDVPedalboardComponent::getLibraryNavigationLabel() const
+{
+    if (selectedLibraryNavigationPosition < 0
+        || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
+        return "NO LIBRARY ITEMS";
+    return libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)].label;
+}
+
+int GBDVPedalboardComponent::getLibraryNavigationEffectIndex() const noexcept
+{
+    if (selectedLibraryNavigationPosition < 0
+        || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
+        return -1;
+    const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
+    return item.isCategory ? -1 : effectIndexForCatalogueId(item.catalogueId);
+}
+
+void GBDVPedalboardComponent::selectLibraryNavigationPosition(int position)
+{
+    if (libraryNavigation.empty())
+    {
+        selectedLibraryNavigationPosition = -1;
+        updateLibraryStatus();
+        refreshTiles();
+        return;
+    }
+    selectedLibraryNavigationPosition = juce::jlimit(
+        0, static_cast<int>(libraryNavigation.size()) - 1, position);
+    updateLibraryStatus();
+    refreshTiles();
+}
+
 int GBDVPedalboardComponent::getLibraryCategoryId() const noexcept
 {
     return categorySelector.getSelectedId();
@@ -849,7 +891,7 @@ void GBDVPedalboardComponent::selectLibraryEffectPosition(int position)
 
 void GBDVPedalboardComponent::addSelectedLibraryEffect()
 {
-    const int effect = effectIndexForCatalogueId(librarySelector.getSelectedId());
+    const int effect = getLibraryNavigationEffectIndex();
     if (effect < 0) return;
 
     processorRef.setEffectInChain(effect, true);
@@ -957,72 +999,75 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 void GBDVPedalboardComponent::rebuildLibrary()
 {
     const auto catalogue = ufx::getEffectCatalogue();
-    // Search the entire catalogue. A fixed 20-result buffer used to truncate
-    // later categories before category filtering, making effects appear missing.
     std::vector<const ufx::EffectDescriptor*> matches(catalogue.size());
     const auto query = librarySearch.getText().trim().toStdString();
-    const auto count = ufx::searchEffects(
+    const auto matchCount = ufx::searchEffects(
         query, std::span<const ufx::EffectDescriptor*>(matches.data(), matches.size()));
 
-    const int category = categorySelector.getSelectedId();
-    const int previousSelection = librarySelector.getSelectedId();
-    librarySelector.clear(juce::dontSendNotification);
-    libraryEffectIds.clear();
+    const int previousCatalogueId = selectedLibraryNavigationPosition >= 0
+        && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size())
+        && !libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)].isCategory
+        ? libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)].catalogueId : 0;
+    const auto previousLabel = getLibraryNavigationLabel();
 
-    for (std::size_t i = 0; i < count; ++i)
+    libraryNavigation.clear();
+    for (std::size_t position = 0; position < ufx::getLibraryNavigationEntryCount(); ++position)
     {
-        const auto* effect = matches[i];
-        if (effect == nullptr) continue;
-        const int catalogueId = static_cast<int>(effect - catalogue.data()) + 1;
-        // Keep the full roadmap visible in the library. Effects without an
-        // integrated DSP mapping remain browseable but cannot be inserted;
-        // updateLibraryStatus() and addButton communicate that state.
-        const auto cat = juce::String(effect->category.data());
-        const bool categoryMatches = category == 1
-            || (category == 2 && cat == "Drive")
-            || (category == 3 && cat == "Amp & Cabinet")
-            || (category == 4 && cat == "Modulation")
-            || (category == 5 && cat == "Time & Space")
-            || (category == 6 && cat == "Dynamics")
-            || (category == 7 && cat == "Stereo")
-            || (category == 8 && cat == "Vocal")
-            || (category == 9 && cat == "Restoration")
-            || (category == 10 && cat == "Tone & Mastering");
-        if (!categoryMatches) continue;
+        ufx::LibraryNavigationEntry entry;
+        if (!ufx::getLibraryNavigationEntry(position, entry)) continue;
 
-        const auto status = ufx::isEffectAvailable(*effect) ? "  •  READY"
-            : (effect->status == ufx::EffectStatus::inDevelopment ? "  •  IN DEV" : "  •  PLANNED");
-        librarySelector.addItem(juce::String(effect->name.data()) + status, catalogueId);
-        libraryEffectIds.push_back(catalogueId);
+        if (entry.kind == ufx::LibraryEntryKind::category)
+        {
+            bool hasMatches = false;
+            for (std::size_t i = 0; i < matchCount; ++i)
+                if (matches[i] != nullptr && matches[i]->category == entry.category)
+                { hasMatches = true; break; }
+            if (hasMatches)
+                libraryNavigation.push_back({ true, 0, juce::String(entry.category.data()) });
+            continue;
+        }
+
+        if (entry.effect == nullptr) continue;
+        const auto matchEnd = matches.begin() + static_cast<std::ptrdiff_t>(matchCount);
+        if (std::find(matches.begin(), matchEnd, entry.effect) == matchEnd) continue;
+
+        const int catalogueId = static_cast<int>(entry.effect - catalogue.data()) + 1;
+        const auto status = ufx::isEffectAvailable(*entry.effect) ? "  •  READY"
+            : (entry.effect->status == ufx::EffectStatus::inDevelopment ? "  •  IN DEV" : "  •  PLANNED");
+        libraryNavigation.push_back({ false, catalogueId,
+            juce::String(entry.effect->name.data()) + status });
     }
 
-    selectedLibraryEffectPosition = -1;
-    if (!libraryEffectIds.empty())
+    selectedLibraryNavigationPosition = -1;
+    for (std::size_t i = 0; i < libraryNavigation.size(); ++i)
     {
-        const auto previous = std::find(libraryEffectIds.begin(), libraryEffectIds.end(), previousSelection);
-        selectedLibraryEffectPosition = previous != libraryEffectIds.end()
-            ? static_cast<int>(previous - libraryEffectIds.begin()) : 0;
-        const int selectedId = libraryEffectIds[static_cast<std::size_t>(selectedLibraryEffectPosition)];
-        librarySelector.setSelectedId(selectedId, juce::dontSendNotification);
+        const auto& item = libraryNavigation[i];
+        if ((!item.isCategory && previousCatalogueId > 0 && item.catalogueId == previousCatalogueId)
+            || (item.isCategory && previousCatalogueId == 0 && item.label == previousLabel))
+        { selectedLibraryNavigationPosition = static_cast<int>(i); break; }
     }
-    else
-    {
-        librarySelector.setSelectedId(0, juce::dontSendNotification);
-    }
+    if (selectedLibraryNavigationPosition < 0 && !libraryNavigation.empty())
+        selectedLibraryNavigationPosition = 0;
 
     updateLibraryStatus();
 }
 
 void GBDVPedalboardComponent::updateLibraryStatus()
 {
-    const int catalogueId = librarySelector.getSelectedId();
-    const int index = effectIndexForCatalogueId(catalogueId);
-    if (index >= 0)
-        libraryStatus.setText("READY  /  CLICK ADD FX TO INSERT", juce::dontSendNotification);
-    else if (catalogueId > 0)
-        libraryStatus.setText("COMING SOON  /  DSP NOT AVAILABLE YET", juce::dontSendNotification);
-    else
+    if (selectedLibraryNavigationPosition < 0
+        || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
+    {
         libraryStatus.setText("NO MATCHES  /  TRY ANOTHER SEARCH", juce::dontSendNotification);
+        return;
+    }
+    const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
+    if (item.isCategory)
+        libraryStatus.setText("CATEGORY  /  " + item.label.toUpperCase()
+            + "  /  TURN TO BROWSE DEVICES", juce::dontSendNotification);
+    else if (getLibraryNavigationEffectIndex() >= 0)
+        libraryStatus.setText("READY  /  CLICK ADD FX TO INSERT", juce::dontSendNotification);
+    else
+        libraryStatus.setText("COMING SOON  /  DSP NOT AVAILABLE YET", juce::dontSendNotification);
 }
 
 void GBDVPedalboardComponent::refreshTiles()
@@ -1068,7 +1113,7 @@ void GBDVPedalboardComponent::refreshTiles()
         button.setColour(juce::TextButton::buttonOnColourId,
                          pedalColour(processorRef.getPedalColorId(effect)).withAlpha(0.90f));
     }
-    const int libraryIndex = effectIndexForCatalogueId(librarySelector.getSelectedId());
+    const int libraryIndex = getLibraryNavigationEffectIndex();
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
     resized();
 }
