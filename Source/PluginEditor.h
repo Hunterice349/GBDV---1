@@ -58,7 +58,7 @@ private:
     std::unique_ptr<juce::PropertiesFile> skinGallerySettings;
     std::array<juce::TextButton, 6> scaleButtons;
     juce::Slider effectsKnob, categoryKnob, chainKnob;
-    juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "REMOVE" };
+    juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };
     juce::TextButton moveLeftButton { "MOVE LEFT" }, moveRightButton { "MOVE RIGHT" };
     juce::TextButton masterSwitch { "SWITCH" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> masterPowerAttachment;
