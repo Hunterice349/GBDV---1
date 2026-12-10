@@ -1044,11 +1044,41 @@ void GBDVPedalboardComponent::updateSpectrumTelemetry()
                 / static_cast<float>(fftSize - 1);
             const float window = 0.5f - 0.5f
                 * std::cos(juce::MathConstants<float>::twoPi * phase);
-            spectrumFftData[static_cast<std::size_t>(i)] =
-                spectrumInput[static_cast<std::size_t>(i)] * window;
+            spectrumFftData[static_cast<std::size_t>(i)] = std::complex<float>(
+                spectrumInput[static_cast<std::size_t>(i)] * window, 0.0f);
         }
-        std::fill(spectrumFftData.begin() + fftSize, spectrumFftData.end(), 0.0f);
-        spectrumFFT.performFrequencyOnlyForwardTransform(spectrumFftData.data());
+
+        // Compact in-place radix-2 FFT keeps the real spectrum analysis small
+        // without pulling the full JUCE FFT implementation into the VST3.
+        for (unsigned int i = 1, j = 0; i < static_cast<unsigned int>(fftSize); ++i)
+        {
+            unsigned int bit = static_cast<unsigned int>(fftSize) >> 1;
+            for (; (j & bit) != 0; bit >>= 1)
+                j ^= bit;
+            j ^= bit;
+            if (i < j)
+                std::swap(spectrumFftData[i], spectrumFftData[j]);
+        }
+
+        for (unsigned int length = 2; length <= static_cast<unsigned int>(fftSize); length <<= 1)
+        {
+            const float angle = -juce::MathConstants<float>::twoPi
+                / static_cast<float>(length);
+            const std::complex<float> step(std::cos(angle), std::sin(angle));
+            const unsigned int halfLength = length >> 1;
+            for (unsigned int offset = 0; offset < static_cast<unsigned int>(fftSize); offset += length)
+            {
+                std::complex<float> rotation(1.0f, 0.0f);
+                for (unsigned int j = 0; j < halfLength; ++j)
+                {
+                    const auto even = spectrumFftData[offset + j];
+                    const auto odd = spectrumFftData[offset + j + halfLength] * rotation;
+                    spectrumFftData[offset + j] = even + odd;
+                    spectrumFftData[offset + j + halfLength] = even - odd;
+                    rotation *= step;
+                }
+            }
+        }
 
         const double sampleRate = processorRef.getSampleRate() > 0.0
             ? processorRef.getSampleRate() : 44100.0;
@@ -1073,7 +1103,7 @@ void GBDVPedalboardComponent::updateSpectrumTelemetry()
             float magnitude = 0.0f;
             for (int bin = firstBin; bin < lastBin; ++bin)
                 magnitude = juce::jmax(magnitude,
-                    spectrumFftData[static_cast<std::size_t>(bin)]);
+                    std::abs(spectrumFftData[static_cast<std::size_t>(bin)]));
 
             const float amplitude = magnitude * (4.0f / static_cast<float>(fftSize));
             const float decibels = amplitude > 1.0e-6f

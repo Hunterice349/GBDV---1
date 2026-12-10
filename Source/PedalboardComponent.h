@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <complex>
 #include <vector>
 #include "PluginProcessor.h"
 
@@ -87,9 +88,8 @@ private:
     float displayPeakLeft = 0.0f;
     float displayPeakRight = 0.0f;
     static constexpr int spectrumFftSize = 2048;
-    juce::dsp::FFT spectrumFFT { 11 };
     std::array<float, spectrumFftSize> spectrumInput {};
-    std::array<float, spectrumFftSize * 2> spectrumFftData {};
+    std::array<std::complex<float>, spectrumFftSize> spectrumFftData {};
     std::array<float, 32> spectrumBands {};
     bool modularRack = false;
 
