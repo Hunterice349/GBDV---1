@@ -126,7 +126,11 @@ void SkinGalleryComponent::refresh()
                                 names.add(tag.toString());
                     return names.joinIntoString(", ");
                 };
-                const auto collectionTags = readTags(item.getProperty("groups", {}));
+                const auto status = item.getProperty("status", {}).toString();
+                const bool reviewed = status == "reviewed";
+                // Pending artwork must not appear as a real collection/project.
+                const auto collectionTags = reviewed
+                    ? readTags(item.getProperty("groups", {})) : juce::String{};
                 const auto genreTags = readTags(item.getProperty("genres", {}));
                 const auto moodTags = readTags(item.getProperty("mood", {}));
                 juce::String categorySummary;
@@ -140,8 +144,6 @@ void SkinGalleryComponent::refresh()
                 appendSummary("COLLECTION", collectionTags);
                 appendSummary("GENRE", genreTags);
                 appendSummary("MOOD", moodTags);
-                const auto status = item.getProperty("status", {}).toString();
-                const bool reviewed = status == "reviewed";
                 if (!reviewed)
                 {
                     if (categorySummary.isNotEmpty()) categorySummary += "  |  ";
