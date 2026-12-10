@@ -1389,7 +1389,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     {
         const auto catalogue = juce::JSON::parse(
             juce::String::fromUTF8(catalogueData, catalogueSize));
-        const auto artworkEntries = catalogue.getProperty("entries", juce::var()).getArray();
+        const auto artworkEntriesValue = catalogue.getProperty("entries", juce::var());
+        const auto* artworkEntries = artworkEntriesValue.getArray();
         if (artworkEntries != nullptr)
         {
             for (const auto& item : *artworkEntries)
@@ -1416,7 +1417,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     addAndMakeVisible(artworkSelector);
 
     const int initialSkin = processorRef.getUiSkinId();
-    if (initialSkin >= 29 && initialSkin <= 68)
+    if (initialSkin >= 69 && initialSkin <= 182)
         artworkSelector.setSelectedId(initialSkin, juce::dontSendNotification);
     else
     {
