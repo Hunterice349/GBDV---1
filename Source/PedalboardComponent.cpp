@@ -974,9 +974,9 @@ void GBDVPedalboardComponent::rebuildLibrary()
         const auto* effect = matches[i];
         if (effect == nullptr) continue;
         const int catalogueId = static_cast<int>(effect - catalogue.data()) + 1;
-        if (effectIndexForCatalogueId(catalogueId) < 0)
-            continue; // Only expose effects with a working DSP implementation.
-
+        // Keep the full roadmap visible in the library. Effects without an
+        // integrated DSP mapping remain browseable but cannot be inserted;
+        // updateLibraryStatus() and addButton communicate that state.
         const auto cat = juce::String(effect->category.data());
         const bool categoryMatches = category == 1
             || (category == 2 && cat == "Drive")
