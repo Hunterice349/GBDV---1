@@ -1998,11 +1998,10 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         juce::Path chassisClip;
         chassisClip.addRoundedRectangle(surfaceBounds, 18.0f * scaleFactor);
         g.reduceClipRegion(chassisClip);
+        const auto destination = surfaceBounds.toNearestInt();
         g.drawImageWithin(*surfaceArtwork,
-            surfaceBounds.getXAs<int>(),
-            surfaceBounds.getYAs<int>(),
-            surfaceBounds.getWidthAs<int>(),
-            surfaceBounds.getHeightAs<int>(),
+            destination.getX(), destination.getY(),
+            destination.getWidth(), destination.getHeight(),
             juce::RectanglePlacement::fillDestination, false);
     }
     else
