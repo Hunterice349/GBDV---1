@@ -112,7 +112,7 @@ void SkinGalleryComponent::refresh()
             }
         }
         if (data != nullptr && dataSize > 0)
-            entries.push_back({ factoryDisplayNames[skin], {}, {}, 29 + static_cast<int>(skin), data, dataSize });
+            entries.push_back({ factoryDisplayNames[skin], {}, 29 + static_cast<int>(skin), data, dataSize });
     }
 
     std::vector<juce::File> customFiles;
@@ -129,7 +129,7 @@ void SkinGalleryComponent::refresh()
         // becomes visible or the user selects the skin for a preview.
         if (file.existsAsFile() && file.getSize() > 0
             && file.getSize() <= 20 * 1024 * 1024)
-            entries.push_back({ file.getFileName(), {}, file, 0, nullptr, 0 });
+            entries.push_back({ file.getFileName(), file, 0, nullptr, 0 });
     }
 
     imageList.updateContent();
@@ -172,10 +172,10 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
 
     // Reject pathological decoded dimensions and retain only compact previews.
     if (!image.isValid() || image.getWidth() > 12000 || image.getHeight() > 12000
-        || static_cast<int64_t>(image.getWidth()) * image.getHeight() > 64000000)
+        || static_cast<long long>(image.getWidth()) * image.getHeight() > 64000000)
         return {};
 
-    constexpr int maxPreviewDimension = 384;
+    constexpr int maxPreviewDimension = 320;
     const auto largestDimension = juce::jmax(image.getWidth(), image.getHeight());
     if (largestDimension > maxPreviewDimension)
     {
