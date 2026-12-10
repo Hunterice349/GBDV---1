@@ -1,0 +1,1530 @@
+{
+  "schemaVersion": 1,
+  "title": "GBDV New Artwork Library",
+  "total": 114,
+  "status": "staged_catalogue_not_yet_connected_to_plugin",
+  "policy": {
+    "sourceOfTruth": "assets/skins/inbox/",
+    "preserveOriginalArtwork": true,
+    "preserveDistinctColorVariants": true,
+    "doNotInferArtistFromVisualSimilarity": true,
+    "pluginIntegration": "Only after every entry is reviewed and the gallery/rendering migration is validated. Keep legacy artwork resources until the new library is proven in Windows CI and FL Studio."
+  },
+  "filters": [
+    "Musicians & Artists",
+    "Aesthetics",
+    "Genres",
+    "Subgenres",
+    "Atmospheres"
+  ],
+  "entries": [
+    {
+      "id": 1,
+      "source": "inbox/1.jpg",
+      "displayName": "Neon Skull Signal",
+      "status": "reviewed",
+      "name": "Neon Skull Signal",
+      "groups": [
+        "Dark Digital",
+        "Cyber Gothic"
+      ],
+      "genres": [
+        "Electronic",
+        "Darkwave"
+      ],
+      "mood": [
+        "Nocturnal",
+        "Aggressive"
+      ],
+      "notes": "Светящийся череп, собранный из аудиоволны."
+    },
+    {
+      "id": 2,
+      "source": "inbox/2.jpg",
+      "displayName": "Neon Skull Signal — Variant",
+      "status": "reviewed",
+      "name": "Neon Skull Signal — Variant",
+      "groups": [
+        "Dark Digital",
+        "Cyber Gothic"
+      ],
+      "genres": [
+        "Electronic",
+        "Darkwave"
+      ],
+      "mood": [
+        "Nocturnal",
+        "Aggressive"
+      ],
+      "notes": "Вариант изображения 1; сохранить отдельно."
+    },
+    {
+      "id": 3,
+      "source": "inbox/3.png",
+      "displayName": "Tokio Hotel — Kawaii Rock",
+      "status": "reviewed",
+      "name": "Tokio Hotel — Kawaii Rock",
+      "groups": [
+        "Tokio Hotel",
+        "Kawaii Rock"
+      ],
+      "genres": [
+        "Alternative Rock",
+        "Pop Rock"
+      ],
+      "mood": [
+        "Playful",
+        "Nostalgic"
+      ],
+      "notes": "Лист стикеров с явными надписями Tokio Hotel."
+    },
+    {
+      "id": 4,
+      "source": "inbox/4.png",
+      "displayName": "Tokio Hotel — Monochrome Variant",
+      "status": "reviewed",
+      "name": "Tokio Hotel — Monochrome Variant",
+      "groups": [
+        "Tokio Hotel",
+        "Kawaii Rock"
+      ],
+      "genres": [
+        "Alternative Rock",
+        "Pop Rock"
+      ],
+      "mood": [
+        "Playful",
+        "Monochrome"
+      ],
+      "notes": "Монохромно-зелёная вариация листа 3."
+    },
+    {
+      "id": 5,
+      "source": "inbox/5.png",
+      "displayName": "Alien Stage — Crimson Collage",
+      "status": "reviewed",
+      "name": "Alien Stage — Crimson Collage",
+      "groups": [
+        "Alien Stage",
+        "Dark Pop"
+      ],
+      "genres": [
+        "K-Pop",
+        "Dark Pop"
+      ],
+      "mood": [
+        "Theatrical",
+        "Gothic"
+      ],
+      "notes": "Лист наклеек Alien Stage с красными акцентами."
+    },
+    {
+      "id": 6,
+      "source": "inbox/6.png",
+      "displayName": "Alien Stage — Pale Variant",
+      "status": "reviewed",
+      "name": "Alien Stage — Pale Variant",
+      "groups": [
+        "Alien Stage",
+        "Dark Pop"
+      ],
+      "genres": [
+        "K-Pop",
+        "Dark Pop"
+      ],
+      "mood": [
+        "Theatrical",
+        "Ethereal"
+      ],
+      "notes": "Светлая мятно-белая вариация листа 5."
+    },
+    {
+      "id": 7,
+      "source": "inbox/7.jpg",
+      "displayName": "Nirvana Grunge Collage",
+      "status": "reviewed",
+      "name": "Nirvana Grunge Collage",
+      "groups": [
+        "Nirvana",
+        "Grunge"
+      ],
+      "genres": [
+        "Grunge",
+        "Alternative Rock"
+      ],
+      "mood": [
+        "Raw",
+        "Rebellious",
+        "Distressed"
+      ],
+      "notes": "Явная надпись Nirvana и гранж-коллаж."
+    },
+    {
+      "id": 8,
+      "source": "inbox/8.jpg",
+      "displayName": "Punk Is Not Dead",
+      "status": "reviewed",
+      "name": "Punk Is Not Dead",
+      "groups": [
+        "Punk",
+        "DIY Collage"
+      ],
+      "genres": [
+        "Punk Rock",
+        "Hardcore Punk"
+      ],
+      "mood": [
+        "Rebellious",
+        "Raw",
+        "Anti-establishment"
+      ],
+      "notes": "Панк-коллаж с анархическими и DIY-мотивами."
+    },
+    {
+      "id": 9,
+      "source": "inbox/9.jpg",
+      "displayName": "Anime Music Cyber Collage",
+      "status": "reviewed",
+      "name": "Anime Music Cyber Collage",
+      "groups": [
+        "Anime",
+        "Cyber Pop"
+      ],
+      "genres": [
+        "J-Pop",
+        "Electronic",
+        "Anime"
+      ],
+      "mood": [
+        "Vibrant",
+        "Nostalgic",
+        "Dreamlike"
+      ],
+      "notes": "Аниме-персонажи, музыкальные символы, яркий коллаж."
+    },
+    {
+      "id": 10,
+      "source": "inbox/10.jpg",
+      "displayName": "Black Cathedral",
+      "status": "reviewed",
+      "name": "Black Cathedral",
+      "groups": [
+        "Gothic",
+        "Dark Romanticism"
+      ],
+      "genres": [
+        "Gothic",
+        "Darkwave"
+      ],
+      "mood": [
+        "Melancholic",
+        "Ethereal",
+        "Nocturnal"
+      ],
+      "notes": "Чёрно-белый готический архитектурный коллаж."
+    },
+    {
+      "id": 11,
+      "source": "inbox/11.jpg",
+      "displayName": "Ivory Cathedral",
+      "status": "reviewed",
+      "name": "Ivory Cathedral",
+      "groups": [
+        "Gothic",
+        "Dark Romanticism"
+      ],
+      "genres": [
+        "Gothic",
+        "Darkwave"
+      ],
+      "mood": [
+        "Melancholic",
+        "Ethereal"
+      ],
+      "notes": "Светлая версия готической архитектурной эстетики."
+    },
+    {
+      "id": 12,
+      "source": "inbox/12.jpg",
+      "displayName": "Emo Webcore Collage",
+      "status": "reviewed",
+      "name": "Emo Webcore Collage",
+      "groups": [
+        "Emo",
+        "Webcore"
+      ],
+      "genres": [
+        "Emo",
+        "Alternative"
+      ],
+      "mood": [
+        "Nostalgic",
+        "Playful",
+        "Chaotic"
+      ],
+      "notes": "Эмо/интернет-эстетика, персонажи и текстовые элементы."
+    },
+    {
+      "id": 13,
+      "source": "inbox/13.jpg",
+      "displayName": "Raggy Reality",
+      "status": "reviewed",
+      "name": "Raggy Reality",
+      "groups": [
+        "Emo",
+        "Scene"
+      ],
+      "genres": [
+        "Emo",
+        "Post-Hardcore"
+      ],
+      "mood": [
+        "Angsty",
+        "Dark",
+        "Rebellious"
+      ],
+      "notes": "Розово-фиолетовые рисунки, черепа и эмо-символика."
+    },
+    {
+      "id": 14,
+      "source": "inbox/14.jpg",
+      "displayName": "Pink Grunge Anime",
+      "status": "reviewed",
+      "name": "Pink Grunge Anime",
+      "groups": [
+        "Anime",
+        "Emo",
+        "Grunge"
+      ],
+      "genres": [
+        "Alternative",
+        "Emo"
+      ],
+      "mood": [
+        "Melancholic",
+        "Dreamlike",
+        "Dark"
+      ],
+      "notes": "Аниме-портрет и розово-чёрный гранж."
+    },
+    {
+      "id": 15,
+      "source": "inbox/15.jpg",
+      "displayName": "Monochrome Underground",
+      "status": "reviewed",
+      "name": "Monochrome Underground",
+      "groups": [
+        "Underground",
+        "Gothic",
+        "Grunge"
+      ],
+      "genres": [
+        "Alternative Rock",
+        "Post-Punk"
+      ],
+      "mood": [
+        "Raw",
+        "Nocturnal",
+        "Melancholic"
+      ],
+      "notes": "Монохромный музыкально-готический moodboard."
+    },
+    {
+      "id": 16,
+      "source": "inbox/16.jpg",
+      "displayName": "Orphic Blue",
+      "status": "reviewed",
+      "name": "Orphic Blue",
+      "groups": [
+        "Orphic",
+        "Dark Romanticism"
+      ],
+      "genres": [
+        "Dream Pop",
+        "Shoegaze"
+      ],
+      "mood": [
+        "Dreamlike",
+        "Ethereal",
+        "Melancholic"
+      ],
+      "notes": "Коллаж с синими бабочками, глазами и мистической эстетикой."
+    },
+    {
+      "id": 17,
+      "source": "inbox/17.jpg",
+      "displayName": "Artwork 017 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 18,
+      "source": "inbox/18.jpg",
+      "displayName": "Artwork 018 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 19,
+      "source": "inbox/19.jpg",
+      "displayName": "Artwork 019 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 20,
+      "source": "inbox/20.jpg",
+      "displayName": "Artwork 020 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 21,
+      "source": "inbox/21.jpg",
+      "displayName": "Artwork 021 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 22,
+      "source": "inbox/22.jpg",
+      "displayName": "Artwork 022 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 23,
+      "source": "inbox/23.jpg",
+      "displayName": "Artwork 023 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 24,
+      "source": "inbox/24.jpg",
+      "displayName": "Artwork 024 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 25,
+      "source": "inbox/25.jpg",
+      "displayName": "Artwork 025 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 26,
+      "source": "inbox/26.jpg",
+      "displayName": "Artwork 026 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 27,
+      "source": "inbox/27.jpg",
+      "displayName": "Artwork 027 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 28,
+      "source": "inbox/28.jpg",
+      "displayName": "Artwork 028 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 29,
+      "source": "inbox/29.jpg",
+      "displayName": "Artwork 029 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 30,
+      "source": "inbox/30.jpg",
+      "displayName": "Artwork 030 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 31,
+      "source": "inbox/31.jpg",
+      "displayName": "Artwork 031 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 32,
+      "source": "inbox/32.jpg",
+      "displayName": "Artwork 032 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 33,
+      "source": "inbox/33.jpg",
+      "displayName": "Artwork 033 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 34,
+      "source": "inbox/34.jpg",
+      "displayName": "Artwork 034 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 35,
+      "source": "inbox/35.jpg",
+      "displayName": "Artwork 035 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 36,
+      "source": "inbox/36.jpg",
+      "displayName": "Artwork 036 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 37,
+      "source": "inbox/37.jpg",
+      "displayName": "Artwork 037 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 38,
+      "source": "inbox/38.jpg",
+      "displayName": "Artwork 038 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 39,
+      "source": "inbox/39.jpg",
+      "displayName": "Artwork 039 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 40,
+      "source": "inbox/40.jpg",
+      "displayName": "Artwork 040 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 41,
+      "source": "inbox/41.jpg",
+      "displayName": "Artwork 041 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 42,
+      "source": "inbox/42.jpg",
+      "displayName": "Artwork 042 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 43,
+      "source": "inbox/43.jpg",
+      "displayName": "Artwork 043 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 44,
+      "source": "inbox/44.jpg",
+      "displayName": "Artwork 044 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 45,
+      "source": "inbox/45.jpg",
+      "displayName": "Artwork 045 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 46,
+      "source": "inbox/46.jpg",
+      "displayName": "Artwork 046 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 47,
+      "source": "inbox/47.jpg",
+      "displayName": "Artwork 047 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 48,
+      "source": "inbox/48.jpg",
+      "displayName": "Artwork 048 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 49,
+      "source": "inbox/49.jpg",
+      "displayName": "Artwork 049 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 50,
+      "source": "inbox/50.jpg",
+      "displayName": "Artwork 050 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 51,
+      "source": "inbox/51.jpg",
+      "displayName": "Artwork 051 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 52,
+      "source": "inbox/52.jpg",
+      "displayName": "Artwork 052 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 53,
+      "source": "inbox/53.jpg",
+      "displayName": "Artwork 053 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 54,
+      "source": "inbox/54.jpg",
+      "displayName": "Artwork 054 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 55,
+      "source": "inbox/55.jpg",
+      "displayName": "Artwork 055 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 56,
+      "source": "inbox/56.jpg",
+      "displayName": "Artwork 056 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 57,
+      "source": "inbox/57.jpg",
+      "displayName": "Artwork 057 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 58,
+      "source": "inbox/58.jpg",
+      "displayName": "Artwork 058 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 59,
+      "source": "inbox/59.jpg",
+      "displayName": "Artwork 059 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 60,
+      "source": "inbox/60.jpg",
+      "displayName": "Artwork 060 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 61,
+      "source": "inbox/61.jpg",
+      "displayName": "Artwork 061 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 62,
+      "source": "inbox/62.jpg",
+      "displayName": "Artwork 062 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 63,
+      "source": "inbox/63.jpg",
+      "displayName": "Artwork 063 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 64,
+      "source": "inbox/64.jpg",
+      "displayName": "Artwork 064 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 65,
+      "source": "inbox/65.jpg",
+      "displayName": "Artwork 065 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 66,
+      "source": "inbox/66.jpg",
+      "displayName": "Artwork 066 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 67,
+      "source": "inbox/67.jpg",
+      "displayName": "Artwork 067 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 68,
+      "source": "inbox/68.jpg",
+      "displayName": "Artwork 068 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 69,
+      "source": "inbox/69.jpg",
+      "displayName": "Artwork 069 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 70,
+      "source": "inbox/70.jpg",
+      "displayName": "Artwork 070 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 71,
+      "source": "inbox/71.jpg",
+      "displayName": "Artwork 071 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 72,
+      "source": "inbox/72.jpg",
+      "displayName": "Artwork 072 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 73,
+      "source": "inbox/73.jpg",
+      "displayName": "Artwork 073 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 74,
+      "source": "inbox/74.jpg",
+      "displayName": "Artwork 074 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 75,
+      "source": "inbox/75.jpg",
+      "displayName": "Artwork 075 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 76,
+      "source": "inbox/76.jpg",
+      "displayName": "Artwork 076 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 77,
+      "source": "inbox/77.jpg",
+      "displayName": "Artwork 077 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 78,
+      "source": "inbox/78.jpg",
+      "displayName": "Artwork 078 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 79,
+      "source": "inbox/79.jpg",
+      "displayName": "Artwork 079 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 80,
+      "source": "inbox/80.jpg",
+      "displayName": "Artwork 080 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 81,
+      "source": "inbox/81.jpg",
+      "displayName": "Artwork 081 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 82,
+      "source": "inbox/82.jpg",
+      "displayName": "Artwork 082 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 83,
+      "source": "inbox/83.jpg",
+      "displayName": "Artwork 083 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 84,
+      "source": "inbox/84.jpg",
+      "displayName": "Artwork 084 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 85,
+      "source": "inbox/85.jpg",
+      "displayName": "Artwork 085 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 86,
+      "source": "inbox/86.jpg",
+      "displayName": "Artwork 086 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 87,
+      "source": "inbox/87.jpg",
+      "displayName": "Artwork 087 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 88,
+      "source": "inbox/88.jpg",
+      "displayName": "Artwork 088 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 89,
+      "source": "inbox/89.jpg",
+      "displayName": "Artwork 089 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 90,
+      "source": "inbox/90.jpg",
+      "displayName": "Artwork 090 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 91,
+      "source": "inbox/91.jpg",
+      "displayName": "Artwork 091 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 92,
+      "source": "inbox/92.jpg",
+      "displayName": "Artwork 092 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 93,
+      "source": "inbox/93.jpg",
+      "displayName": "Artwork 093 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 94,
+      "source": "inbox/94.jpg",
+      "displayName": "Artwork 094 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 95,
+      "source": "inbox/95.jpg",
+      "displayName": "Artwork 095 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 96,
+      "source": "inbox/96.jpg",
+      "displayName": "Artwork 096 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 97,
+      "source": "inbox/97.jpg",
+      "displayName": "Artwork 097 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 98,
+      "source": "inbox/98.jpg",
+      "displayName": "Artwork 098 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 99,
+      "source": "inbox/99.jpg",
+      "displayName": "Artwork 099 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 100,
+      "source": "inbox/100.jpg",
+      "displayName": "Artwork 100 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 101,
+      "source": "inbox/101.jpg",
+      "displayName": "Artwork 101 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 102,
+      "source": "inbox/102.jpg",
+      "displayName": "Artwork 102 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 103,
+      "source": "inbox/103.jpg",
+      "displayName": "Artwork 103 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 104,
+      "source": "inbox/104.jpg",
+      "displayName": "Artwork 104 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 105,
+      "source": "inbox/105.jpg",
+      "displayName": "Artwork 105 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 106,
+      "source": "inbox/106.jpg",
+      "displayName": "Artwork 106 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 107,
+      "source": "inbox/107.jpg",
+      "displayName": "Artwork 107 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 108,
+      "source": "inbox/108.jpg",
+      "displayName": "Artwork 108 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 109,
+      "source": "inbox/109.jpg",
+      "displayName": "Artwork 109 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 110,
+      "source": "inbox/110.jpg",
+      "displayName": "Artwork 110 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 111,
+      "source": "inbox/111.jpg",
+      "displayName": "Artwork 111 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 112,
+      "source": "inbox/112.jpg",
+      "displayName": "Artwork 112 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 113,
+      "source": "inbox/113.jpg",
+      "displayName": "Artwork 113 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    },
+    {
+      "id": 114,
+      "source": "inbox/114.jpg",
+      "displayName": "Artwork 114 — pending review",
+      "status": "pending_visual_review",
+      "groups": [
+        "Unclassified"
+      ],
+      "genres": [],
+      "mood": [],
+      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+    }
+  ]
+}
