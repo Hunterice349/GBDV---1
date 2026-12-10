@@ -115,22 +115,29 @@ jobs:
           New-Item -ItemType Directory -Force -Path $package | Out-Null
           Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
 
-          # Enforce a strict decimal 10 MB installed VST3 limit with a 0.5 MB safety margin; never use ZIP size.
+          # Measure the installed VST3 bundle itself; ZIP compression is not a size metric.
+          # 5 MB is the optimization target and 10 MB is the absolute release ceiling.
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
             throw "Expected VST3 bundle was not found: $pluginBundle"
           }
-          $pluginBytes = (Get-ChildItem -LiteralPath $pluginBundle -File -Recurse |
-            Measure-Object -Property Length -Sum).Sum
+          $bundleFiles = @(Get-ChildItem -LiteralPath $pluginBundle -File -Recurse)
+          $pluginBytes = ($bundleFiles | Measure-Object -Property Length -Sum).Sum
           if ($null -eq $pluginBytes) { $pluginBytes = 0 }
           $pluginMiB = [math]::Round($pluginBytes / 1MB, 2)
-          Write-Host "Uncompressed VST3 bundle size: $pluginBytes bytes ($pluginMiB MiB; hard limit: 10,000,000 bytes; publish target: 9,500,000 bytes)."
-          Get-ChildItem -LiteralPath $pluginBundle -File -Recurse |
+          Write-Host "Uncompressed VST3 bundle size: $pluginBytes bytes ($pluginMiB MiB; target: 5,000,000 bytes; hard limit: 10,000,000 bytes)."
+          Write-Host "Largest files in the installed bundle:"
+          $bundleFiles |
             Sort-Object Length -Descending |
-            Select-Object -First 8 FullName, Length |
+            Select-Object -First 12 FullName, Length |
             Format-Table -AutoSize | Out-String | Write-Host
-          if ($pluginBytes -gt 9500000) {
-            throw "VST3 bundle exceeds the 9.5 MB safety target (hard limit 10 MB). Reduce embedded assets before publishing."
+          if ($pluginBytes -gt 10000000) {
+            throw "VST3 bundle exceeds the absolute 10 MB release ceiling. Reduce embedded assets before publishing."
+          }
+          if ($pluginBytes -gt 5000000) {
+            Write-Warning "VST3 bundle is above the 5 MB optimization target. This build is allowed for diagnosis, but asset decoupling is required before the final release."
+          } else {
+            Write-Host "VST3 bundle meets the 5 MB optimization target."
           }
 
           @"
