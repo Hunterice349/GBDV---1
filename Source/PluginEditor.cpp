@@ -1989,7 +1989,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     // pedalboard, knobs, switches and labels.
     if (skin >= 69 && skin <= 182)
     {
-        const sticker = artistStickerForSkin(skin);
+        const auto sticker = artistStickerForSkin(skin);
         if (sticker.isValid())
         {
             auto decal = juce::Rectangle<float>(
