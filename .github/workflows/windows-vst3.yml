@@ -14,6 +14,7 @@ on:
       - feature/gbdv-catalog-cleanup-full-pedals
       - feature/effect-quality-value-entry
       - feature/gbdv-control-deck-rebuild-safe
+      - feature/gbdv-foundation-recovery
       - feature/gbdv-20-slot-premium-upgrade
       - test/effect-dsp-hardening
   pull_request:
