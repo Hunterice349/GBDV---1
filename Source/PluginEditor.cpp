@@ -1801,7 +1801,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int parameterCount = pedalboard.getSelectedParameterCount();
     const int pageCount = juce::jmax(1, (parameterCount + 5) / 6);
     parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
-    parameterPageButton.setVisible(pageCount > 1 && lastPowerState);
+    parameterPageButton.setVisible(pageCount > 1);
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
@@ -1993,33 +1993,43 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     const bool powered = enabled == nullptr || enabled->load(std::memory_order_relaxed) >= 0.5f;
     if (powered == lastPowerState) return;
     lastPowerState = powered;
-    pedalboard.setVisible(powered);
-    modeLabel.setVisible(powered);
-    modeSelector.setVisible(powered);
-    skinLabel.setVisible(powered);
-    skinSelector.setVisible(powered);
-    artworkLabel.setVisible(powered);
-    artworkSelector.setVisible(powered);
-    skinGalleryButton.setVisible(powered);
-    if (!powered && skinGallery != nullptr) skinGallery->setVisible(false);
-    scaleLabel.setVisible(powered);
-    categoryLabel.setVisible(powered);
-    categoryKnob.setVisible(powered);
-    effectsLabel.setVisible(powered);
-    effectsKnob.setVisible(powered);
-    chainLabel.setVisible(powered);
-    chainKnob.setVisible(powered);
-    parameterPageButton.setVisible(powered);
-    statusLabel.setVisible(powered);
-    addFxButton.setVisible(powered);
-    removeFxButton.setVisible(powered);
-    moveLeftButton.setVisible(powered);
-    moveRightButton.setVisible(powered);
-    for (auto& button : scaleButtons) button.setVisible(powered);
-    for (auto& label : encoderLabels) label.setVisible(powered);
-    for (auto& knob : encoders) knob.setVisible(powered);
+
+    // Master bypass dims the display and its pilot lighting; it must not remove
+    // the user's controls or make the active chain impossible to edit.
+    pedalboard.setVisible(true);
+    pedalboard.setEnabled(true);
+    pedalboard.setAlpha(powered ? 1.0f : 0.42f);
+
+    for (auto* component : { static_cast<juce::Component*>(&modeLabel),
+                             static_cast<juce::Component*>(&modeSelector),
+                             static_cast<juce::Component*>(&skinLabel),
+                             static_cast<juce::Component*>(&skinSelector),
+                             static_cast<juce::Component*>(&artworkLabel),
+                             static_cast<juce::Component*>(&artworkSelector),
+                             static_cast<juce::Component*>(&skinGalleryButton),
+                             static_cast<juce::Component*>(&scaleLabel),
+                             static_cast<juce::Component*>(&categoryLabel),
+                             static_cast<juce::Component*>(&categoryKnob),
+                             static_cast<juce::Component*>(&effectsLabel),
+                             static_cast<juce::Component*>(&effectsKnob),
+                             static_cast<juce::Component*>(&chainLabel),
+                             static_cast<juce::Component*>(&chainKnob),
+                             static_cast<juce::Component*>(&statusLabel),
+                             static_cast<juce::Component*>(&addFxButton),
+                             static_cast<juce::Component*>(&removeFxButton),
+                             static_cast<juce::Component*>(&moveLeftButton),
+                             static_cast<juce::Component*>(&moveRightButton) })
+        component->setVisible(true);
+
+    if (!powered && skinGallery != nullptr)
+        skinGallery->setVisible(false);
+
+    for (auto& button : scaleButtons) button.setVisible(true);
+    for (auto& label : encoderLabels) label.setVisible(true);
+    for (auto& knob : encoders) knob.setVisible(true);
     masterSwitch.setVisible(true);
-    statusLabel.setText(powered ? "MASTER POWER  /  ACTIVE" : "MASTER POWER  /  OFF", juce::dontSendNotification);
+    statusLabel.setText(powered ? "MASTER POWER  /  ACTIVE" : "MASTER POWER  /  BYPASS",
+                        juce::dontSendNotification);
     repaint();
 }
 
