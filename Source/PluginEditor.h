@@ -86,7 +86,7 @@ private:
     bool modularRack = false;
 
     juce::Label titleLabel, modeLabel, skinLabel, artworkLabel, scaleLabel,
-                effectsLabel, chainLabel, categoryLabel;
+                chainLabel, categoryLabel;
     juce::ComboBox modeSelector, skinSelector, artworkSelector;
     juce::TextButton skinGalleryButton { "SKIN LIBRARY" };
     std::unique_ptr<SkinGalleryComponent> skinGallery;
@@ -94,7 +94,7 @@ private:
     juce::File customSkinFile;
     std::unique_ptr<juce::PropertiesFile> skinGallerySettings;
     std::array<juce::TextButton, 6> scaleButtons;
-    GBDVKnobSlider effectsKnob, categoryKnob, chainKnob;
+    GBDVKnobSlider categoryKnob, chainKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };
     juce::TextButton moveLeftButton { "MOVE LEFT" }, moveRightButton { "MOVE RIGHT" };
     juce::TextButton masterSwitch { "SWITCH" };

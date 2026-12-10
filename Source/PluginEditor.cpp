@@ -1558,38 +1558,21 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     categoryLabel.setText("ALL CATEGORIES", juce::dontSendNotification);
     categoryLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(categoryLabel);
-    categoryKnob.setName("category-selector");
+    categoryKnob.setName("library-selector");
     categoryKnob.setLookAndFeel(&materialLookAndFeel);
     categoryKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     categoryKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    categoryKnob.setRange(0, 9, 1);
-    categoryKnob.setValue(0, juce::dontSendNotification);
+    categoryKnob.setRange(0, juce::jmax(0, pedalboard.getLibraryNavigationCount() - 1), 1);
+    categoryKnob.setValue(juce::jmax(0, pedalboard.getLibraryNavigationPosition()), juce::dontSendNotification);
+    categoryKnob.setTooltip("Browse categories, ready effects and planned modules");
     categoryKnob.onValueChange = [this]
     {
-        pedalboard.setLibraryCategoryId(juce::roundToInt(categoryKnob.getValue()) + 1);
+        pedalboard.selectLibraryNavigationPosition(juce::roundToInt(categoryKnob.getValue()));
         refreshHardwareControls();
     };
     addAndMakeVisible(categoryKnob);
     categoryKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(0));
     categoryKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
-
-    effectsLabel.setText("EFFECTS", juce::dontSendNotification);
-    effectsLabel.setJustificationType(juce::Justification::centred);
-    addAndMakeVisible(effectsLabel);
-    effectsKnob.setName("effects-selector");
-    effectsKnob.setLookAndFeel(&materialLookAndFeel);
-    effectsKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    effectsKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    effectsKnob.setRange(0, juce::jmax(0, pedalboard.getLibraryEffectCount() - 1), 1);
-    effectsKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
-    effectsKnob.onValueChange = [this]
-    {
-        pedalboard.selectLibraryEffectPosition(juce::roundToInt(effectsKnob.getValue()));
-        refreshHardwareControls();
-    };
-    addAndMakeVisible(effectsKnob);
-    effectsKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(1));
-    effectsKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
     chainLabel.setText("CHAIN SELECT", juce::dontSendNotification);
     chainLabel.setJustificationType(juce::Justification::centred);
@@ -1689,7 +1672,6 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
-    effectsKnob.setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
     chainKnob.setLookAndFeel(nullptr);
     for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
