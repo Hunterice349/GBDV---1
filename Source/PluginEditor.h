@@ -10,6 +10,7 @@ class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
     void setMaterial(int skin, float phase) noexcept;
+    void setKnobStyle(int style) noexcept { currentKnobStyle = juce::jlimit(0, 13, style); }
     void setUiScale(float scale) noexcept { uiScale = juce::jlimit(0.5f, 1.0f, scale); }
     juce::Font getComboBoxFont(juce::ComboBox&) override;
     juce::Font getTextButtonFont(juce::TextButton&, int buttonHeight) override;
@@ -18,6 +19,7 @@ public:
     void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
 private:
     int currentSkin = 2;
+    int currentKnobStyle = 0;
     float animationPhase = 0.0f;
     float uiScale = 1.0f;
 };
@@ -49,7 +51,8 @@ private:
     bool modularRack = false;
 
     juce::Label titleLabel, modeLabel, skinLabel, artworkLabel, scaleLabel, selectorLabel, categoryLabel;
-    juce::ComboBox modeSelector, skinSelector, artworkSelector;
+    juce::Label knobStyleLabel;
+    juce::ComboBox modeSelector, skinSelector, artworkSelector, knobStyleSelector;
     juce::TextButton skinGalleryButton { "SKIN GALLERY" };
     std::unique_ptr<SkinGalleryComponent> skinGallery;
     juce::Image customSkinImage;
