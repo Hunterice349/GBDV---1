@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 namespace
@@ -205,11 +206,122 @@ void testAllEffectsAcrossSampleRates()
         }
     }
 }
+
+
+template <typename Prepare, typename Configure, typename Process>
+void exerciseNonFiniteAndExtremeInputs(const char* name, float outputLimit,
+                                       Prepare prepare, Configure configure, Process process)
+{
+    constexpr int sampleCount = 32;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float infinity = std::numeric_limits<float>::infinity();
+    const float largest = std::numeric_limits<float>::max();
+    const std::array<float, 10> inputs {
+        0.0f, nan, infinity, -infinity, largest, -largest,
+        1.0e30f, -1.0e30f, 0.25f, -0.25f
+    };
+
+    prepare(44100.0, 2);
+    configure();
+
+    std::array<std::vector<float>, 3> audio {
+        std::vector<float>(sampleCount),
+        std::vector<float>(sampleCount),
+        std::vector<float>(sampleCount, 0.75f)
+    };
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        audio[0][static_cast<std::size_t>(i)] =
+            inputs[static_cast<std::size_t>(i) % inputs.size()];
+        audio[1][static_cast<std::size_t>(i)] =
+            inputs[(static_cast<std::size_t>(i) * 3u + 1u) % inputs.size()];
+    }
+
+    float* channels[] { audio[0].data(), audio[1].data(), audio[2].data() };
+    process(channels, 3, sampleCount);
+
+    for (std::size_t channel = 0; channel < 2; ++channel)
+        for (const float sample : audio[channel])
+        {
+            require(std::isfinite(sample), name);
+            require(std::abs(sample) <= outputLimit,
+                    "Adversarial input must not exceed the DSP safety ceiling");
+        }
+
+    for (const float sample : audio[2])
+        require(sample == 0.0f, "Unsupported extra channels must be cleared for adversarial input");
+}
+
+void testNonFiniteAndExtremeInputs()
+{
+    ufx::OverdriveDSP overdrive;
+    exerciseNonFiniteAndExtremeInputs("Overdrive must contain NaN/Inf and extreme finite input", 16.0f,
+        [&](double rate, int channels) { overdrive.prepare(rate, channels); },
+        [&] { overdrive.setParameters({ 24.0f, 0.65f, 0.0f, 1.0f, true }); },
+        [&](float* const* channels, int count, int samples) { overdrive.processBlock(channels, count, samples); });
+
+    ufx::FuzzDSP fuzz;
+    exerciseNonFiniteAndExtremeInputs("Fuzz must contain NaN/Inf and extreme finite input", 16.0f,
+        [&](double rate, int channels) { fuzz.prepare(rate, channels); },
+        [&] { fuzz.setParameters({ 24.0f, 0.55f, 0.0f, 1.0f, true }); },
+        [&](float* const* channels, int count, int samples) { fuzz.processBlock(channels, count, samples); });
+
+    ufx::HardClipDSP clip;
+    exerciseNonFiniteAndExtremeInputs("Hard Clip must contain NaN/Inf and extreme finite input", 16.0f,
+        [&](double rate, int channels) { clip.prepare(rate, channels); },
+        [&] { clip.setParameters({ 12.0f, 0.7f, 0.0f, 1.0f, true }); },
+        [&](float* const* channels, int count, int samples) { clip.processBlock(channels, count, samples); });
+
+    ufx::ChorusDSP chorus;
+    exerciseNonFiniteAndExtremeInputs("Chorus must contain NaN/Inf and extreme finite input", 16.0f,
+        [&](double rate, int channels) { chorus.prepare(rate, channels); },
+        [&] { chorus.setParameters({ 0.8f, 0.5f, 1.0f, 0.2f, 0.7f, 0.9f, true }); },
+        [&](float* const* channels, int count, int samples) { chorus.processBlock(channels, count, samples); });
+
+    ufx::CabinetDSP cabinet;
+    exerciseNonFiniteAndExtremeInputs("Cabinet must contain NaN/Inf and extreme finite input", 12.0f,
+        [&](double rate, int channels) { cabinet.prepare(rate, channels); },
+        [&] { cabinet.setParameters({ 8.0f, 75.0f, 7500.0f, 0.45f, 0.35f,
+                                      0.5f, 0.0f, 1.0f, true }); },
+        [&](float* const* channels, int count, int samples) { cabinet.processBlock(channels, count, samples); });
+
+    ufx::ParametricEQDSP eq;
+    exerciseNonFiniteAndExtremeInputs("Parametric EQ must contain NaN/Inf and extreme finite input", 16.0f,
+        [&](double rate, int channels) { eq.prepare(rate, channels); },
+        [&] { eq.setParameters({ 0.0f, 0.0f, 1000.0f, 0.9f, 0.0f, 0.0f, 1.0f, true }); },
+        [&](float* const* channels, int count, int samples) { eq.processBlock(channels, count, samples); });
+
+    constexpr std::array<ufx::PedalModDSP::Mode, 6> modes {
+        ufx::PedalModDSP::Mode::phaser,
+        ufx::PedalModDSP::Mode::ringModulator,
+        ufx::PedalModDSP::Mode::flanger,
+        ufx::PedalModDSP::Mode::tremolo,
+        ufx::PedalModDSP::Mode::vibrato,
+        ufx::PedalModDSP::Mode::delay
+    };
+    for (const auto mode : modes)
+    {
+        ufx::PedalModDSP modulation(mode);
+        const float rate = mode == ufx::PedalModDSP::Mode::ringModulator ? 440.0f
+            : (mode == ufx::PedalModDSP::Mode::delay ? 420.0f : 1.0f);
+        exerciseNonFiniteAndExtremeInputs(
+            "Pedal modulation/time effects must contain NaN/Inf and extreme finite input",
+            12.0f,
+            [&](double sampleRate, int channels) { modulation.prepare(sampleRate, channels); },
+            [&] { modulation.setParameters({ rate, 0.8f, 1.0f, 0.5f, 0.7f, 0.9f, true }); },
+            [&](float* const* channels, int count, int samples)
+            {
+                modulation.processBlock(channels, count, samples);
+            });
+    }
+}
+
 } // namespace
 
 int main()
 {
     testAllEffectsAcrossSampleRates();
+    testNonFiniteAndExtremeInputs();
     std::cout << "All cross-effect DSP stress tests passed.\n";
     return EXIT_SUCCESS;
 }
