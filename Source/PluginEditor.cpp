@@ -2148,6 +2148,14 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     }
 }
 
+void UniversalFXEngineAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
+{
+    // The editor background itself also opens the scale menu. Child controls
+    // are handled by the shared mouse listener; rotary knobs keep their menus.
+    if (event.mods.isPopupMenu())
+        showScaleContextMenu(event);
+}
+
 void UniversalFXEngineAudioProcessorEditor::resized()
 {
     const float s = juce::jlimit(0.5f, 1.0f, scaleFactor);

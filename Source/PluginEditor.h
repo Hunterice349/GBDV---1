@@ -60,6 +60,7 @@ public:
     ~UniversalFXEngineAudioProcessorEditor() override;
     void paint(juce::Graphics&) override;
     void resized() override;
+    void mouseDown(const juce::MouseEvent& event) override;
 
 private:
     void timerCallback() override;
