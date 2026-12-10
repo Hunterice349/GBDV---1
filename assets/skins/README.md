@@ -1,15 +1,10 @@
-# Skin image assets
+# Skin collections
 
-This directory stores visual assets for the plugin's skins.
+The plugin exposes exactly two built-in skin collections:
 
-## Uploading images
+1. **Factory finishes** — the ten original chassis finishes selected with the FACTORY control.
+2. **Attached artwork** — the 40 supplied image assets in `inbox/`, selected independently with the ARTWORK control or browsed in the artwork gallery.
 
-- Put artist/genre collage or main pedal-face artwork in the skin's `artwork/` folder.
-- Put metal, paper, fabric, grain, scratches and other surface images in `textures/`.
-- Put separate stickers, logos, symbols and decorative cut-outs in `decals/`.
-- Keep original image files; do not overwrite or crop the only copy.
-- Use descriptive filenames, for example `crystal-castles-collage-01.jpg`.
+The former artist/genre folder placeholders are retired. The original 40 images remain unchanged in `inbox/`; they are not deleted or overwritten.
 
-Each skin has its own folder. The first prototype is `crystal-castles/`.
-
-**Important:** these folders are only an asset drop location for now. They are not yet connected to the plugin UI or build. No DSP, parameters, plugin identity, or build configuration is changed by this setup.
+Additional images imported from the plugin's gallery are stored separately in the user's application-data folder and can be removed there.

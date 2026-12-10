@@ -114,6 +114,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     };
     for (std::size_t i = 0; i < eqIds.size(); ++i)
         eqParameters[i] = parameters.getRawParameterValue(eqIds[i]);
+    masterEnabledParameter = parameters.getRawParameterValue("masterEnabled");
 }
 
 int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) noexcept
@@ -474,6 +475,10 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "eqEnabled", 1 }, "Parametric EQ Enabled", false));
 
+    // Global hardware footswitch: false means transparent host bypass, not silence.
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "masterEnabled", 1 }, "Master Power", true));
+
     return layout;
 }
 
@@ -598,6 +603,12 @@ void UniversalFXEngineAudioProcessor::processBlock(
     const auto outputChannels = getTotalNumOutputChannels();
     for (int channel = inputChannels; channel < outputChannels; ++channel)
         buffer.clear(channel, 0, buffer.getNumSamples());
+
+    // The chassis SWITCH is a true master bypass. Leaving the input buffer
+    // untouched preserves the incoming signal while the UI powers down.
+    if (masterEnabledParameter != nullptr
+        && masterEnabledParameter->load(std::memory_order_relaxed) < 0.5f)
+        return;
 
     const ufx::OverdriveDSP::Parameters od {
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,

@@ -689,6 +689,17 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 }
 }
 
+juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
+{
+    return juce::Font(juce::FontOptions(12.0f * uiScale).withStyle("Bold"));
+}
+
+juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
+{
+    const float size = juce::jmin(14.0f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
+    return juce::Font(juce::FontOptions(juce::jmax(6.0f, size)).withStyle("Bold"));
+}
+
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
     currentSkin = juce::jlimit(1, 28, skin);
@@ -705,13 +716,105 @@ juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
     return label;
 }
 
+void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
+                                                    const juce::Colour& backgroundColour,
+                                                    bool highlighted, bool down)
+{
+    auto* textButton = dynamic_cast<juce::TextButton*>(&button);
+    const auto text = textButton != nullptr ? textButton->getButtonText() : juce::String();
+
+    // Dedicated stompbox-style master footswitch: recessed metal bezel,
+    // raised knurled actuator, and a state-linked pilot lamp.
+    if (button.getName() == "master-footswitch")
+    {
+        auto r = button.getLocalBounds().toFloat().reduced(3.0f);
+        const auto centre = r.getCentre();
+        const float radius = juce::jmin(r.getWidth(), r.getHeight()) * 0.46f;
+        const bool active = button.getToggleState();
+        g.setColour(juce::Colours::black.withAlpha(0.78f));
+        g.fillEllipse(centre.x - radius, centre.y - radius + 3.0f,
+                      radius * 2.0f, radius * 2.0f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffc7cbd0),
+            centre.x - radius, centre.y - radius,
+            juce::Colour(0xff34383e), centre.x + radius, centre.y + radius, false));
+        g.fillEllipse(centre.x - radius, centre.y - radius,
+                      radius * 2.0f, radius * 2.0f);
+        g.setColour(juce::Colour(0xff090a0d));
+        g.drawEllipse(centre.x - radius + 2.0f, centre.y - radius + 2.0f,
+                      radius * 2.0f - 4.0f, radius * 2.0f - 4.0f, 3.0f);
+        const float capRadius = radius * (down ? 0.68f : 0.73f);
+        auto cap = juce::Rectangle<float>(centre.x - capRadius, centre.y - capRadius,
+                                          capRadius * 2.0f, capRadius * 2.0f)
+                       .translated(0.0f, down ? 1.5f : 0.0f);
+        g.setGradientFill(juce::ColourGradient(
+            down ? juce::Colour(0xff555960) : juce::Colour(0xffaeb4bb),
+            cap.getTopLeft(), juce::Colour(0xff282c32), cap.getBottomRight(), false));
+        g.fillEllipse(cap);
+        g.setColour(juce::Colours::white.withAlpha(0.32f));
+        g.drawEllipse(cap.reduced(1.0f), 1.2f);
+        for (int tick = 0; tick < 16; ++tick)
+        {
+            const float a = juce::MathConstants<float>::twoPi * tick / 16.0f;
+            const float inner = radius * 0.80f, outer = radius * 0.91f;
+            g.setColour(juce::Colours::black.withAlpha(0.42f));
+            g.drawLine(centre.x + std::cos(a) * inner, centre.y + std::sin(a) * inner,
+                       centre.x + std::cos(a) * outer, centre.y + std::sin(a) * outer, 1.0f);
+        }
+        const auto lamp = active ? juce::Colour(0xffff536b) : juce::Colour(0xff51464b);
+        g.setColour(lamp.withAlpha(active ? 0.28f : 0.10f));
+        g.fillEllipse(centre.x - 6.0f, centre.y - radius * 0.48f - 6.0f, 12.0f, 12.0f);
+        g.setColour(lamp);
+        g.fillEllipse(centre.x - 3.2f, centre.y - radius * 0.48f - 3.2f, 6.4f, 6.4f);
+        return;
+    }
+
+    const bool hardwareKey = text == "ADD FX" || text == "REMOVE"
+        || text == "MOVE LEFT" || text == "MOVE RIGHT";
+    if (!hardwareKey)
+    {
+        juce::LookAndFeel_V4::drawButtonBackground(g, button, backgroundColour, highlighted, down);
+        return;
+    }
+
+    auto bounds = button.getLocalBounds().toFloat().reduced(1.5f);
+    const bool enabled = button.isEnabled();
+    const auto glow = accentFor(currentSkin, animationPhase);
+    const auto silicone = enabled ? juce::Colour(0xfff7f6f7) : juce::Colour(0xffaaa7ac);
+
+    // White soft-touch silicone cap: coloured underglow, milky highlights,
+    // a dark recessed socket and a small state lamp. No skin can recolour it dark.
+    g.setColour(glow.withAlpha(enabled ? (highlighted ? 0.30f : 0.19f) : 0.045f));
+    g.fillRoundedRectangle(bounds.expanded(3.0f), 10.0f);
+    g.setColour(juce::Colours::black.withAlpha(enabled ? 0.78f : 0.38f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.0f : 3.0f), 7.5f);
+    const auto top = down ? silicone.darker(0.055f) : silicone;
+    const auto bottom = enabled ? juce::Colour(0xffd9d6dc) : juce::Colour(0xff77747a);
+    g.setGradientFill(juce::ColourGradient(top, bounds.getTopLeft(),
+        bottom, bounds.getBottomLeft(), false));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 1.0f : 0.0f), 7.5f);
+    g.setColour(juce::Colours::white.withAlpha(enabled ? 0.92f : 0.22f));
+    g.drawRoundedRectangle(bounds.reduced(0.8f), 6.7f, 1.1f);
+    g.setColour(glow.withAlpha(enabled ? 0.82f : 0.16f));
+    g.drawRoundedRectangle(bounds.reduced(1.8f), 6.0f, 0.8f);
+    auto gloss = bounds.reduced(4.0f);
+    gloss.setHeight(juce::jmax(2.0f, gloss.getHeight() * 0.22f));
+    g.setColour(juce::Colours::white.withAlpha(enabled && !down ? 0.72f : 0.18f));
+    g.fillRoundedRectangle(gloss, 2.5f);
+
+    const auto pilot = enabled ? glow.brighter(0.48f) : juce::Colour(0xff77727a);
+    g.setColour(pilot.withAlpha(enabled ? 0.30f : 0.08f));
+    g.fillEllipse(bounds.getRight() - 12.0f, bounds.getY() + 4.0f, 9.0f, 9.0f);
+    g.setColour(pilot.withAlpha(enabled ? 1.0f : 0.38f));
+    g.fillEllipse(bounds.getRight() - 9.0f, bounds.getY() + 7.0f, 3.0f, 3.0f);
+}
+
 void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                                 float pos, float start, float end, juce::Slider& s)
 {
     const bool isModuleSelector = s.getName() == "module-selector";
     const float d = static_cast<float>(juce::jmin(w, h));
-    const float r = d * (isModuleSelector ? 0.385f : 0.36f);
-    const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.46f : 0.43f);
+    const float r = d * (isModuleSelector ? 0.32f : 0.36f);
+    const float cx = x + w * 0.5f, cy = y + h * (isModuleSelector ? 0.50f : 0.43f);
     const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
     const auto dark = currentSkin == 1 ? juce::Colour(0xff252d35)
         : currentSkin == 3 ? juce::Colour(0xff1a102b)
@@ -758,9 +861,15 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         g.fillEllipse(cx-r-2.0f, cy-r+3.0f, (r+2.0f)*2.0f, (r+2.0f)*2.0f);
     }
 
-    const float ringRadius = r * (isModuleSelector ? 1.30f : 1.22f);
+    const float ringRadius = r * (isModuleSelector ? 1.34f : 1.22f);
     juce::Path track;
     track.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, end, true);
+    if (isModuleSelector)
+    {
+        g.setColour(accent.withAlpha(0.10f));
+        g.strokePath(track, juce::PathStrokeType(10.0f, juce::PathStrokeType::curved,
+            juce::PathStrokeType::rounded));
+    }
     g.setColour(accent.withAlpha(isModuleSelector ? 0.24f : 0.20f));
     g.strokePath(track, juce::PathStrokeType(isModuleSelector ? 5.0f : 3.2f,
         juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
@@ -768,6 +877,12 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
     const float angle = start + pos * (end-start);
     juce::Path value;
     value.addCentredArc(cx, cy, ringRadius, ringRadius, 0.0f, start, angle, true);
+    if (isModuleSelector)
+    {
+        g.setColour(accent.withAlpha(0.22f));
+        g.strokePath(value, juce::PathStrokeType(11.0f, juce::PathStrokeType::curved,
+            juce::PathStrokeType::rounded));
+    }
     g.setColour(accent.withAlpha(0.96f));
     g.strokePath(value, juce::PathStrokeType(isModuleSelector ? 5.4f : 3.5f,
         juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
@@ -785,15 +900,32 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         }
     }
 
+    // The effect selector is a real rotating control surface: its entire
+    // top plate, directional shadow, knurling and specular reflections rotate
+    // together. The neon scale beneath it remains fixed to the chassis.
+    {
+        juce::Graphics::ScopedSaveState rotatingFace(g);
+    if (isModuleSelector)
+        g.addTransform(juce::AffineTransform::rotation(angle, cx, cy));
+
+    if (isModuleSelector)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.34f));
+        g.fillEllipse(cx - r + 1.0f, cy - r + 4.0f, (r - 1.0f) * 2.0f, (r - 1.0f) * 2.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.13f));
+        g.drawEllipse(cx - r * 0.94f, cy - r * 0.94f, r * 1.88f, r * 1.88f, 1.0f);
+    }
+
     g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
                                            dark, cx+r*0.78f, cy+r*0.82f, true));
-    const auto artistCap = currentSkin >= 11 ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
-    if (currentSkin >= 11)
+    const auto artistCap = currentSkin >= 11 && !isModuleSelector
+        ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
+    if (currentSkin >= 11 && !isModuleSelector)
         g.fillPath(artistCap);
     else
         g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
     g.setColour(mid.withAlpha(0.92f));
-    if (currentSkin >= 11)
+    if (currentSkin >= 11 && !isModuleSelector)
         g.strokePath(artistCap, juce::PathStrokeType(isModuleSelector ? 2.4f : 1.2f));
     else
         g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
@@ -803,6 +935,32 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
                                start+0.18f, end-0.18f, true);
     g.setColour(juce::Colours::white.withAlpha(0.32f));
     g.strokePath(highlightArc, juce::PathStrokeType(1.2f));
+
+    // Subtle optical clearcoat: a soft specular hotspot and lower-edge shade
+    // add lens depth without changing component bounds, hit testing or values.
+    {
+        const float lensRadius = r * 0.78f;
+        juce::ColourGradient clearcoat(
+            juce::Colours::white.withAlpha(isModuleSelector ? 0.16f : 0.12f),
+            cx - r * 0.30f, cy - r * 0.43f,
+            juce::Colours::transparentBlack,
+            cx + r * 0.42f, cy + r * 0.46f, false);
+        g.setGradientFill(clearcoat);
+        g.fillEllipse(cx - lensRadius, cy - lensRadius,
+                      lensRadius * 2.0f, lensRadius * 2.0f);
+
+        juce::Path lowerBevel;
+        lowerBevel.addCentredArc(cx, cy, r * 0.88f, r * 0.88f, 0.0f,
+                                 0.55f, 2.48f, true);
+        g.setColour(juce::Colours::black.withAlpha(0.13f));
+        g.strokePath(lowerBevel, juce::PathStrokeType(isModuleSelector ? 2.0f : 1.2f));
+
+        juce::Path upperReflection;
+        upperReflection.addCentredArc(cx, cy, r * 0.88f, r * 0.88f, 0.0f,
+                                      -2.55f, -0.78f, true);
+        g.setColour(juce::Colours::white.withAlpha(0.20f));
+        g.strokePath(upperReflection, juce::PathStrokeType(isModuleSelector ? 1.8f : 1.0f));
+    }
 
     // Give each finish a different knob construction: machined, illuminated,
     // glass, circuit, gothic, distressed, grip-textured, or engraved.
@@ -993,16 +1151,47 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             }
         }
     }
+    }
 
-    const float pointerLength = r * (isModuleSelector ? 0.76f : 0.72f);
-    g.setColour(juce::Colours::black.withAlpha(0.55f));
-    g.drawLine(cx+1.2f, cy+1.5f, cx+std::sin(angle)*pointerLength+1.2f,
-               cy-std::cos(angle)*pointerLength+1.5f, isModuleSelector ? 5.0f : 3.4f);
-    g.setColour(juce::Colours::white.withAlpha(0.96f));
-    g.drawLine(cx, cy, cx+std::sin(angle)*pointerLength,
-               cy-std::cos(angle)*pointerLength, isModuleSelector ? 3.0f : 2.0f);
+    if (isModuleSelector)
+    {
+        // Fine radial machining on the rotating selector rim.
+        juce::Graphics::ScopedSaveState rotatingRim(g);
+        g.addTransform(juce::AffineTransform::rotation(angle, cx, cy));
+        for (int i = 0; i < 32; ++i)
+        {
+            const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 32.0f;
+            const float inner = r * 0.84f;
+            const float outer = r * 0.96f;
+            g.setColour(i % 2 == 0 ? juce::Colours::white.withAlpha(0.30f)
+                                   : juce::Colours::black.withAlpha(0.36f));
+            g.drawLine(cx + std::cos(a) * inner, cy + std::sin(a) * inner,
+                       cx + std::cos(a) * outer, cy + std::sin(a) * outer, 1.15f);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.68f));
+        g.drawLine(cx + 1.2f, cy - r * 0.77f + 1.5f, cx + 1.2f, cy - r * 0.48f + 1.5f, 5.2f);
+        g.setColour(juce::Colours::white.withAlpha(0.96f));
+        g.drawLine(cx, cy - r * 0.78f, cx, cy - r * 0.48f, 2.4f);
+        g.setColour(accent.brighter(0.62f));
+        g.fillEllipse(cx - 2.5f, cy - r * 0.86f - 2.5f, 5.0f, 5.0f);
+    }
+    else
+    {
+        const float pointerLength = r * 0.72f;
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.drawLine(cx + 1.2f, cy + 1.5f, cx + std::sin(angle) * pointerLength + 1.2f,
+                   cy - std::cos(angle) * pointerLength + 1.5f, 3.4f);
+        g.setColour(juce::Colours::white.withAlpha(0.96f));
+        g.drawLine(cx, cy, cx + std::sin(angle) * pointerLength,
+                   cy - std::cos(angle) * pointerLength, 2.0f);
+    }
+    const float hotspotX = cx - std::sin(angle) * r * 0.28f;
+    const float hotspotY = cy - std::cos(angle) * r * 0.28f;
+    g.setColour(juce::Colours::white.withAlpha(isModuleSelector ? 0.17f : 0.0f));
+    g.fillEllipse(hotspotX - r * 0.20f, hotspotY - r * 0.12f,
+                  r * 0.40f, r * 0.24f);
     g.setColour(accent.brighter(0.55f));
-    g.fillEllipse(cx-2.6f, cy-2.6f, 5.2f, 5.2f);
+    g.fillEllipse(cx - 2.6f, cy - 2.6f, 5.2f, 5.2f);
 }
 
 UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(UniversalFXEngineAudioProcessor& p)
@@ -1026,14 +1215,12 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         resized();
         repaint();
     };
+    modeSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(modeSelector);
 
-    skinLabel.setText("FINISH", juce::dontSendNotification);
+    skinLabel.setText("FACTORY", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
-    // Smart catalogue: factory finishes and full-panel artwork collections.
-    // IDs remain stable so saved UI state and preset compatibility are preserved.
-    skinSelector.addSectionHeading("FACTORY FINISHES");
     skinSelector.addItem("IRONWORKS", 1);
     skinSelector.addItem("NEON EMBER", 2);
     skinSelector.addItem("AURORA", 3);
@@ -1044,59 +1231,149 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinSelector.addItem("DOOM RITUAL", 8);
     skinSelector.addItem("BLACK ELECTRON", 9);
     skinSelector.addItem("PORCELAIN STUDIO", 10);
-
-    // Artist/Band Presets and Atmosphere/Electronic legacy groups are hidden.
-    // Their stable skin IDs and artwork assets remain intact for old sessions.
-    skinSelector.addSectionHeading("FULL-PANEL ARTWORK — ARTISTS");
-    skinSelector.addItem("CRYSTAL CASTLES / X-RAY", 30);
-    skinSelector.addItem("MARILYN MANSON / PORTRAITS", 37);
-    skinSelector.addItem("MARILYN MANSON / HOLY WOOD", 39);
-    skinSelector.addItem("EVANESCENCE / BLUE", 46);
-    skinSelector.addItem("EVANESCENCE / STARS", 47);
-    skinSelector.addItem("EVANESCENCE / GOTHIC", 48);
-    skinSelector.addItem("EVANESCENCE / DARK BLUE", 49);
-    skinSelector.addItem("MARILYN MANSON / GREEN", 51);
-    skinSelector.addItem("CRYSTAL CASTLES / ARCHIVE", 60);
-    skinSelector.addItem("EVANESCENCE / GOTHIC ARCHIVE", 61);
-    skinSelector.addItem("CRYSTAL CASTLES / BLUE", 62);
-    skinSelector.addItem("SISTERS OF MERCY / GOTHIC", 64);
-
-    skinSelector.addSectionHeading("FULL-PANEL ARTWORK — GENRES & AESTHETICS");
-    skinSelector.addItem("WITCH HOUSE / UNDERGROUND", 29);
-    skinSelector.addItem("POP-PUNK / EMO LOGOS", 31);
-    skinSelector.addItem("EMO SKETCH / ALT", 32);
-    skinSelector.addItem("INDUSTRIAL / CYBER", 33);
-    skinSelector.addItem("GOTHIC METAL / LOGOS", 34);
-    skinSelector.addItem("DARK SYNTH / SKULL", 35);
-    skinSelector.addItem("GOTH / POST-PUNK ARCHIVE", 36);
-    skinSelector.addItem("WITCH HOUSE / GLITCH", 38);
-    skinSelector.addItem("PUNK / INDUSTRIAL STREET", 40);
-    skinSelector.addItem("INDUSTRIAL / GAS MASK", 41);
-    skinSelector.addItem("GOTHIC TV / RITUAL", 42);
-    skinSelector.addItem("VIOLET / MEDICAL DREAMCORE", 43);
-    skinSelector.addItem("ALT ROCK / POP-PUNK LOGOS", 44);
-    skinSelector.addItem("PASTEL GOTH / WITCH HOUSE", 45);
-    skinSelector.addItem("BIOMECH / INDUSTRIAL", 50);
-    skinSelector.addItem("INDUSTRIAL / HARDWARE", 52);
-    skinSelector.addItem("INDUSTRIAL / BAND LOGOS", 53);
-    skinSelector.addItem("DARK ROMANTIC / CLASSICAL", 54);
-    skinSelector.addItem("DARK GOTHIC PORTRAIT", 55);
-    skinSelector.addItem("DARKWAVE / POST-PUNK LOGOS", 56);
-    skinSelector.addItem("GOTH / BUTTERFLY", 57);
-    skinSelector.addItem("WITCH HOUSE / DREAMCORE", 58);
-    skinSelector.addItem("DREAMCORE / LIMINAL", 59);
-    skinSelector.addItem("ROCK / GRUNGE", 63);
-    skinSelector.addItem("DARK GOTHIC / MOON", 65);
-    skinSelector.addItem("GOTHIC SKELETON / ETCHING", 66);
-    skinSelector.addItem("POST-HARDCORE / EMO", 67);
-    skinSelector.addItem("GOTHIC / OCCULT GREEN", 68);
-    skinSelector.setSelectedId(processorRef.getUiSkinId(), juce::dontSendNotification);
     skinSelector.onChange = [this]
     {
-        processorRef.setUiSkinId(skinSelector.getSelectedId());
+        const int id = skinSelector.getSelectedId();
+        if (id <= 0) return;
+        processorRef.setUiSkinId(id);
+        artworkSelector.setSelectedId(0, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->removeValue("selectedCustomSkin");
+            skinGallerySettings->saveIfNeeded();
+        }
         applySkin();
     };
+    skinSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinSelector);
+
+    artworkLabel.setText("ARTWORK", juce::dontSendNotification);
+    artworkLabel.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(artworkLabel);
+    static constexpr std::array<const char*, 40> attachedArtworkNames {{
+        "WITCH HOUSE / UNDERGROUND", "CRYSTAL CASTLES / X-RAY",
+        "POP-PUNK / EMO LOGOS", "EMO SKETCH / ALT", "INDUSTRIAL / CYBER",
+        "GOTHIC METAL / LOGOS", "DARK SYNTH / SKULL", "GOTH / POST-PUNK ARCHIVE",
+        "MARILYN MANSON / PORTRAITS", "WITCH HOUSE / GLITCH", "MARILYN MANSON / HOLY WOOD",
+        "PUNK / INDUSTRIAL STREET", "INDUSTRIAL / GAS MASK", "GOTHIC TV / RITUAL",
+        "VIOLET / MEDICAL DREAMCORE", "ALT ROCK / POP-PUNK LOGOS", "PASTEL GOTH / WITCH HOUSE",
+        "EVANESCENCE / BLUE", "EVANESCENCE / STARS", "EVANESCENCE / GOTHIC",
+        "EVANESCENCE / DARK BLUE", "BIOMECH / INDUSTRIAL", "MARILYN MANSON / GREEN",
+        "INDUSTRIAL / HARDWARE", "INDUSTRIAL / BAND LOGOS", "DARK ROMANTIC / CLASSICAL",
+        "DARK GOTHIC PORTRAIT", "DARKWAVE / POST-PUNK LOGOS", "GOTH / BUTTERFLY",
+        "WITCH HOUSE / DREAMCORE", "DREAMCORE / LIMINAL", "CRYSTAL CASTLES / ARCHIVE",
+        "EVANESCENCE / GOTHIC ARCHIVE", "ROCK / GRUNGE", "CRYSTAL CASTLES / BLUE",
+        "DARK GOTHIC / MOON", "SISTERS OF MERCY / GOTHIC",
+        "GOTHIC SKELETON / ETCHING", "POST-HARDCORE / EMO", "GOTHIC / OCCULT GREEN"
+    }};
+    for (int i = 0; i < static_cast<int>(attachedArtworkNames.size()); ++i)
+        artworkSelector.addItem(attachedArtworkNames[static_cast<std::size_t>(i)], 29 + i);
+    artworkSelector.onChange = [this]
+    {
+        const int id = artworkSelector.getSelectedId();
+        if (id < 29 || id > 68) return;
+        processorRef.setUiSkinId(id);
+        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->removeValue("selectedCustomSkin");
+            skinGallerySettings->saveIfNeeded();
+        }
+        applySkin();
+    };
+    artworkSelector.setLookAndFeel(&materialLookAndFeel);
+    addAndMakeVisible(artworkSelector);
+
+    const int initialSkin = processorRef.getUiSkinId();
+    if (initialSkin >= 29 && initialSkin <= 68)
+        artworkSelector.setSelectedId(initialSkin, juce::dontSendNotification);
+    else
+    {
+        const int safeFactorySkin = juce::jlimit(1, 10, initialSkin);
+        skinSelector.setSelectedId(safeFactorySkin, juce::dontSendNotification);
+        // Retire hidden legacy collection IDs without leaving a stale visual selection.
+        if (initialSkin != safeFactorySkin)
+            processorRef.setUiSkinId(safeFactorySkin);
+    }
+
+    skinGalleryButton.setTooltip("Browse artwork previews, import your own image skins, apply or remove custom skins");
+    skinGalleryButton.onClick = [this]
+    {
+        if (skinGallery != nullptr)
+        {
+            skinGallery->refresh();
+            skinGallery->setVisible(true);
+            skinGallery->toFront(true);
+        }
+    };
+    skinGalleryButton.setLookAndFeel(&materialLookAndFeel);
+    addAndMakeVisible(skinGalleryButton);
+
+    juce::PropertiesFile::Options skinOptions;
+    skinOptions.applicationName = "GBDV1SkinGallery";
+    skinOptions.filenameSuffix = ".settings";
+    skinOptions.folderName = "Hunterice Audio";
+    skinOptions.osxLibrarySubFolder = "Application Support";
+    skinGallerySettings = std::make_unique<juce::PropertiesFile>(skinOptions);
+    const auto storedCustomSkin = skinGallerySettings->getValue("selectedCustomSkin");
+    if (storedCustomSkin.isNotEmpty())
+    {
+        customSkinFile = juce::File(storedCustomSkin);
+        if (customSkinFile.existsAsFile())
+            customSkinImage = juce::ImageFileFormat::loadFrom(customSkinFile);
+        else
+            customSkinFile = {};
+    }
+
+    const auto customSkinDirectory = juce::File::getSpecialLocation(
+        juce::File::userApplicationDataDirectory)
+        .getChildFile("Hunterice Audio").getChildFile("GBDV-1").getChildFile("CustomSkins");
+    skinGallery = std::make_unique<SkinGalleryComponent>(customSkinDirectory);
+    skinGallery->onApply = [this](const juce::File& file)
+    {
+        customSkinFile = file;
+        customSkinImage = file.existsAsFile() ? juce::ImageFileFormat::loadFrom(file) : juce::Image();
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->setValue("selectedCustomSkin", customSkinFile.getFullPathName());
+            skinGallerySettings->saveIfNeeded();
+        }
+        repaint();
+    };
+    skinGallery->onApplyFactory = [this](int skinId)
+    {
+        processorRef.setUiSkinId(skinId);
+        artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
+        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        customSkinFile = {};
+        customSkinImage = {};
+        if (skinGallerySettings != nullptr)
+        {
+            skinGallerySettings->removeValue("selectedCustomSkin");
+            skinGallerySettings->saveIfNeeded();
+        }
+        applySkin();
+    };
+    skinGallery->onDelete = [this](const juce::File& file)
+    {
+        if (customSkinFile == file)
+        {
+            customSkinFile = {};
+            customSkinImage = {};
+            if (skinGallerySettings != nullptr)
+            {
+                skinGallerySettings->removeValue("selectedCustomSkin");
+                skinGallerySettings->saveIfNeeded();
+            }
+            repaint();
+        }
+    };
+    addAndMakeVisible(*skinGallery);
+    skinGallery->setVisible(false);
 
     scaleLabel.setText("SCALE", juce::dontSendNotification);
     scaleLabel.setJustificationType(juce::Justification::centredRight);
@@ -1104,6 +1381,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     for (std::size_t i = 0; i < scaleButtons.size(); ++i)
     {
         auto& b = scaleButtons[i];
+        b.setLookAndFeel(&materialLookAndFeel);
         b.setButtonText(juce::String(scaleValues[i]) + "%");
         b.setClickingTogglesState(true);
         b.setRadioGroupId(0x47424456);
@@ -1111,24 +1389,35 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(b);
     }
 
-    selectorLabel.setText("MODULE SELECT", juce::dontSendNotification);
+    categoryLabel.setText("ALL CATEGORIES", juce::dontSendNotification);
+    categoryLabel.setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(categoryLabel);
+    categoryKnob.setName("category-selector");
+    categoryKnob.setLookAndFeel(&materialLookAndFeel);
+    categoryKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    categoryKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    categoryKnob.setRange(0, 9, 1);
+    categoryKnob.setValue(0, juce::dontSendNotification);
+    categoryKnob.onValueChange = [this]
+    {
+        pedalboard.setLibraryCategoryId(juce::roundToInt(categoryKnob.getValue()) + 1);
+        refreshHardwareControls();
+    };
+    addAndMakeVisible(categoryKnob);
+
+    selectorLabel.setText("EFFECT SELECT", juce::dontSendNotification);
     selectorLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(selectorLabel);
     selectorKnob.setName("module-selector");
     selectorKnob.setLookAndFeel(&materialLookAndFeel);
     selectorKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     selectorKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-    selectorKnob.setRange(0, 11, 1);
-    selectorKnob.setValue(0, juce::dontSendNotification);
+    selectorKnob.setRange(0, juce::jmax(0, pedalboard.getLibraryEffectCount() - 1), 1);
+    selectorKnob.setValue(juce::jmax(0, pedalboard.getLibraryEffectPosition()), juce::dontSendNotification);
     selectorKnob.onValueChange = [this]
     {
-        const int target = juce::roundToInt(selectorKnob.getValue());
-        const int current = pedalboard.getSelectedEffectIndex();
-        if (target != current)
-        {
-            pedalboard.selectEffectByIndex(target);
-            selectorKnob.setValue(pedalboard.getSelectedEffectIndex(), juce::dontSendNotification);
-        }
+        pedalboard.selectLibraryEffectPosition(juce::roundToInt(selectorKnob.getValue()));
+        refreshHardwareControls();
     };
     addAndMakeVisible(selectorKnob);
 
@@ -1149,20 +1438,36 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(knob);
     }
 
-    previousButton.onClick = [this]
+    auto configureHardwareKey = [this](juce::TextButton& button, const juce::String& tooltip)
     {
-        pedalboard.selectNextEffect(-1);
-        selectorKnob.setValue(pedalboard.getSelectedEffectIndex(), juce::dontSendNotification);
-        refreshHardwareControls();
+        button.setLookAndFeel(&materialLookAndFeel);
+        button.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff38333e));
+        button.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff8c3446));
+        button.setColour(juce::TextButton::textColourOffId, juce::Colour(0xfff5edf0));
+        button.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        button.setTooltip(tooltip);
+        addAndMakeVisible(button);
     };
-    nextButton.onClick = [this]
-    {
-        pedalboard.selectNextEffect(1);
-        selectorKnob.setValue(pedalboard.getSelectedEffectIndex(), juce::dontSendNotification);
-        refreshHardwareControls();
-    };
-    addAndMakeVisible(previousButton);
-    addAndMakeVisible(nextButton);
+    configureHardwareKey(addFxButton, "Insert the effect selected by the large EFFECT SELECT knob");
+    configureHardwareKey(removeFxButton, "Remove the selected effect from the active chain");
+    configureHardwareKey(moveLeftButton, "Move the selected effect one place earlier in the chain");
+    configureHardwareKey(moveRightButton, "Move the selected effect one place later in the chain");
+    addFxButton.onClick = [this] { pedalboard.addSelectedLibraryEffect(); refreshHardwareControls(); };
+    removeFxButton.onClick = [this] { pedalboard.removeSelectedEffectFromChain(); refreshHardwareControls(); };
+    moveLeftButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(-1); refreshHardwareControls(); };
+    moveRightButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(1); refreshHardwareControls(); };
+
+    masterSwitch.setName("master-footswitch");
+    masterSwitch.setButtonText(juce::String());
+    masterSwitch.setClickingTogglesState(true);
+    masterSwitch.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    masterSwitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+    masterSwitch.setTooltip("Master pedalboard footswitch: global power and transparent audio bypass");
+    masterSwitch.setLookAndFeel(&materialLookAndFeel);
+    addAndMakeVisible(masterSwitch);
+    masterPowerAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        processorRef.getParameterState(), "masterEnabled", masterSwitch);
+    parameterPageButton.setLookAndFeel(&materialLookAndFeel);
     parameterPageButton.onClick = [this]
     {
         const int pageCount = juce::jmax(1, (pedalboard.getSelectedParameterCount() + 5) / 6);
@@ -1174,7 +1479,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(parameterPageButton);
 
-    statusLabel.setText("MASTER BYPASS  /  HOST CONTROL", juce::dontSendNotification);
+    statusLabel.setText("MASTER POWER  /  ACTIVE", juce::dontSendNotification);
     statusLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(statusLabel);
 
@@ -1182,6 +1487,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     applyUiScale();
     applySkin();
     refreshHardwareControls();
+    refreshPowerState();
     startTimerHz(12);
 }
 
@@ -1189,7 +1495,13 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 {
     stopTimer();
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
+    for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
+    parameterPageButton.setLookAndFeel(nullptr);
+    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
     selectorKnob.setLookAndFeel(nullptr);
+    categoryKnob.setLookAndFeel(nullptr);
+    for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
+        button->setLookAndFeel(nullptr);
 }
 
 void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
@@ -1204,11 +1516,57 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int parameterCount = pedalboard.getSelectedParameterCount();
     const int pageCount = juce::jmax(1, (parameterCount + 5) / 6);
     parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
-    parameterPageButton.setVisible(pageCount > 1);
+    parameterPageButton.setVisible(pageCount > 1 && lastPowerState);
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
-    selectorKnob.setValue(selected, juce::dontSendNotification);
+    const int categoryId = juce::jlimit(1, 10, pedalboard.getLibraryCategoryId());
+    const int libraryCount = pedalboard.getLibraryEffectCount();
+
+    // The category control owns category selection. Empty categories stay
+    // selected and show an empty library instead of silently jumping to ALL.
+    categoryKnob.setEnabled(true);
+    categoryKnob.setValue(categoryId - 1, juce::dontSendNotification);
+    categoryLabel.setText(pedalboard.getLibraryCategoryName().toUpperCase(), juce::dontSendNotification);
+
+    const int lastPosition = juce::jmax(0, libraryCount - 1);
+    const int safePosition = libraryCount > 0
+        ? juce::jlimit(0, lastPosition, pedalboard.getLibraryEffectPosition()) : 0;
+    // Keep the selector's hardware face fully visible in every category.
+    // It is only interactive when there are at least two implemented choices;
+    // a single choice has no rotary travel, and an empty category must not
+    // look like a broken/black control.
+    selectorKnob.setEnabled(libraryCount > 1);
+    selectorKnob.setAlpha(1.0f);
+    selectorKnob.setTooltip(libraryCount > 1
+        ? "Select an implemented effect in this category"
+        : libraryCount == 1
+            ? "Only one implemented effect is available in this category"
+            : "No implemented effects in this category yet");
+
+    // Do not reset the rotary range on every refresh/timer tick: repeatedly
+    // calling setRange while dragging caused the selector to jump or feel stuck.
+    if (selectorKnob.getMinimum() != 0.0
+        || selectorKnob.getMaximum() != static_cast<double>(lastPosition))
+        selectorKnob.setRange(0.0, static_cast<double>(lastPosition), 1.0);
+    if (std::abs(selectorKnob.getValue() - static_cast<double>(safePosition)) > 0.001)
+        selectorKnob.setValue(static_cast<double>(safePosition), juce::dontSendNotification);
+
+    const auto effectOrder = processorRef.getEffectOrder();
+    int selectedChainPosition = -1;
+    int activeChainCount = 0;
+    for (const int effect : effectOrder)
+    {
+        if (!processorRef.isEffectInChain(effect)) continue;
+        if (effect == selected) selectedChainPosition = activeChainCount;
+        ++activeChainCount;
+    }
+    addFxButton.setEnabled(libraryCount > 0);
+    removeFxButton.setEnabled(selectedChainPosition >= 0);
+    moveLeftButton.setEnabled(selectedChainPosition > 0);
+    moveRightButton.setEnabled(selectedChainPosition >= 0
+        && selectedChainPosition + 1 < activeChainCount);
+
     for (int i = 0; i < 6; ++i)
     {
         const auto slot = static_cast<std::size_t>(i);
@@ -1252,6 +1610,7 @@ void UniversalFXEngineAudioProcessorEditor::applyUiScale()
 {
     const int scale = processorRef.getUiScalePercent();
     scaleFactor = static_cast<float>(scale) / 100.0f;
+    materialLookAndFeel.setUiScale(scaleFactor);
     for (std::size_t i = 0; i < scaleButtons.size(); ++i)
         scaleButtons[i].setToggleState(scaleValues[i] == scale, juce::dontSendNotification);
     setSize(juce::roundToInt(baseWidth * scaleFactor), juce::roundToInt(baseHeight * scaleFactor));
@@ -1267,15 +1626,21 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
-    for (auto* label : { &modeLabel, &skinLabel, &scaleLabel, &selectorLabel })
+    for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &selectorLabel, &categoryLabel })
+    {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
-    for (auto* combo : { &modeSelector, &skinSelector })
+        label->setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
+    }
+    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
         combo->setColour(juce::ComboBox::backgroundColourId, panelFor(skin));
         combo->setColour(juce::ComboBox::textColourId, text);
         combo->setColour(juce::ComboBox::outlineColourId, accent);
         combo->setColour(juce::ComboBox::arrowColourId, accent);
     }
+    skinGalleryButton.setColour(juce::TextButton::buttonColourId, panelFor(skin));
+    skinGalleryButton.setColour(juce::TextButton::textColourOffId, text);
+    skinGalleryButton.setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     for (auto& b : scaleButtons)
     {
         b.setColour(juce::TextButton::buttonColourId, panelFor(skin));
@@ -1283,7 +1648,14 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.82f));
         b.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
-    for (auto* b : { &previousButton, &nextButton, &parameterPageButton })
+    for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton })
+    {
+        b->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
+        b->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff27232a));
+        b->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
+        b->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
+    }
+    for (auto* b : { &masterSwitch, &parameterPageButton })
     {
         b->setColour(juce::TextButton::buttonColourId, panelFor(skin));
         b->setColour(juce::TextButton::textColourOffId, text);
@@ -1292,8 +1664,12 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
     statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
+    for (auto& label : encoderLabels)
+        label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
     selectorKnob.setColour(juce::Slider::rotarySliderFillColourId, accent);
     selectorKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
+    categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
+    categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
     if (skin == 3 || skin == 4) startTimerHz(30);
 }
@@ -1304,15 +1680,52 @@ void UniversalFXEngineAudioProcessorEditor::timerCallback()
     if (animationPhase > 6.2831853f) animationPhase -= 6.2831853f;
     materialLookAndFeel.setMaterial(processorRef.getUiSkinId(), animationPhase);
     refreshHardwareControls();
+    refreshPowerState();
+    repaint();
+}
+
+void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
+{
+    const auto* enabled = processorRef.getParameterState().getRawParameterValue("masterEnabled");
+    const bool powered = enabled == nullptr || enabled->load(std::memory_order_relaxed) >= 0.5f;
+    if (powered == lastPowerState) return;
+    lastPowerState = powered;
+    pedalboard.setVisible(powered);
+    modeLabel.setVisible(powered);
+    modeSelector.setVisible(powered);
+    skinLabel.setVisible(powered);
+    skinSelector.setVisible(powered);
+    artworkLabel.setVisible(powered);
+    artworkSelector.setVisible(powered);
+    skinGalleryButton.setVisible(powered);
+    if (!powered && skinGallery != nullptr) skinGallery->setVisible(false);
+    scaleLabel.setVisible(powered);
+    categoryLabel.setVisible(powered);
+    categoryKnob.setVisible(powered);
+    selectorLabel.setVisible(powered);
+    selectorKnob.setVisible(powered);
+    parameterPageButton.setVisible(powered);
+    statusLabel.setVisible(powered);
+    addFxButton.setVisible(powered);
+    removeFxButton.setVisible(powered);
+    moveLeftButton.setVisible(powered);
+    moveRightButton.setVisible(powered);
+    for (auto& button : scaleButtons) button.setVisible(powered);
+    for (auto& label : encoderLabels) label.setVisible(powered);
+    for (auto& knob : encoders) knob.setVisible(powered);
+    masterSwitch.setVisible(true);
+    statusLabel.setText(powered ? "MASTER POWER  /  ACTIVE" : "MASTER POWER  /  OFF", juce::dontSendNotification);
     repaint();
 }
 
 void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 {
     const int skin = processorRef.getUiSkinId();
-    const auto bg = backgroundFor(skin);
-    const auto panel = panelFor(skin);
-    const auto accent = accentFor(skin, animationPhase);
+    const auto* master = processorRef.getParameterState().getRawParameterValue("masterEnabled");
+    const bool powered = master == nullptr || master->load(std::memory_order_relaxed) >= 0.5f;
+    const auto bg = powered ? backgroundFor(skin) : juce::Colour(0xff030305);
+    const auto panel = powered ? panelFor(skin) : juce::Colour(0xff09090c);
+    const auto accent = powered ? accentFor(skin, animationPhase) : juce::Colour(0xff29272d);
     g.fillAll(bg);
     auto outer = getLocalBounds().toFloat().reduced(12.0f * scaleFactor);
     g.setGradientFill(juce::ColourGradient(panel.brighter(0.16f), outer.getTopLeft(),
@@ -1351,6 +1764,26 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             g.fillRect(outer.toNearestInt());
         }
     }
+    // User artwork is rendered as a removable chassis decal in the reserved
+    // left-side bay. It never overlaps the display or interactive controls.
+    if (customSkinImage.isValid())
+    {
+        auto decal = juce::Rectangle<float>(outer.getX() + 20.0f * scaleFactor,
+            outer.getY() + 112.0f * scaleFactor, 112.0f * scaleFactor, 142.0f * scaleFactor);
+        g.setColour(juce::Colours::black.withAlpha(0.62f));
+        g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor, 4.0f * scaleFactor), 5.0f);
+        g.setColour(juce::Colour(0xffded8d2));
+        g.fillRoundedRectangle(decal, 5.0f);
+        g.drawImageWithin(customSkinImage,
+            juce::roundToInt(decal.getX() + 4.0f * scaleFactor),
+            juce::roundToInt(decal.getY() + 4.0f * scaleFactor),
+            juce::roundToInt(decal.getWidth() - 8.0f * scaleFactor),
+            juce::roundToInt(decal.getHeight() - 8.0f * scaleFactor),
+            juce::RectanglePlacement::centred, false);
+        g.setColour(juce::Colours::white.withAlpha(0.62f));
+        g.drawRoundedRectangle(decal, 5.0f, 1.0f);
+    }
+
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(outer.reduced(3.0f * scaleFactor), 19.0f * scaleFactor, 5.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.10f));
@@ -1382,8 +1815,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
 
     // Recessed hardware-control deck and engraved legends.
     auto deck = juce::Rectangle<float>(outer.getX() + 28.0f * scaleFactor,
-        outer.getBottom() - 190.0f * scaleFactor, outer.getWidth() - 56.0f * scaleFactor,
-        150.0f * scaleFactor);
+        outer.getBottom() - 164.0f * scaleFactor, outer.getWidth() - 56.0f * scaleFactor,
+        126.0f * scaleFactor);
     g.setColour(juce::Colours::black.withAlpha(0.26f));
     g.fillRoundedRectangle(deck, 13.0f * scaleFactor);
     g.setColour(accent.withAlpha(0.18f));
@@ -1392,51 +1825,92 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     g.drawText("DEDICATED MODULE SELECTOR", selectorLabel.getBounds().translated(0, -13),
                juce::Justification::centred, false);
-    g.drawText("ASSIGNABLE HARDWARE ENCODERS", deck.removeFromRight(350.0f * scaleFactor),
+    g.drawText("CHASSIS CONTROL  /  SIGNAL ROUTING", deck.removeFromRight(350.0f * scaleFactor),
                juce::Justification::centred, false);
+
+    if (!powered)
+    {
+        auto darkScreen = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
+        g.setColour(juce::Colour(0xff010102).withAlpha(0.98f));
+        g.fillRoundedRectangle(darkScreen, 16.0f * scaleFactor);
+        g.setColour(juce::Colour(0xff77717b));
+        g.setFont(juce::Font(juce::FontOptions(15.0f * scaleFactor).withStyle("Bold")));
+        g.drawText("POWER OFF  /  PRESS SWITCH", darkScreen.toNearestInt(),
+                   juce::Justification::centred, false);
+    }
 }
 
 void UniversalFXEngineAudioProcessorEditor::resized()
 {
-    auto area = getLocalBounds().reduced(28, 20);
-    auto header = area.removeFromTop(38);
-    titleLabel.setBounds(header.removeFromLeft(340));
-    modeLabel.setBounds(header.removeFromRight(90));
-    modeSelector.setBounds(header.removeFromRight(175).reduced(2));
-    skinLabel.setBounds(header.removeFromRight(55));
-    skinSelector.setBounds(header.removeFromRight(145).reduced(2));
-    scaleLabel.setBounds(header.removeFromRight(45));
-    for (auto& b : scaleButtons) b.setBounds(header.removeFromRight(39).reduced(1));
+    const float s = juce::jlimit(0.5f, 1.0f, scaleFactor);
+    const auto px = [s](float value) { return juce::roundToInt(value * s); };
+    auto area = getLocalBounds().reduced(px(28), px(16));
+    auto header = area.removeFromTop(px(54));
 
-    area.removeFromTop(14);
-    auto screenArea = area.removeFromTop(juce::roundToInt((modularRack ? 300.0f : 270.0f) * scaleFactor));
-    const int screenWidth = juce::jmin(area.getWidth() - 140, modularRack ? 930 : 850);
+    titleLabel.setBounds(header.removeFromLeft(px(250)));
+    masterSwitch.setBounds(header.removeFromRight(px(76)).withSizeKeepingCentre(px(70), px(50)));
+
+    // Two explicit, mutually-exclusive skin selectors: factory finishes and
+    // the 40 pieces of artwork supplied in the repository's inbox collection.
+    artworkSelector.setBounds(header.removeFromRight(px(132)).reduced(px(2)));
+    artworkLabel.setBounds(header.removeFromRight(px(58)));
+    skinSelector.setBounds(header.removeFromRight(px(118)).reduced(px(2)));
+    skinLabel.setBounds(header.removeFromRight(px(48)));
+    skinGalleryButton.setBounds(header.removeFromRight(px(116)).reduced(px(2)));
+    modeSelector.setBounds(header.removeFromRight(px(128)).reduced(px(2)));
+    modeLabel.setBounds(header.removeFromRight(px(66)));
+
+    auto scaleRow = area.removeFromTop(px(25));
+    scaleLabel.setBounds(scaleRow.removeFromLeft(px(52)));
+    for (auto& button : scaleButtons)
+        button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
+
+    area.removeFromTop(px(7));
+    auto screenArea = area.removeFromTop(px(252));
+    // Keep a visible chassis margin on both sides for artwork/decal placement.
+    const int screenWidth = juce::jmax(px(480), juce::jmin(area.getWidth() - px(260), px(820)));
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
-    area.removeFromTop(10);
+    area.removeFromTop(px(5));
+    auto actionRow = area.removeFromTop(px(36));
+    const int actionWidth = actionRow.getWidth() / 4;
+    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
+    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
+    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
+    moveRightButton.setBounds(actionRow.reduced(px(3), px(2)));
+
+    area.removeFromTop(px(8));
     auto hardware = area;
-    auto left = hardware.removeFromLeft(220);
-    selectorLabel.setBounds(left.removeFromTop(20));
-    parameterPageButton.setBounds(left.removeFromBottom(24).withSizeKeepingCentre(132, 20));
-    selectorKnob.setBounds(left.withSizeKeepingCentre(116, 105));
-    auto right = hardware.reduced(12, 0);
-    right.removeFromLeft(220);
-    right.removeFromRight(8);
+    auto left = hardware.removeFromLeft(px(340));
+    auto selectorRow = left.removeFromTop(px(166));
+
+    auto categoryArea = selectorRow.removeFromLeft(px(174));
+    categoryLabel.setBounds(categoryArea.removeFromTop(px(20)));
+    categoryKnob.setBounds(categoryArea.withSizeKeepingCentre(px(136), px(126)));
+
+    auto selectorArea = selectorRow;
+    selectorLabel.setBounds(selectorArea.removeFromTop(px(20)));
+    selectorKnob.setBounds(selectorArea.withSizeKeepingCentre(px(108), px(104)));
+    parameterPageButton.setBounds(left.withSizeKeepingCentre(px(132), px(22)));
+
+    auto right = hardware.reduced(px(10), 0);
+    right.removeFromRight(px(8));
     const int colWidth = right.getWidth() / 6;
     for (int i = 0; i < 6; ++i)
     {
         auto col = right.removeFromLeft(colWidth);
-        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(18));
-        auto knobBounds = col.reduced(3, 0);
+        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(px(17)));
+        auto knobBounds = juce::Rectangle<int>(0, 0, px(82), px(82))
+            .withCentre(col.getCentre());
         auto& knob = encoders[static_cast<std::size_t>(i)];
         knob.setBounds(knobBounds);
-        const int valueBoxWidth = juce::jmax(36, juce::jmin(68, knobBounds.getWidth() - 4));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, 20);
+        const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
+        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
     }
-    auto footer = getLocalBounds().reduced(30, 8).removeFromBottom(24);
-    previousButton.setBounds(footer.removeFromLeft(90));
-    footer.removeFromLeft(8);
-    nextButton.setBounds(footer.removeFromLeft(90));
-    statusLabel.setBounds(footer.removeFromRight(220));
+
+    auto footer = getLocalBounds().reduced(px(30), px(8)).removeFromBottom(px(20));
+    statusLabel.setBounds(footer.removeFromRight(px(250)));
+    if (skinGallery != nullptr)
+        skinGallery->setBounds(getLocalBounds());
 }

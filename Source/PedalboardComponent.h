@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <vector>
 #include "PluginProcessor.h"
 
 class GBDVPedalboardComponent final : public juce::Component,
@@ -22,6 +23,17 @@ public:
     void selectNextEffect(int direction);
     void selectEffectByIndex(int index);
     void setDisplayMode(bool modularRack);
+    int getLibraryCategoryId() const noexcept;
+    juce::String getLibraryCategoryName() const;
+    int getLibraryEffectCount() const noexcept;
+    int getLibraryEffectPosition() const noexcept;
+    juce::String getLibraryEffectName() const;
+    void setLibraryCategoryId(int categoryId);
+    void selectLibraryEffectPosition(int position);
+    void addSelectedLibraryEffect();
+    void removeSelectedEffectFromChain();
+    void moveSelectedEffectFromHardware(int direction);
+    void moveSelectedEffect(int direction);
 
 private:
     class PedalTile final : public juce::Component
@@ -52,9 +64,13 @@ private:
     juce::TextEditor librarySearch;
     juce::ComboBox categorySelector, librarySelector, colourSelector;
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
+    juce::TextButton moveEarlierButton { "MOVE  ←" }, moveLaterButton { "MOVE  →" };
     std::array<juce::TextButton, 10> footswitches;
     std::array<std::unique_ptr<PedalTile>, 12> tiles;
     int selectedEffect = 0;
+    // Stable catalogue-index mapping: the rotary position is never inferred from ComboBox internals.
+    std::vector<int> libraryEffectIds;
+    int selectedLibraryEffectPosition = -1;
     juce::Rectangle<int> cabinetBounds;
     bool modularRack = false;
 

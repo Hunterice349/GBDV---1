@@ -69,7 +69,7 @@ jobs:
             $encoderParameters = $null
             try {
               $source = [System.Drawing.Image]::FromFile($file.FullName)
-              $scale = [Math]::Min(1.0, 1280.0 / [Math]::Max($source.Width, $source.Height))
+              $scale = [Math]::Min(1.0, 1024.0 / [Math]::Max($source.Width, $source.Height))
               $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
               $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
               $bitmap = [System.Drawing.Bitmap]::new($width, $height)
@@ -80,7 +80,7 @@ jobs:
               $graphics.DrawImage($source, 0, 0, $width, $height)
 
               $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
-              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]65)
+              $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]60)
               $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
             }
             finally {
@@ -95,7 +95,7 @@ jobs:
           }
 
           $savedMiB = [Math]::Round(($beforeBytes - $afterBytes) / 1MB, 2)
-          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB (max 1280 px, JPEG quality 65)."
+          Write-Host "Preserved all $($images.Count) skin files; optimized embedded image data by $savedMiB MiB (max 1024 px, JPEG quality 60)."
           Write-Host "Skin image data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
 
       - name: Configure CMake
@@ -114,7 +114,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $package | Out-Null
           Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
 
-          # Enforce the installed VST3 bundle limit, not the compressed ZIP size.
+          # Enforce a strict decimal 10 MB installed VST3 limit with a 0.5 MB safety margin; never use ZIP size.
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
             throw "Expected VST3 bundle was not found: $pluginBundle"
@@ -123,13 +123,13 @@ jobs:
             Measure-Object -Property Length -Sum).Sum
           if ($null -eq $pluginBytes) { $pluginBytes = 0 }
           $pluginMiB = [math]::Round($pluginBytes / 1MB, 2)
-          Write-Host "Uncompressed VST3 bundle size: $pluginMiB MiB (limit: 10.00 MiB)."
+          Write-Host "Uncompressed VST3 bundle size: $pluginBytes bytes ($pluginMiB MiB; hard limit: 10,000,000 bytes; publish target: 9,500,000 bytes)."
           Get-ChildItem -LiteralPath $pluginBundle -File -Recurse |
             Sort-Object Length -Descending |
             Select-Object -First 8 FullName, Length |
             Format-Table -AutoSize | Out-String | Write-Host
-          if ($pluginBytes -gt (10 * 1024 * 1024)) {
-            throw "VST3 bundle exceeds the strict 10 MiB size limit. Reduce embedded assets before publishing."
+          if ($pluginBytes -gt 9500000) {
+            throw "VST3 bundle exceeds the 9.5 MB safety target (hard limit 10 MB). Reduce embedded assets before publishing."
           }
 
           @"
