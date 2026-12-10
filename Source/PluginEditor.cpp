@@ -1532,7 +1532,18 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int lastPosition = juce::jmax(0, libraryCount - 1);
     const int safePosition = libraryCount > 0
         ? juce::jlimit(0, lastPosition, pedalboard.getLibraryEffectPosition()) : 0;
-    selectorKnob.setEnabled(libraryCount > 0);
+    // Keep the selector's hardware face fully visible in every category.
+    // It is only interactive when there are at least two implemented choices;
+    // a single choice has no rotary travel, and an empty category must not
+    // look like a broken/black control.
+    selectorKnob.setEnabled(libraryCount > 1);
+    selectorKnob.setAlpha(1.0f);
+    selectorKnob.setTooltip(libraryCount > 1
+        ? "Select an implemented effect in this category"
+        : libraryCount == 1
+            ? "Only one implemented effect is available in this category"
+            : "No implemented effects in this category yet");
+
     // Do not reset the rotary range on every refresh/timer tick: repeatedly
     // calling setRange while dragging caused the selector to jump or feel stuck.
     if (selectorKnob.getMinimum() != 0.0
@@ -1540,7 +1551,6 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         selectorKnob.setRange(0.0, static_cast<double>(lastPosition), 1.0);
     if (std::abs(selectorKnob.getValue() - static_cast<double>(safePosition)) > 0.001)
         selectorKnob.setValue(static_cast<double>(safePosition), juce::dontSendNotification);
-    selectorKnob.setAlpha(libraryCount > 0 ? 1.0f : 0.38f);
 
     const auto effectOrder = processorRef.getEffectOrder();
     int selectedChainPosition = -1;
