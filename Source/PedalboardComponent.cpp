@@ -553,10 +553,25 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     sectionTitle.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(sectionTitle);
 
-    displayLabel.setJustificationType(juce::Justification::centredRight);
+    displayLabel.setJustificationType(juce::Justification::centred);
     displayLabel.setColour(juce::Label::textColourId, juce::Colour(0xffffbd72));
-    displayLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    displayLabel.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
     addAndMakeVisible(displayLabel);
+
+    for (auto* button : { &displayPreviousButton, &displayNextButton })
+    {
+        button->setClickingTogglesState(false);
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff30242d));
+        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff75404d));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffffc0ad));
+        button->setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        button->setTooltip("Switch OLED display page");
+        addAndMakeVisible(*button);
+    }
+    displayPreviousButton.setTooltip("Previous OLED page: Library, Chain or Engine");
+    displayNextButton.setTooltip("Next OLED page: Library, Chain or Engine");
+    displayPreviousButton.onClick = [this] { setDisplayPage(-1); };
+    displayNextButton.onClick = [this] { setDisplayPage(1); };
 
     librarySearch.setTextToShowWhenEmpty("SEARCH EFFECTS  /  e.g. fuzz, delay, space", juce::Colour(0xff8d8798));
     librarySearch.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff11101a));
@@ -705,9 +720,7 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
 void GBDVPedalboardComponent::selectEffect(int index)
 {
     selectedEffect = juce::jlimit(0, 12, index);
-    displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
-        + categorySelector.getText().toUpperCase() + "  >  "
-        + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
+    updateDisplayText();
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
     refreshTiles();
 }
@@ -852,7 +865,7 @@ void GBDVPedalboardComponent::selectChainEffectPosition(int requestedPosition)
     if (count == 0)
     {
         selectedEffect = 0;
-        displayLabel.setText("PEDALBOARD  /  CHAIN EMPTY", juce::dontSendNotification);
+        updateDisplayText();
         refreshTiles();
         return;
     }
@@ -918,7 +931,7 @@ void GBDVPedalboardComponent::removeSelectedEffectFromChain()
     else
     {
         selectedEffect = 0;
-        displayLabel.setText("PEDALBOARD  /  CHAIN EMPTY", juce::dontSendNotification);
+        updateDisplayText();
         refreshTiles();
     }
 }
@@ -992,12 +1005,51 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
     sectionTitle.setText(modularRack ? "MODULAR RACK  /  PATCH BAY"
                                      : "PEDALBOARD  /  SIGNAL FLOW",
                          juce::dontSendNotification);
-    displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
-        + categorySelector.getText().toUpperCase() + "  >  "
-        + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
+    updateDisplayText();
     repaint();
     for (auto& tile : tiles) if (tile) tile->repaint();
     refreshTiles();
+}
+
+void GBDVPedalboardComponent::setDisplayPage(int direction)
+{
+    displayPage = (displayPage + (direction < 0 ? 2 : 1)) % 3;
+    updateDisplayText();
+    repaint();
+}
+
+void GBDVPedalboardComponent::updateDisplayText()
+{
+    const juce::String workspace = modularRack ? "RACK" : "PEDALBOARD";
+    juce::String pageText;
+
+    switch (displayPage)
+    {
+        case 0:
+            pageText = "LIBRARY  /  " + categorySelector.getText().toUpperCase()
+                + "  >  " + getLibraryNavigationLabel().toUpperCase();
+            break;
+        case 1:
+        {
+            const int position = getChainEffectPosition();
+            if (getChainEffectCount() == 0)
+                pageText = "CHAIN  /  EMPTY";
+            else if (!processorRef.isEffectInChain(selectedEffect))
+                pageText = "CHAIN  /  " + effectName(selectedEffect).toUpperCase()
+                    + "  /  NOT INSTALLED";
+            else
+                pageText = "CHAIN  /  " + effectName(selectedEffect).toUpperCase()
+                    + "  /  INSTALLED  /  " + juce::String(position + 1)
+                    + " OF " + juce::String(getChainEffectCount());
+            break;
+        }
+        default:
+            pageText = "ENGINE  /  13 DSP MODULES  /  "
+                + juce::String(getChainEffectCount()) + " IN CHAIN  /  10 SLOTS";
+            break;
+    }
+
+    displayLabel.setText(workspace + "  •  " + pageText, juce::dontSendNotification);
 }
 
 void GBDVPedalboardComponent::rebuildLibrary()
@@ -1062,6 +1114,7 @@ void GBDVPedalboardComponent::updateLibraryStatus()
         || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
     {
         libraryStatus.setText("NO MATCHES  /  TRY ANOTHER SEARCH", juce::dontSendNotification);
+        updateDisplayText();
         return;
     }
 
@@ -1077,6 +1130,8 @@ void GBDVPedalboardComponent::updateLibraryStatus()
     else
         libraryStatus.setText("COMING SOON  /  " + selectedName
             + "  /  DSP NOT AVAILABLE", juce::dontSendNotification);
+
+    updateDisplayText();
 }
 
 void GBDVPedalboardComponent::refreshTiles()
@@ -1286,8 +1341,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             juce::jmax(0, juce::roundToInt(cab.getHeight() - 13.0f))), juce::Justification::centred, 1);
     }
 
-    // The existing signal-chain strip doubles as a compact glass status
-    // display: high-contrast frame, fine grid and a quiet animated trace.
+    // The OLED is an information display, not a decorative fake waveform.
+    // Live VU and spectrum views will be connected to measured audio telemetry
+    // in a separate DSP-safe stage.
     auto screen = displayLabel.getBounds().toFloat().expanded(3.0f, 2.0f);
     g.setColour(juce::Colours::black.withAlpha(0.72f));
     g.fillRoundedRectangle(screen.translated(0.0f, 2.0f), 5.0f);
@@ -1302,20 +1358,15 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         const float x = screen.getX() + screen.getWidth() * static_cast<float>(i) / 8.0f;
         g.drawLine(x, screen.getY() + 3.0f, x, screen.getBottom() - 3.0f, 0.55f);
     }
-    juce::Path trace;
-    const float midY = screen.getCentreY();
-    trace.startNewSubPath(screen.getX() + 8.0f, midY);
-    for (int i = 1; i <= 36; ++i)
+    const float markerY = screen.getBottom() - 3.0f;
+    const float markerWidth = juce::jmax(3.0f, (screen.getWidth() - 18.0f) / 9.0f);
+    for (int page = 0; page < 3; ++page)
     {
-        const float x = screen.getX() + 8.0f + (screen.getWidth() - 16.0f) * static_cast<float>(i) / 36.0f;
-        const float envelope = std::sin(static_cast<float>(i) * 0.73f + 0.35f) * 2.5f
-            + std::sin(static_cast<float>(i) * 1.91f) * 0.8f;
-        trace.lineTo(x, midY + envelope);
+        const float x = screen.getCentreX() + (static_cast<float>(page) - 1.0f) * 9.0f;
+        g.setColour(page == displayPage ? accent.withAlpha(0.95f)
+                                        : juce::Colours::white.withAlpha(0.22f));
+        g.fillRoundedRectangle(x - markerWidth * 0.5f, markerY, markerWidth, 1.4f, 0.7f);
     }
-    g.setColour(accent.withAlpha(0.20f));
-    g.strokePath(trace, juce::PathStrokeType(3.0f));
-    g.setColour(accent.withAlpha(0.88f));
-    g.strokePath(trace, juce::PathStrokeType(0.9f));
 
     g.setColour(juce::Colours::white.withAlpha(0.025f));
     for (float y = b.getY() + 4; y < b.getBottom(); y += 5)
@@ -1328,8 +1379,10 @@ void GBDVPedalboardComponent::resized()
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
     auto area = getLocalBounds().reduced(px(14), px(10));
     auto top = area.removeFromTop(px(25));
-    sectionTitle.setBounds(top.removeFromLeft(px(190)));
-    displayLabel.setBounds(top);
+    sectionTitle.setBounds(top.removeFromLeft(px(148)));
+    displayPreviousButton.setBounds(top.removeFromLeft(px(24)).reduced(px(1), px(2)));
+    displayNextButton.setBounds(top.removeFromRight(px(24)).reduced(px(1), px(2)));
+    displayLabel.setBounds(top.reduced(px(2), 0));
     area.removeFromTop(px(5));
     auto row = area.removeFromTop(juce::jmin(px(92), area.getHeight() / 2));
     const auto order = processorRef.getEffectOrder();

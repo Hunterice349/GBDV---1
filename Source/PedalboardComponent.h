@@ -59,11 +59,14 @@ private:
     void refreshTiles();
     void rebuildLibrary();
     void updateLibraryStatus();
+    void updateDisplayText();
+    void setDisplayPage(int direction);
     static int effectIndexForCatalogueId(int catalogueId) noexcept;
     static juce::Colour pedalColour(int colourId) noexcept;
 
     UniversalFXEngineAudioProcessor& processorRef;
     juce::Label sectionTitle, displayLabel, colourLabel, libraryStatus;
+    juce::TextButton displayPreviousButton { "‹" }, displayNextButton { "›" };
     juce::TextEditor librarySearch;
     juce::ComboBox categorySelector, librarySelector, colourSelector;
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
@@ -78,6 +81,7 @@ private:
     std::vector<LibraryNavigationItem> libraryNavigation;
     int selectedLibraryNavigationPosition = -1;
     juce::Rectangle<int> cabinetBounds;
+    int displayPage = 0; // 0 = Library, 1 = Chain, 2 = Engine
     bool modularRack = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GBDVPedalboardComponent)

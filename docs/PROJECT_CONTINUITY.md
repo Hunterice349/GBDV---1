@@ -1,6 +1,8 @@
 # GBDV-1 Project Continuity and Recovery Baseline
 
-Last verified source baseline: `feature/gbdv-control-deck-rebuild-safe` at commit `a5eeef184e47416b6b11c26d1191b7ecd029719d` (2026-12-10).
+Stable foundation: `feature/gbdv-control-deck-rebuild-safe` at commit `a5eeef184e47416b6b11c26d1191b7ecd029719d`.
+Current recovery branch head before this UI milestone: `bbcc504bed7cfcf9924fc6f1235ce470c1e1ed44`.
+The eight-control alignment fix passed both Windows x64 VST3 Actions runs #223 and #224. The user-confirmed FL Studio checkpoint remains #219 (`3164cb33ab7a4dd6c5bb3de9777a3795e40b46b3`).
 
 Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exact baseline. Do not modify `main`, the archived VST3 package, or the source baseline branch directly.
 
@@ -22,7 +24,9 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
   - Parametric EQ, Compressor
 - Registry status is explicit: 2 are marked user-tested (Overdrive, Fuzz), 11 are marked implemented but not user-tested, and 7 are planned (Reverb, Stereo Width, Vocal Pitch, Vocal Formant, Vocoder, Noise Reduction, Limiter).
 - 10 chain slots and 10 physical slot footswitches.
-- Current editor has 6 parameter encoders plus 2 navigation encoders (library and chain). The long-term product design calls for 10 universal parameter knobs; this is not yet the current implementation.
+- Current editor has 6 parameter encoders plus 2 navigation encoders (LIBRARY / CATEGORY and CHAIN SELECT), aligned on one horizontal axis in the latest UI commit.
+- LIBRARY / CATEGORY browses categories and catalogue effects without changing the active chain; CHAIN SELECT chooses an installed chain effect and routes the six parameter encoders to it.
+- There is no user-facing preset browser or preset workflow in the product design.
 - Current project includes 40 embedded factory skin images in `assets/skins/inbox`, a Skin Gallery component, image validation, lazy preview decoding, and persistent UI skin/scale settings.
 - Current workspaces: Pedalboard and Modular Rack.
 - Current DSP stress tests cover the integrated modules across 8 kHz, 44.1 kHz, 96 kHz, and 192 kHz, including non-finite and extreme inputs.
@@ -31,8 +35,13 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Known gaps — do not present as completed
 
 - Seven catalogue effects remain planned and must not be addable as if they have working DSP.
-- The full envisioned top panel (two speaker visuals, central yellow VU/multifunction display, previous/next screen navigation, tube lamps with smooth glow) is not present as a dedicated implemented control-deck feature in this baseline.
-- The current parameter control bank is six encoders, not the planned ten.
+- The compact OLED strip now has three truthful information pages: Library, Chain and Engine, navigated by tactile previous/next buttons. It is not yet the complete multifunction display.
+- Planned OLED pages still to implement: VU Meter and Spectrum, both driven by real audio telemetry (never a decorative simulated waveform).
+- The final chassis design has no decorative speaker visuals on the upper control deck. Cabinet speaker visuals belong only inside the Amp/Cab module.
+- The OLED frame must eventually be hideable through a UI setting.
+- The eight rotary controls are two navigation selectors plus six effect-parameter encoders; they must remain aligned and equal-sized.
+- Amp/Cab is currently one combined DSP module. It has a blended pair of tonal microphone paths and one shared position control; it does not yet provide two independently switchable, independently modelled microphones.
+- The long-term amp/cab design calls for an Amp Head and Cabinet module in the signal chain, with two independently configurable mic channels (type, on/off, level/character, and stereo placement). These capabilities are planned, not complete.
 - Some category entries are placeholders by design until their DSP exists.
 - Actions/pluginval do not replace manual FL Studio verification. The user has given a brief positive impression of an earlier build, but no full current-build FL Studio regression checklist is confirmed.
 
@@ -47,17 +56,21 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 
 ## Next implementation order
 
-1. Preserve and verify the 12-effect baseline and library-to-DSP mapping; audit selector/navigation and state restoration.
-2. Integrate the independently tested Compressor DSP into the catalogue, APVTS, chain routing, footswitches and backward-compatible state (current milestone).
-3. Add Reverb as the next isolated DSP module; then Limiter and Stereo Width; vocal/restoration modules only with appropriate routing and quality.
-4. Restore the planned Control Deck and ten-knob hardware layout after the existing UI remains stable.
-5. Expand Skin Library presentation and categories without removing any of the 40 existing images or covering controls/display.
+1. Keep the recovered multi-effect foundation and verify library-to-DSP mapping, chain order, footswitches and state restoration.
+2. Finish the OLED control deck in isolated stages: add truthful Library / Chain / Engine navigation first, then real VU telemetry, then FFT-based Spectrum; add the hideable screen-frame setting without moving the eight aligned rotary controls.
+3. Improve the pedalboard's physical module presentation while preserving all 10 chain slots, per-slot bypass, chain ordering and the existing 40 skins.
+4. Evolve Amp/Cab into a genuinely modular Amp Head + Cabinet path, then implement two independently switchable and modelled microphones with independent mix/character and stereo placement. Preserve backward compatibility for existing cabinet parameters.
+5. Add missing modulation/space/dynamics DSP (including Reverb, Limiter and Stereo Width) one isolated module at a time; planned catalogue entries must remain unavailable until real DSP and tests exist.
+6. Expand Skin Library presentation and categories without removing any existing images or covering controls/display.
 
 ## Working rules
 
 - No force-push, destructive reset, or unreviewed replacement of the project.
 - Do not merge the recovery branch automatically into `main`.
 - Never remove a working effect to make room for a new one.
+- Do not introduce a preset browser or preset modes unless the user explicitly changes the product direction.
+- No decorative speakers on the top deck; speaker visuals are permitted only as part of the Cabinet module.
+- Do not describe the current blended cabinet mic paths as two independent microphones.
 - Do not label planned effects as implemented.
 - Do not claim FL Studio compatibility until the exact build is tested in FL Studio.
 - If work continues in a new chat, read this file first and inspect the latest branch head and Actions status before changing code.
