@@ -728,6 +728,8 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::getSelectedParameter(int in
 
 juce::String GBDVPedalboardComponent::getSelectedParameterId(int index, int page) const
 {
+    if (!processorRef.isEffectInChain(selectedEffect))
+        return {};
     const auto ids = parameterIds(selectedEffect);
     const int parameterIndex = page * 6 + index;
     return index < 0 || index >= 6 || page < 0 || parameterIndex >= ids.size()
@@ -736,6 +738,8 @@ juce::String GBDVPedalboardComponent::getSelectedParameterId(int index, int page
 
 juce::String GBDVPedalboardComponent::getSelectedParameterName(int index, int page) const
 {
+    if (!processorRef.isEffectInChain(selectedEffect))
+        return "--";
     const auto names = parameterNames(selectedEffect);
     const int parameterIndex = page * 6 + index;
     return index >= 0 && index < 6 && page >= 0 && parameterIndex < names.size()
@@ -744,7 +748,8 @@ juce::String GBDVPedalboardComponent::getSelectedParameterName(int index, int pa
 
 int GBDVPedalboardComponent::getSelectedParameterCount() const
 {
-    return parameterIds(selectedEffect).size();
+    return processorRef.isEffectInChain(selectedEffect)
+        ? parameterIds(selectedEffect).size() : 0;
 }
 
 juce::String GBDVPedalboardComponent::getSelectedEffectName() const { return effectName(selectedEffect); }
