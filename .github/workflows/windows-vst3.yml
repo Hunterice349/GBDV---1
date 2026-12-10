@@ -113,6 +113,8 @@ jobs:
         run: |
           $archive = Join-Path $env:RUNNER_TEMP "pluginval_Windows.zip"
           $extract = Join-Path $env:RUNNER_TEMP "pluginval"
+          $stdout = Join-Path $env:RUNNER_TEMP "pluginval.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "pluginval.stderr.log"
           Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip" -OutFile $archive
           Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
 
@@ -127,12 +129,17 @@ jobs:
           }
 
           Write-Host "Running pluginval strictness level 5 against: $pluginBundle"
-          & $validator.FullName --strictness-level 5 $pluginBundle
-          if ($LASTEXITCODE -ne 0) {
-            throw "pluginval failed with exit code $LASTEXITCODE. The package will not be published."
+          $quotedBundle = [char]34 + $pluginBundle + [char]34
+          $process = Start-Process -FilePath $validator.FullName -ArgumentList @("--strictness-level", "5", $quotedBundle) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout | ForEach-Object { Write-Host $_ } }
+          if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr | ForEach-Object { Write-Host $_ } }
+          if ($process.ExitCode -ne 0) {
+            throw "pluginval failed with exit code $($process.ExitCode). The package will not be published."
           }
-          Write-Host "pluginval completed successfully."
-
+          if (-not (Select-String -LiteralPath $stdout -Pattern "\bSUCCESS\b" -Quiet)) {
+            throw "pluginval did not report SUCCESS. The package will not be published."
+          }
+          Write-Host "pluginval completed successfully (strictness level 5)."
       - name: Prepare clean portable VST3 package
         shell: pwsh
         run: |
