@@ -802,6 +802,12 @@ void UniversalFXEngineAudioProcessor::getStateInformation(juce::MemoryBlock& des
 
 void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
+    // The largest supported embedded skin is 5 MiB (about 6.7 MiB in base64).
+    // Bound the complete host state before asking JUCE to parse its XML payload.
+    constexpr int maxStateBytes = 8 * 1024 * 1024;
+    if (data == nullptr || sizeInBytes < 8 || sizeInBytes > maxStateBytes)
+        return;
+
     if (const auto xml = getXmlFromBinary(data, sizeInBytes))
     {
         if (!xml->hasTagName(parameters.state.getType().toString()))
