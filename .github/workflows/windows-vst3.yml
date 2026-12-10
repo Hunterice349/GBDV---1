@@ -19,6 +19,7 @@ on:
       - test/effect-dsp-hardening
   pull_request:
     branches:
+      - feature/gbdv-control-deck-rebuild-safe
       - main
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
