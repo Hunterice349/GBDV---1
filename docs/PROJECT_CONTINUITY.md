@@ -35,10 +35,10 @@ Recovery work branch: `feature/gbdv-foundation-recovery`, created from that exac
 ## Known gaps — do not present as completed
 
 - Seven catalogue effects remain planned and must not be addable as if they have working DSP.
-- The compact OLED strip now has five pages: Library, Chain, Engine, VU Meter and Spectrum. The VU page reads real post-chain output peaks through lock-free audio-to-UI atomics and shows separate left/right levels in dB; master bypass meters the pass-through signal. Spectrum uses a bounded atomic audio-history buffer and a real 2048-point Hann-windowed FFT on the editor timer thread; it is not a simulated waveform.
+- The OLED has five distinct visual pages: Library (category/effect readiness), Chain (installed signal-order nodes), Engine (13-module status grid), VU Meter (separate real post-chain L/R level bars and dB readouts), and Spectrum (32 animated bands from a real 2048-point Hann-windowed FFT). VU and Spectrum use bounded/lock-free audio-to-UI telemetry; master bypass meters the pass-through signal. These are visual presentations of existing state/telemetry and do not alter the DSP graph.
 - OLED frame visibility is a persistent UI preference, available from the editor's right-click interface menu; the screen content and layout remain unchanged when its bezel is hidden.
 - The final chassis design has no decorative speaker visuals on the upper control deck. Cabinet speaker visuals belong only inside the Amp/Cab module.
-- The eight rotary controls are two navigation selectors plus six effect-parameter encoders; they must remain aligned and equal-sized.
+- The eight rotary controls are two navigation selectors plus six effect-parameter encoders. The ALL CATEGORIES / LIBRARY and CHAIN SELECT navigation knobs are intentionally larger than the six parameter encoders; all eight remain horizontally aligned.
 - Amp/Cab is currently one combined DSP module. It has a blended pair of tonal microphone paths and one shared position control; it does not yet provide two independently switchable, independently modelled microphones.
 - The long-term amp/cab design calls for an Amp Head and Cabinet module in the signal chain, with two independently configurable mic channels (type, on/off, level/character, and stereo placement). These capabilities are planned, not complete.
 - Some category entries are placeholders by design until their DSP exists.

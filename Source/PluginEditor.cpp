@@ -2188,9 +2188,10 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     const int cellWidth = hardware.getWidth() / 8;
     const int labelHeight = px(17);
     const int knobSize = px(82);
-    const int groupHeight = labelHeight + knobSize;
+    const int selectorKnobSize = px(104);
+    const int groupHeight = labelHeight + selectorKnobSize;
     const int groupTop = hardware.getY() + juce::jmax(0, (hardware.getHeight() - groupHeight) / 2);
-    const int commonKnobCentreY = groupTop + labelHeight + knobSize / 2;
+    const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
 
     for (int i = 0; i < 8; ++i)
     {
@@ -2200,13 +2201,13 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         if (i == 0)
         {
             categoryLabel.setBounds(labelBounds);
-            categoryKnob.setBounds(juce::Rectangle<int>(0, 0, knobSize, knobSize)
+            categoryKnob.setBounds(juce::Rectangle<int>(0, 0, selectorKnobSize, selectorKnobSize)
                 .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY)));
         }
         else if (i == 1)
         {
             chainLabel.setBounds(labelBounds);
-            chainKnob.setBounds(juce::Rectangle<int>(0, 0, knobSize, knobSize)
+            chainKnob.setBounds(juce::Rectangle<int>(0, 0, selectorKnobSize, selectorKnobSize)
                 .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY)));
         }
         else

@@ -84,6 +84,7 @@ private:
     std::vector<LibraryNavigationItem> libraryNavigation;
     int selectedLibraryNavigationPosition = -1;
     juce::Rectangle<int> cabinetBounds;
+    juce::Rectangle<int> oledBounds;
     int displayPage = 0; // 0 = Library, 1 = Chain, 2 = Engine, 3 = VU, 4 = Spectrum
     float displayPeakLeft = 0.0f;
     float displayPeakRight = 0.0f;
