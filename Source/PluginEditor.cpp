@@ -1984,35 +1984,40 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
     drawSkinSurface(g, outer.reduced(5.0f * scaleFactor), skin, accent, animationPhase);
 
-    // Full-panel artwork: fill the entire chassis and crop excess edges without
-    // distorting the source image. Interactive child components are excluded
-    // from the decal clip, so knobs, switches, labels and the display keep their
-    // original bounds, hit areas and paint order.
+    // Factory artwork is a physical chassis sticker in the reserved left bay.
+    // It is deliberately smaller than the panel and stays clear of the display,
+    // pedalboard, knobs, switches and labels.
     if (skin >= 69 && skin <= 182)
     {
-        const auto panelArtwork = artistStickerForSkin(skin);
-        if (panelArtwork.isValid())
+        const sticker = artistStickerForSkin(skin);
+        if (sticker.isValid())
         {
-            juce::Graphics::ScopedSaveState artworkState(g);
-            juce::Path chassisClip;
-            chassisClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
-            g.reduceClipRegion(chassisClip);
-            for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
-            {
-                if (const auto* child = getChildComponent(childIndex))
-                    g.excludeClipRegion(child->getBounds());
-            }
+            auto decal = juce::Rectangle<float>(
+                outer.getX() + 16.0f * scaleFactor,
+                outer.getY() + 106.0f * scaleFactor,
+                132.0f * scaleFactor,
+                164.0f * scaleFactor);
 
-            const auto panelBounds = outer.toNearestInt();
-            g.drawImageWithin(panelArtwork,
-                panelBounds.getX(), panelBounds.getY(),
-                panelBounds.getWidth(), panelBounds.getHeight(),
-                juce::RectanglePlacement::fillDestination, false);
+            g.setColour(juce::Colours::black.withAlpha(0.58f));
+            g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor,
+                                                    4.0f * scaleFactor),
+                                   7.0f * scaleFactor);
+            g.setColour(juce::Colour(0xff171319));
+            g.fillRoundedRectangle(decal, 7.0f * scaleFactor);
 
-            // A restrained print-on-enamel tint keeps the artwork integrated
-            // with the chassis while preserving its original colour character.
-            g.setColour(juce::Colours::black.withAlpha(0.10f));
-            g.fillRect(outer.toNearestInt());
+            juce::Graphics::ScopedSaveState stickerState(g);
+            juce::Path stickerClip;
+            stickerClip.addRoundedRectangle(decal.reduced(4.0f * scaleFactor),
+                                            4.0f * scaleFactor);
+            g.reduceClipRegion(stickerClip);
+            g.drawImageWithin(sticker,
+                juce::roundToInt(decal.getX() + 5.0f * scaleFactor),
+                juce::roundToInt(decal.getY() + 5.0f * scaleFactor),
+                juce::roundToInt(decal.getWidth() - 10.0f * scaleFactor),
+                juce::roundToInt(decal.getHeight() - 10.0f * scaleFactor),
+                juce::RectanglePlacement::centred, false);
+            g.setColour(juce::Colours::white.withAlpha(0.58f));
+            g.drawRoundedRectangle(decal, 7.0f * scaleFactor, 1.0f * scaleFactor);
         }
     }
     // User artwork is rendered as a removable chassis decal in the reserved
