@@ -5,7 +5,7 @@
 
 namespace
 {
-juce::String effectName(int index)juce::String effectName(int index)
+juce::String effectName(int index)
 {
     static const juce::StringArray names {
         "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
@@ -1591,10 +1591,11 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                     juce::Justification::centredLeft, 2);
                 g.setColour(available ? juce::Colour(0xff8dffbd) : juce::Colour(0xffffb36b));
                 g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
-                g.drawText(!available ? "PLANNED / DSP NOT AVAILABLE"
+                auto statusArea = details.toNearestInt();
+                statusArea = statusArea.removeFromBottom(9);
+                g.drawFittedText(!available ? "PLANNED / DSP NOT AVAILABLE"
                     : inserted ? "INSTALLED IN SIGNAL CHAIN" : "READY TO ADD",
-                    details.toNearestInt().withTrimmedTop(juce::jmax(0, details.getHeight() - 9)),
-                    juce::Justification::centredLeft, false);
+                    statusArea, juce::Justification::centredLeft, 1);
             }
         }
         else
@@ -1611,10 +1612,10 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 juce::Justification::centred, 1);
             g.setColour(mutedColour);
             g.setFont(juce::Font(juce::FontOptions(7.5f)));
-            g.drawText("TURN ALL CATEGORIES TO BROWSE PEDALS IN THIS SECTION",
-                categoryCard.toNearestInt().reduced(8).withTrimmedTop(
-                    juce::jmax(0, categoryCard.getHeight() - 14.0f)),
-                juce::Justification::centred, false);
+            auto hintArea = categoryCard.toNearestInt().reduced(8);
+            hintArea = hintArea.removeFromBottom(14);
+            g.drawFittedText("TURN ALL CATEGORIES TO BROWSE PEDALS IN THIS SECTION",
+                hintArea, juce::Justification::centred, 1);
         }
     }
     else if (displayPage == 1)
