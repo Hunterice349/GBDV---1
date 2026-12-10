@@ -1452,6 +1452,25 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(b);
     }
 
+    knobStyleLabel.setText("KNOB TYPE", juce::dontSendNotification);
+    knobStyleLabel.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(knobStyleLabel);
+    static constexpr std::array<const char*, 14> knobStyleNames {{
+        "KNURLED PEDAL", "COLOUR / METAL TOP", "CHICKEN HEAD", "SCULPTED BLACK",
+        "PEDAL GRIP", "DOME", "UFO", "RINGO", "BELL", "PRECISION ALUMINIUM",
+        "LED ENCODER", "SKIRTED", "ILLUMINATED ENCODER", "HEAVY KNURL"
+    }};
+    for (int i = 0; i < static_cast<int>(knobStyleNames.size()); ++i)
+        knobStyleSelector.addItem(knobStyleNames[static_cast<std::size_t>(i)], i + 1);
+    knobStyleSelector.setSelectedId(1, juce::dontSendNotification);
+    knobStyleSelector.setLookAndFeel(&materialLookAndFeel);
+    knobStyleSelector.onChange = [this]
+    {
+        materialLookAndFeel.setKnobStyle(knobStyleSelector.getSelectedId() - 1);
+        repaint();
+    };
+    addAndMakeVisible(knobStyleSelector);
+
     categoryLabel.setText("ALL CATEGORIES", juce::dontSendNotification);
     categoryLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(categoryLabel);
@@ -1560,7 +1579,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
-    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
+    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector, &knobStyleSelector }) combo->setLookAndFeel(nullptr);
     selectorKnob.setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
     for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
@@ -1689,12 +1708,12 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
     titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
-    for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &selectorLabel, &categoryLabel })
+    for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &selectorLabel, &categoryLabel, &knobStyleLabel })
     {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
         label->setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
     }
-    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
+    for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector, &knobStyleSelector })
     {
         combo->setColour(juce::ComboBox::backgroundColourId, panelFor(skin));
         combo->setColour(juce::ComboBox::textColourId, text);
@@ -1763,6 +1782,8 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     skinGalleryButton.setVisible(powered);
     if (!powered && skinGallery != nullptr) skinGallery->setVisible(false);
     scaleLabel.setVisible(powered);
+    knobStyleLabel.setVisible(powered);
+    knobStyleSelector.setVisible(powered);
     categoryLabel.setVisible(powered);
     categoryKnob.setVisible(powered);
     selectorLabel.setVisible(powered);
@@ -1927,6 +1948,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     scaleLabel.setBounds(scaleRow.removeFromLeft(px(52)));
     for (auto& button : scaleButtons)
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
+    knobStyleLabel.setBounds(scaleRow.removeFromLeft(px(88)));
+    knobStyleSelector.setBounds(scaleRow.removeFromLeft(px(190)).reduced(px(2)));
 
     area.removeFromTop(px(7));
     auto screenArea = area.removeFromTop(px(252));
