@@ -415,12 +415,12 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
 
     auto textBounds = bounds.reduced(px(9), px(3));
     auto titleBounds = textBounds.removeFromTop(px(25));
-    g.setColour(accent.isLight() ? accent.darker(0.22f) : accent.brighter(0.42f));
+    g.setColour(accent.getPerceivedBrightness() > 0.56f ? accent.darker(0.22f) : accent.brighter(0.42f));
     g.setFont(juce::Font(juce::FontOptions(20.5f * textScale).withStyle("Bold")));
     g.drawFittedText(entry.name, titleBounds, juce::Justification::centredLeft, 1);
 
     textBounds.removeFromTop(px(1));
-    g.setColour(accent.isLight() ? accent.darker(0.42f) : accent.brighter(0.25f));
+    g.setColour(accent.getPerceivedBrightness() > 0.56f ? accent.darker(0.42f) : accent.brighter(0.25f));
     g.setFont(juce::Font(juce::FontOptions(14.0f * textScale).withStyle("Bold")));
     const auto details = entry.identityLabel + "  /  " + entry.categorySummary;
     g.drawFittedText(details, textBounds, juce::Justification::centredLeft, 2);
@@ -436,7 +436,7 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
         previewImage.setImage(getPreviewForEntry(entryIndex));
         const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
         selectedAccent = entry.accentColour;
-        const auto readableAccent = selectedAccent.isLight()
+        const auto readableAccent = selectedAccent.getPerceivedBrightness() > 0.56f
             ? selectedAccent.darker(0.38f) : selectedAccent.brighter(0.30f);
         heading.setColour(juce::Label::textColourId, readableAccent);
         previewCaption.setColour(juce::Label::textColourId, readableAccent);
