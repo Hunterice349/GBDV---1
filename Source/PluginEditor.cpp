@@ -2191,7 +2191,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
 
     area.removeFromTop(px(7));
-    auto screenArea = area.removeFromTop(px(252));
+    auto screenArea = area.removeFromTop(px(262));
     // Keep a visible chassis margin on both sides for artwork/decal placement.
     const int screenWidth = juce::jmax(px(480), juce::jmin(area.getWidth() - px(260), px(820)));
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
