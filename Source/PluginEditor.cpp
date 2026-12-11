@@ -332,6 +332,16 @@ juce::Colour accentFor(int skin, float phase)
     }
 }
 
+
+juce::Colour skinLabelColour(juce::Colour accent, juce::Colour background) noexcept
+{
+    // Keep the selected skin's neon hue while ensuring readable contrast on
+    // both dark chassis finishes and the light Porcelain finish.
+    if (background.getPerceivedBrightness() > 0.56f)
+        return accent.darker(0.46f).withSaturation(juce::jmax(0.52f, accent.getSaturation()));
+    return accent.withBrightness(juce::jmax(0.88f, accent.getBrightness()));
+}
+
 juce::String artistNameForSkin(int skin)
 {
     switch (skin)
@@ -982,13 +992,13 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
-    return juce::Font(juce::FontOptions(13.5f * uiScale).withStyle("Bold"));
+    return juce::Font(juce::FontOptions(juce::jmax(11.0f, 14.0f * uiScale)).withStyle("Bold"));
 }
 
 juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
 {
-    const float size = juce::jmin(15.5f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
-    return juce::Font(juce::FontOptions(juce::jmax(6.0f, size)).withStyle("Bold"));
+    const float size = juce::jmin(16.0f * uiScale, static_cast<float>(buttonHeight) * 0.78f);
+    return juce::Font(juce::FontOptions(juce::jmax(9.5f, size)).withStyle("Bold"));
 }
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
@@ -1785,7 +1795,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         auto& label = encoderLabels[static_cast<std::size_t>(i)];
         label.setJustificationType(juce::Justification::centred);
         label.setColour(juce::Label::textColourId, juce::Colours::white);
-        label.setFont(juce::Font(juce::FontOptions(10.5f).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
         label.setText(juce::String::charToString(static_cast<juce::juce_wchar>('A' + i)), juce::dontSendNotification);
         addAndMakeVisible(label);
 
@@ -1807,7 +1817,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         label.setText("S" + juce::String(i + 1) + " MIX", juce::dontSendNotification);
         label.setJustificationType(juce::Justification::centred);
         label.setColour(juce::Label::textColourId, juce::Colours::white);
-        label.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
         addAndMakeVisible(label);
 
         auto& slider = slotMixSliders[index];
@@ -2212,16 +2222,16 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         ? accentFromImage(customSkinImage) : accentFor(skin, animationPhase);
     materialLookAndFeel.setAccentOverride(accent);
     pedalboard.setAccentOverride(accent);
-    // Consistent silver legends across the interface; use darker silver only
-    // on the light porcelain finish to preserve contrast.
-    const auto text = skin == 10 ? juce::Colour(0xff59616a) : juce::Colour(0xffd7dce3);
+    // Every label follows the active skin's sampled neon accent. Light
+    // chassis finishes use a darker version of the same hue for contrast.
+    const auto text = skinLabelColour(accent, backgroundFor(skin));
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
-    titleLabel.setFont(juce::Font(juce::FontOptions(23.0f * scaleFactor).withStyle("Bold")));
+    titleLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(12.0f, 24.0f * scaleFactor)).withStyle("Bold")));
     for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &chainLabel, &categoryLabel })
     {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.94f));
-        label->setFont(juce::Font(juce::FontOptions(13.0f * scaleFactor).withStyle("Bold")));
+        label->setFont(juce::Font(juce::FontOptions(juce::jmax(10.5f, 14.0f * scaleFactor)).withStyle("Bold")));
     }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
@@ -2258,7 +2268,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     }
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    statusLabel.setFont(juce::Font(juce::FontOptions(13.5f * scaleFactor).withStyle("Bold")));
+    statusLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(10.5f, 14.0f * scaleFactor)).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
     {
@@ -2268,7 +2278,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     for (auto& label : slotMixLabels)
     {
         label.setColour(juce::Label::textColourId, text.withAlpha(0.96f));
-        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(juce::jmax(9.5f, 13.0f * scaleFactor)).withStyle("Bold")));
     }
     for (auto& slider : slotMixSliders)
     {
@@ -2290,7 +2300,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
     screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
     screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    screenLabel.setFont(juce::Font(juce::FontOptions(11.5f * scaleFactor).withStyle("Bold")));
+    screenLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(9.5f, 12.0f * scaleFactor)).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -2449,8 +2459,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(deck, 13.0f * scaleFactor);
     g.setColour(accent.withAlpha(0.18f));
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
-    g.setColour(juce::Colour(0xffd7dce3).withAlpha(0.82f));
-    g.setFont(juce::Font(juce::FontOptions(13.5f * scaleFactor).withStyle("Bold")));
+    g.setColour(skinLabelColour(accent, bg).withAlpha(0.96f));
+    g.setFont(juce::Font(juce::FontOptions(juce::jmax(11.5f, 14.5f * scaleFactor)).withStyle("Bold")));
     auto selectorHeadingBounds = categoryLabel.getBounds();
     selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
     selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);
