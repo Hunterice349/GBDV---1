@@ -97,6 +97,14 @@ void SkinGalleryComponent::refresh()
         "GOTHIC SKELETON / ETCHING", "POST-HARDCORE / EMO", "GOTHIC / OCCULT GREEN"
     }};
 
+    // Chassis finishes are part of the same library as photographic artwork.
+    static constexpr std::array<const char*, 10> chassisNames {{
+        "IRONWORKS", "NEON EMBER", "AURORA", "CYBER PULSE", "GOTHIC STREET",
+        "PUNK RIOT", "SKATE UNDERGROUND", "DOOM RITUAL", "BLACK ELECTRON", "PORCELAIN STUDIO"
+    }};
+    for (int i = 0; i < static_cast<int>(chassisNames.size()); ++i)
+        entries.push_back({ chassisNames[static_cast<std::size_t>(i)], {}, i + 1, nullptr, 0 });
+
     // Factory skins are previewable and selectable, but never deletable.
     for (std::size_t skin = 0; skin < factoryNames.size(); ++skin)
     {
