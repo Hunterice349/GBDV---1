@@ -98,8 +98,8 @@ void testAppendAndRemoveKeepSlotsAligned()
     require(gbdv::state::appendPedal(layout, 4), "An available effect must append");
     require(layout.activeCount == 3 && layout.order[2] == 4,
             "A new effect must occupy the next free slot");
-    require(layout.mixValues[2] == 100.0f,
-            "A newly inserted effect must start at full wet MIX");
+    require(layout.mixValues[2] == 35.0f,
+            "A newly inserted modulation effect must use its former default MIX");
     require((layout.enabledMask & 0x4u) != 0u,
             "A newly inserted effect must start enabled");
 
@@ -123,6 +123,9 @@ void testSingleWetMixCombinesLegacyStages()
 {
     require(gbdv::state::combineWetMixPercent(80.0f, 50.0f) == 40.0f,
             "Legacy serial wet/dry stages must combine into one equivalent MIX");
+    require(gbdv::state::defaultEffectMixPercent(2) == 35.0f
+                && gbdv::state::defaultEffectMixPercent(12) == 100.0f,
+            "New effects must retain their former default wet/dry balance");
     require(gbdv::state::combineWetMixPercent(100.0f, 100.0f) == 100.0f,
             "Full-wet stages must remain full wet");
     require(gbdv::state::combineWetMixPercent(-5.0f, 120.0f) == 0.0f,
