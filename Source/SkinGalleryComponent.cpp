@@ -185,7 +185,7 @@ void SkinGalleryComponent::refresh()
                     categorySummary += "AWAITING VISUAL REVIEW";
                 }
                 if (categorySummary.isEmpty())
-                    categorySummary = "NO CLASSIFICATION TAGS YET";
+                    categorySummary = "PHOTO SKIN";
 
                 const auto expectedFileName = juce::File(source).getFileName();
                 const char* data = nullptr;
