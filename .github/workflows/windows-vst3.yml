@@ -19,6 +19,7 @@ on:
       - feature/gbdv-unified-skins-cosmetic
       - feature/gbdv-wide-artwork-fullscreen-display
       - feature/gbdv-effects-expansion-stage1
+      - feature/gbdv-cabinet-dual-mic-stage2
       - test/effect-dsp-hardening
   pull_request:
     branches:
