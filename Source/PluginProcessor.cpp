@@ -109,6 +109,8 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     for (std::size_t i = 0; i < compressorIds.size(); ++i)
         compressorParameters[i] = parameters.getRawParameterValue(compressorIds[i]);
     masterEnabledParameter = parameters.getRawParameterValue("masterEnabled");
+    for (std::size_t i = 0; i < slotMixParameters.size(); ++i)
+        slotMixParameters[i] = parameters.getRawParameterValue("slotMix" + juce::String(static_cast<int>(i + 1)));
 }
 
 int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) noexcept
@@ -543,6 +545,16 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "compressorEnabled", 1 }, "Compressor Enabled", false));
 
+    // Independent wet/dry control for each physical chain position.
+    for (int i = 0; i < 10; ++i)
+    {
+        const auto id = "slotMix" + juce::String(i + 1);
+        layout.add(std::make_unique<FloatParameter>(juce::ParameterID { id, 1 },
+            "Slot " + juce::String(i + 1) + " Mix",
+            juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f,
+            juce::AudioParameterFloatAttributes().withLabel("%")));
+    }
+
     // Global hardware footswitch: false means transparent host bypass, not silence.
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "masterEnabled", 1 }, "Master Power", true));
@@ -554,8 +566,14 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     double sampleRate,
     int maximumExpectedSamplesPerBlock)
 {
-    juce::ignoreUnused(maximumExpectedSamplesPerBlock);
     outputPeakLeft.store(0.0f, std::memory_order_relaxed);
+    slotDryBuffer.setSize(juce::jmax(1, juce::jmin(2, getTotalNumOutputChannels())),
+                          juce::jmax(1, maximumExpectedSamplesPerBlock), false, false, true);
+    for (auto& smoother : slotMixSmoothers)
+    {
+        smoother.reset(sampleRate, 0.02);
+        smoother.setCurrentAndTargetValue(1.0f);
+    }
     outputPeakRight.store(0.0f, std::memory_order_relaxed);
     spectrumWriteCounter.store(0, std::memory_order_relaxed);
     for (auto& sample : spectrumSamples)
@@ -827,30 +845,65 @@ void UniversalFXEngineAudioProcessor::processBlock(
         });
     }
 
-    const auto channelCount = juce::jmin(buffer.getNumChannels(), 2);
-    auto* const* channelData = buffer.getArrayOfWritePointers();
+    const int channelCount = juce::jmin(buffer.getNumChannels(), 2);
     const auto order = getEffectOrder();
     const auto activeMask = activeEffectMask.load(std::memory_order_relaxed);
     const auto enabledSlots = slotEnabledMask.load(std::memory_order_relaxed);
+    const int chunkCapacity = juce::jmax(1, slotDryBuffer.getNumSamples());
+
     for (std::size_t slot = 0; slot < order.size(); ++slot)
     {
         if ((enabledSlots & static_cast<std::uint16_t>(1u << slot)) == 0) continue;
-        const auto effectIndex = order[slot];
-        if ((activeMask & (1u << effectIndex)) == 0) continue;
-        switch (effectIndex)
+        const int effectIndex = order[slot];
+        if (effectIndex < 0 || effectIndex >= 13
+            || (activeMask & (1u << effectIndex)) == 0) continue;
+
+        const float requestedMix = slotMixParameters[slot] != nullptr
+            ? slotMixParameters[slot]->load(std::memory_order_relaxed) * 0.01f : 1.0f;
+        auto& slotMix = slotMixSmoothers[slot];
+        slotMix.setTargetValue(std::isfinite(requestedMix)
+            ? juce::jlimit(0.0f, 1.0f, requestedMix) : 1.0f);
+
+        // Process in preallocated chunks so an unexpectedly large host block
+        // never forces an allocation on the audio thread.
+        for (int start = 0; start < buffer.getNumSamples(); start += chunkCapacity)
         {
-            case 0: overdrive.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            case 1: fuzz.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            case 2: chorus.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            case 3: hardClip.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            case 4: case 5: case 6: case 7: case 8: case 9:
-                pedalModEffects[static_cast<std::size_t>(effectIndex - 4)].processBlock(
-                    channelData, channelCount, buffer.getNumSamples());
-                break;
-            case 10: cabinet.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            case 11: parametricEQ.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            case 12: compressor.processBlock(channelData, channelCount, buffer.getNumSamples()); break;
-            default: break;
+            const int count = juce::jmin(chunkCapacity, buffer.getNumSamples() - start);
+            float* chunkChannels[2] {};
+            for (int channel = 0; channel < channelCount; ++channel)
+            {
+                slotDryBuffer.copyFrom(channel, 0, buffer, channel, start, count);
+                chunkChannels[channel] = buffer.getWritePointer(channel, start);
+            }
+
+            switch (effectIndex)
+            {
+                case 0: overdrive.processBlock(chunkChannels, channelCount, count); break;
+                case 1: fuzz.processBlock(chunkChannels, channelCount, count); break;
+                case 2: chorus.processBlock(chunkChannels, channelCount, count); break;
+                case 3: hardClip.processBlock(chunkChannels, channelCount, count); break;
+                case 4: case 5: case 6: case 7: case 8: case 9:
+                    pedalModEffects[static_cast<std::size_t>(effectIndex - 4)].processBlock(
+                        chunkChannels, channelCount, count);
+                    break;
+                case 10: cabinet.processBlock(chunkChannels, channelCount, count); break;
+                case 11: parametricEQ.processBlock(chunkChannels, channelCount, count); break;
+                case 12: compressor.processBlock(chunkChannels, channelCount, count); break;
+                default: break;
+            }
+
+            for (int sample = 0; sample < count; ++sample)
+            {
+                const float mix = slotMix.getNextValue();
+                for (int channel = 0; channel < channelCount; ++channel)
+                {
+                    const float dry = slotDryBuffer.getSample(channel, sample);
+                    const float wet = buffer.getSample(channel, start + sample);
+                    const float output = dry + (wet - dry) * mix;
+                    buffer.setSample(channel, start + sample,
+                        std::isfinite(output) ? output : dry);
+                }
+            }
         }
     }
 
