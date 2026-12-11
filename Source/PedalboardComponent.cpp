@@ -957,20 +957,16 @@ void GBDVPedalboardComponent::moveSelectedEffect(int direction)
     if (direction == 0)
         return;
 
-    auto order = processorRef.getEffectOrder();
-    std::array<int, 10> activeSlots {};
-    int activeCount = 0;
+    const auto order = processorRef.getEffectOrder();
     int selectedPosition = -1;
-
-    for (int slot = 0; slot < static_cast<int>(order.size()); ++slot)
+    int activeCount = 0;
+    for (const int effect : order)
     {
-        const int effect = order[static_cast<std::size_t>(slot)];
         if (!processorRef.isEffectInChain(effect))
             continue;
-
         if (effect == selectedEffect)
             selectedPosition = activeCount;
-        activeSlots[static_cast<std::size_t>(activeCount++)] = slot;
+        ++activeCount;
     }
 
     if (selectedPosition < 0 || activeCount < 2)
@@ -980,10 +976,9 @@ void GBDVPedalboardComponent::moveSelectedEffect(int direction)
     if (targetPosition < 0 || targetPosition >= activeCount)
         return;
 
-    std::swap(order[static_cast<std::size_t>(activeSlots[static_cast<std::size_t>(selectedPosition)])],
-              order[static_cast<std::size_t>(activeSlots[static_cast<std::size_t>(targetPosition)])]);
-    processorRef.setEffectOrder(order);
-    refreshTiles();
+    // Processor moves the pedal, its MIX value and its bypass switch as one unit.
+    if (processorRef.moveEffectInChain(selectedPosition, targetPosition))
+        refreshTiles();
 }
 
 void GBDVPedalboardComponent::selectEffectByIndex(int index)
