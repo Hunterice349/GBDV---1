@@ -2095,11 +2095,11 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     const auto text = skin == 10 ? juce::Colour(0xff20262b) : juce::Colour(0xfff2edf0);
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
-    titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
+    titleLabel.setFont(juce::Font(juce::FontOptions(21.0f * scaleFactor).withStyle("Bold")));
     for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &chainLabel, &categoryLabel })
     {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
-        label->setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
+        label->setFont(juce::Font(juce::FontOptions(11.0f * scaleFactor).withStyle("Bold")));
     }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
@@ -2136,14 +2136,14 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     }
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
-    statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
+    statusLabel.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
-        label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     for (auto& label : slotMixLabels)
     {
         label.setColour(juce::Label::textColourId, text.withAlpha(0.82f));
-        label.setFont(juce::Font(juce::FontOptions(8.5f * scaleFactor).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(10.0f * scaleFactor).withStyle("Bold")));
     }
     for (auto& slider : slotMixSliders)
     {
@@ -2165,7 +2165,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
     screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
     screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    screenLabel.setFont(juce::Font(juce::FontOptions(8.0f * scaleFactor).withStyle("Bold")));
+    screenLabel.setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -2327,7 +2327,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(accent.withAlpha(0.18f));
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.36f));
-    g.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
+    g.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     auto selectorHeadingBounds = categoryLabel.getBounds();
     selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
     selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);
@@ -2431,13 +2431,13 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto utilityArea = juce::Rectangle<int>(hardwareBounds.getX(),
         hardwareBounds.getY() + labelHeight + selectorKnobSize + px(2),
         cellWidth * 2, px(66));
-    auto utilityRow = utilityArea.removeFromTop(px(21));
+    auto utilityRow = utilityArea.removeFromTop(px(23));
     addFxButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     removeFxButton.setBounds(utilityRow.reduced(px(2), px(1)));
-    utilityRow = utilityArea.removeFromTop(px(21));
+    utilityRow = utilityArea.removeFromTop(px(23));
     moveLeftButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     moveRightButton.setBounds(utilityRow.reduced(px(2), px(1)));
-    utilityRow = utilityArea.removeFromTop(px(22));
+    utilityRow = utilityArea.removeFromTop(px(24));
     screenPreviousButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     screenNextButton.setBounds(utilityRow.reduced(px(2), px(1)));
 
