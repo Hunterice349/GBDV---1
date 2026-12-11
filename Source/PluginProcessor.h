@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include <atomic>
 #include <array>
+#include "PluginStateSafety.h"
 #include <memory>
 #include <cstdint>
 
@@ -65,6 +66,7 @@ public:
 
     std::array<int, 10> getEffectOrder() const noexcept;
     void setEffectOrder(const std::array<int, 10>& order);
+    bool moveEffectInChain(int fromSlot, int toSlot);
     bool isEffectInChain(int effectIndex) const noexcept;
     void setEffectInChain(int effectIndex, bool active);
     int getSlotEffectIndex(int slotIndex) const noexcept;
@@ -76,6 +78,10 @@ public:
 private:
     static int normaliseUiScalePercent(int scalePercent) noexcept;
     static int normaliseUiSkinId(int skinId) noexcept;
+    gbdv::state::PedalChainLayout capturePedalChainLayout() const noexcept;
+    void applyPedalChainLayout(const gbdv::state::PedalChainLayout& layout,
+                               bool notifyHost, bool persistUiSettings);
+    void normalisePedalChainLayout(bool notifyHost, bool persistUiSettings);
 
     juce::AudioProcessorValueTreeState parameters;
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
