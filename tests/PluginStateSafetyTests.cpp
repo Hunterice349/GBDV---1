@@ -67,6 +67,51 @@ void testMalformedCodesFallBack()
     require(gbdv::state::decodePedalOrder(tooWide) == gbdv::state::defaultPedalOrder,
             "Decoder must never expose invalid effect indices");
 }
+
+void testEffectMixAndSwitchFollowPedals()
+{
+    constexpr std::array<int, 10> order { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+    constexpr std::array<float, 10> mixes { 11, 22, 33, 44, 55, 66, 77, 88, 99, 100 };
+    auto layout = gbdv::state::compactPedalChain(order, 0x0007u, mixes, 0x0005u);
+    require(layout.activeCount == 3, "Three installed pedals must occupy the first three slots");
+    require(layout.order[0] == 0 && layout.order[1] == 1 && layout.order[2] == 2,
+            "Compaction must preserve active pedal order");
+    require(layout.mixValues[0] == 11 && layout.mixValues[1] == 22 && layout.mixValues[2] == 33,
+            "Compaction must carry each pedal MIX with its pedal");
+    require((layout.enabledMask & 0x7u) == 0x5u,
+            "Compaction must carry each pedal bypass state with its pedal");
+
+    require(gbdv::state::swapPedalSlots(layout, 0, 2), "Active pedals must be movable");
+    require(layout.order[0] == 2 && layout.order[2] == 0,
+            "Pedal order must swap");
+    require(layout.mixValues[0] == 33 && layout.mixValues[2] == 11,
+            "MIX values must follow pedals when reordered");
+    require((layout.enabledMask & 0x5u) == 0x1u,
+            "Switch states must follow pedals when reordered");
+}
+
+void testAppendAndRemoveKeepSlotsAligned()
+{
+    constexpr std::array<int, 10> order { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+    constexpr std::array<float, 10> mixes { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+    auto layout = gbdv::state::compactPedalChain(order, 0x0003u, mixes, 0x0001u);
+    require(gbdv::state::appendPedal(layout, 4), "An available effect must append");
+    require(layout.activeCount == 3 && layout.order[2] == 4,
+            "A new effect must occupy the next free slot");
+    require(layout.mixValues[2] == 100.0f,
+            "A newly inserted effect must start at full wet MIX");
+    require((layout.enabledMask & 0x4u) != 0u,
+            "A newly inserted effect must start enabled");
+
+    require(gbdv::state::removePedal(layout, 1), "An installed effect must be removable");
+    require(layout.activeCount == 2 && layout.order[0] == 0 && layout.order[1] == 4,
+            "Removing a middle effect must close the slot gap");
+    require(layout.mixValues[0] == 10 && layout.mixValues[1] == 100.0f,
+            "Remaining MIX values must stay with their effects");
+    require((layout.activeMask & 0x12u) == 0x11u,
+            "Only remaining effects may stay active");
+}
+
 }
 
 int main()
@@ -75,6 +120,8 @@ int main()
     testReorderedChainRoundTrip();
     testInvalidOrdersAreRejected();
     testMalformedCodesFallBack();
+    testEffectMixAndSwitchFollowPedals();
+    testAppendAndRemoveKeepSlotsAligned();
     std::cout << "All plugin state safety tests passed.\n";
     return EXIT_SUCCESS;
 }
