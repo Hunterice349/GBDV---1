@@ -5,6 +5,16 @@
 #include <memory>
 #include <vector>
 
+class SkinPreviewComponent final : public juce::Component
+{
+public:
+    void setImage(const juce::Image& image) { imageToDraw = image; repaint(); }
+    void paint(juce::Graphics& g) override;
+
+private:
+    juce::Image imageToDraw;
+};
+
 class SkinGalleryComponent final : public juce::Component,
                                    private juce::ListBoxModel
 {
@@ -14,6 +24,7 @@ public:
 
     std::function<void(int)> onApplyFactory;
     void refresh();
+    void setAccentOverride(juce::Colour colour);
     void paint(juce::Graphics&) override;
     void resized() override;
     void visibilityChanged() override;
@@ -24,6 +35,7 @@ private:
     void selectedRowsChanged(int lastRowSelected) override;
     void applySelected();
     void updateVisibleEntries();
+    void updateAccentColours();
     int entryIndexForRow(int row) const noexcept;
     juce::Image getPreviewForEntry(int entryIndex);
 
@@ -38,6 +50,8 @@ private:
         juce::String genreTags;
         juce::String moodTags;
         bool reviewed = false;
+        juce::String identityLabel;
+        juce::Colour accentColour { 0xffff685d };
     };
     struct PreviewCacheEntry
     {
@@ -50,8 +64,10 @@ private:
     juce::TextEditor searchEditor;
     juce::Label resultCountLabel;
     juce::ListBox imageList { "SKINS", this };
-    juce::ImageComponent previewImage;
+    SkinPreviewComponent previewImage;
     juce::Label heading, previewCaption;
+    juce::Colour activeAccent { 0xffff685d };
+    juce::Colour selectedAccent { 0xffff685d };
     juce::TextButton applyButton { "APPLY SKIN" };
     juce::TextButton closeButton { "CLOSE" };
 

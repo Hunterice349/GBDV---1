@@ -6,33 +6,94 @@
 
 namespace
 {
+static constexpr std::array<const char*, 40> legacySkinFileNames {{
+    "08a820fc79158054746f1126e5e61c6c.jpg",
+    "0cd44c88aec7a54237a2d8db14fb6207.jpg",
+    "0ff4ae6b71b4974c4d99f2e39942544b.jpg",
+    "10f63a9b42612201c588e736003883ed.jpg",
+    "1364b4049517aa1f927f74786593a616.jpg",
+    "19bbee7d8524a2f9ff71b7febfc66006.jpg",
+    "200b5993857bfd700872acc40171624f.jpg",
+    "2c5ec09337235e3ab07aac7e4514f2eb.jpg",
+    "312aef71d722d085349ae6d37c02ea75.jpg",
+    "3cca208286e6af663a973c5d8b116a94.jpg",
+    "3d1510c86574ab238bee223436e38a62.jpg",
+    "3d39d80a46d36fbab066dd5b5d895fb2.jpg",
+    "3ed39890c50493ef41660ea8fe2ccb76.jpg",
+    "52700343d80f64f92e3bb0ef14732a1e.jpg",
+    "532e9df350e4a048b3463551e3d78dc7.jpg",
+    "6a4c495661d6041d3e8719b7bf965802.jpg",
+    "6b30cef178658f831a8550603206e75a.jpg",
+    "73715aab40b5db6910a26f16e44cafba.jpg",
+    "7de2432e60623f6c4e9795a869259723.jpg",
+    "7eb837b4cc3b5626521c3b763cde8abd.jpg",
+    "80dc44bd930febe4474161fd0af6a909.jpg",
+    "8a4addf89d6629d22bd6314284c5cac7.jpg",
+    "9dbdf7d6aa56b8dc987b7cfe1d38af16.jpg",
+    "9e90b5d8f8799d8166bdff8215ed9763.jpg",
+    "a4de25b2c11b26762a793951f81c4f1d.jpg",
+    "a9d01a78be0bd1cfd0e8a00ec7840186.jpg",
+    "aade6bb2ec10a595994a0802953ae21c.jpg",
+    "ad4c82f134465ddefcbc4c2ab2ca963a.jpg",
+    "b25c4fd0bce33a827183f94f94976cdd.jpg",
+    "b27012f6cc56394d7fa2bbb8dffd21ec.jpg",
+    "b322396ddf7094ee0c5ad4127c3372f2.jpg",
+    "c2626abc280936aa6072a743353bd6e6.jpg",
+    "d142abab1082b92b23bc9b6b075efb2f.jpg",
+    "d4da317814bb24824b22df08e6b2bf14.jpg",
+    "d6520215b83965483a2cd3820f88a123.jpg",
+    "d66b08121c1f6343931c29767e09b0a9.jpg",
+    "d7e88b6050414d117a1168a0d4af97dc.jpg",
+    "dbc9be59f2308b64f6eedfeb7a88d7d2.jpg",
+    "e8ca7c6f51eb137988299f663bf36b1a.jpg",
+    "f8e777ed2de4a28e9487e64bd67a3768.jpg"
+}};
+
+
 juce::Image artistStickerForSkin(int skin)
 {
-    if (skin < 69 || skin > 182)
+    const bool isLegacy = skin >= 29 && skin <= 68;
+    const bool isNumbered = skin >= 69 && skin <= 182;
+    if (!isLegacy && !isNumbered)
         return {};
 
-    // Decode only the selected numbered asset. The catalogue maps the UI ID
-    // range 69..182 to source artwork IDs 1..114.
     static int cachedSkin = -1;
     static juce::Image cachedImage;
     if (cachedSkin != skin || !cachedImage.isValid())
     {
-        const auto sourceId = skin - 68;
-        const auto jpgName = juce::String(sourceId) + ".jpg";
-        const auto pngName = juce::String(sourceId) + ".png";
         const char* imageData = nullptr;
         int imageSize = 0;
-        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        if (isLegacy)
         {
-            const auto* original = BinaryData::originalFilenames[resource];
-            if (original == nullptr)
-                continue;
-            const auto fileName = juce::File(original).getFileName();
-            if (fileName.equalsIgnoreCase(jpgName) || fileName.equalsIgnoreCase(pngName))
+            const auto& expectedName = legacySkinFileNames[static_cast<std::size_t>(skin - 29)];
+            for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
             {
-                imageData = BinaryData::getNamedResource(
-                    BinaryData::namedResourceList[resource], imageSize);
-                break;
+                const auto* original = BinaryData::originalFilenames[resource];
+                if (original != nullptr
+                    && juce::File(original).getFileName().equalsIgnoreCase(expectedName))
+                {
+                    imageData = BinaryData::getNamedResource(
+                        BinaryData::namedResourceList[resource], imageSize);
+                    break;
+                }
+            }
+        }
+        else
+        {
+            const int sourceId = skin - 68;
+            const auto jpgName = juce::String(sourceId) + ".jpg";
+            const auto pngName = juce::String(sourceId) + ".png";
+            for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+            {
+                const auto* original = BinaryData::originalFilenames[resource];
+                if (original == nullptr) continue;
+                const auto fileName = juce::File(original).getFileName();
+                if (fileName.equalsIgnoreCase(jpgName) || fileName.equalsIgnoreCase(pngName))
+                {
+                    imageData = BinaryData::getNamedResource(
+                        BinaryData::namedResourceList[resource], imageSize);
+                    break;
+                }
             }
         }
 
@@ -149,7 +210,9 @@ juce::Colour backgroundFor(int skin)
         case 26: return juce::Colour(0xff15132a); // Dreamcore
         case 27: return juce::Colour(0xff0d1226); // Vaporwave
         case 28: return juce::Colour(0xff121313); // Industrial Archive
-        default: return juce::Colour(0xff120b0e);
+        default: return (skin >= 29 && skin <= 182)
+            ? accentFromArtwork(skin).withSaturation(0.34f).withBrightness(0.065f)
+            : juce::Colour(0xff120b0e);
     }
 }
 juce::Colour panelFor(int skin)
@@ -184,12 +247,14 @@ juce::Colour panelFor(int skin)
         case 26: return juce::Colour(0xff29234a);
         case 27: return juce::Colour(0xff1c2450);
         case 28: return juce::Colour(0xff292e30);
-        default: return juce::Colour(0xff30191e);
+        default: return (skin >= 29 && skin <= 182)
+            ? accentFromArtwork(skin).withSaturation(0.38f).withBrightness(0.17f)
+            : juce::Colour(0xff30191e);
     }
 }
 juce::Colour accentFor(int skin, float phase)
 {
-    if (skin >= 69 && skin <= 182)
+    if ((skin >= 29 && skin <= 68) || (skin >= 69 && skin <= 182))
         return accentFromArtwork(skin);
 
     switch (skin)
@@ -224,6 +289,16 @@ juce::Colour accentFor(int skin, float phase)
         case 28: return juce::Colour(0xffd17c54);
         default: return juce::Colour(0xffff685d);
     }
+}
+
+
+juce::Colour skinLabelColour(juce::Colour accent, juce::Colour background) noexcept
+{
+    // Keep the selected skin's neon hue while ensuring readable contrast on
+    // both dark chassis finishes and the light Porcelain finish.
+    if (background.getPerceivedBrightness() > 0.56f)
+        return accent.darker(0.46f).withSaturation(juce::jmax(0.52f, accent.getSaturation()));
+    return accent.withBrightness(juce::jmax(0.88f, accent.getBrightness()));
 }
 
 juce::String artistNameForSkin(int skin)
@@ -659,7 +734,7 @@ void drawSkinSurface(juce::Graphics& g, juce::Rectangle<float> b,
     {
         drawArtistCollage(g, b, skin, accent, phase);
     }
-    else if (skin >= 69 && skin <= 182)
+    else if (skin >= 29 && skin <= 182)
     {
         // Dark brushed-metal base for image-led chassis decal finishes.
         for (float y = top + 8.0f; y < bottom; y += 7.0f)
@@ -876,19 +951,25 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
-    return juce::Font(juce::FontOptions(13.5f * uiScale).withStyle("Bold"));
+    return juce::Font(juce::FontOptions(juce::jmax(11.0f, 14.0f * uiScale)).withStyle("Bold"));
 }
 
 juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
 {
-    const float size = juce::jmin(15.5f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
-    return juce::Font(juce::FontOptions(juce::jmax(6.0f, size)).withStyle("Bold"));
+    const float size = juce::jmin(16.0f * uiScale, static_cast<float>(buttonHeight) * 0.78f);
+    return juce::Font(juce::FontOptions(juce::jmax(9.5f, size)).withStyle("Bold"));
 }
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
-    currentSkin = juce::jlimit(1, 28, skin);
+    currentSkin = juce::jlimit(1, 182, skin);
     animationPhase = phase;
+}
+
+juce::Colour GBDVMaterialLookAndFeel::currentAccent() const noexcept
+{
+    return accentOverride.isTransparent()
+        ? accentFor(currentSkin, animationPhase) : accentOverride;
 }
 
 juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
@@ -1496,6 +1577,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     artworkLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(artworkLabel);
     artworkLabel.setVisible(false);
+    // Only the curated 114-image collection is user-selectable. Legacy IDs remain
+    // renderable for old projects, preserving saved-session compatibility.
     const char* catalogueData = nullptr;
     int catalogueSize = 0;
     for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
@@ -1541,19 +1624,24 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     artworkSelector.setVisible(false);
 
     const int initialSkin = processorRef.getUiSkinId();
-    if (initialSkin >= 69 && initialSkin <= 182)
+    if (initialSkin >= 29 && initialSkin <= 182)
         artworkSelector.setSelectedId(initialSkin, juce::dontSendNotification);
+    else if (initialSkin >= 1 && initialSkin <= 10)
+        skinSelector.setSelectedId(initialSkin, juce::dontSendNotification);
+    else if (initialSkin >= 11 && initialSkin <= 28)
+    {
+        // Keep legacy procedural finishes intact for projects that saved them.
+        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        artworkSelector.setSelectedId(0, juce::dontSendNotification);
+    }
     else
     {
-        const int safeFactorySkin = juce::jlimit(1, 10, initialSkin);
-        skinSelector.setSelectedId(safeFactorySkin, juce::dontSendNotification);
-        // Retire hidden legacy collection IDs without leaving a stale visual selection.
-        if (initialSkin != safeFactorySkin)
-            processorRef.setUiSkinId(safeFactorySkin);
+        processorRef.setUiSkinId(2);
+        skinSelector.setSelectedId(2, juce::dontSendNotification);
     }
 
     skinGalleryButton.setButtonText("SKINS");
-    skinGalleryButton.setTooltip("Browse all built-in finishes, 114 photo skins and imported artwork");
+    skinGalleryButton.setTooltip("Browse 10 built-in finishes and the curated 114-skin photo library");
     skinGalleryButton.onClick = [this]
     {
         if (skinGallery != nullptr)
@@ -1666,7 +1754,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         auto& label = encoderLabels[static_cast<std::size_t>(i)];
         label.setJustificationType(juce::Justification::centred);
         label.setColour(juce::Label::textColourId, juce::Colours::white);
-        label.setFont(juce::Font(juce::FontOptions(10.5f).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
         label.setText(juce::String::charToString(static_cast<juce::juce_wchar>('A' + i)), juce::dontSendNotification);
         addAndMakeVisible(label);
 
@@ -1688,7 +1776,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         label.setText("S" + juce::String(i + 1) + " MIX", juce::dontSendNotification);
         label.setJustificationType(juce::Justification::centred);
         label.setColour(juce::Label::textColourId, juce::Colours::white);
-        label.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
         addAndMakeVisible(label);
 
         auto& slider = slotMixSliders[index];
@@ -2091,15 +2179,20 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     }
     const auto accent = customSkinImage.isValid()
         ? accentFromImage(customSkinImage) : accentFor(skin, animationPhase);
+    materialLookAndFeel.setAccentOverride(accent);
     pedalboard.setAccentOverride(accent);
-    const auto text = skin == 10 ? juce::Colour(0xff20262b) : juce::Colour(0xfff2edf0);
+    if (skinGallery != nullptr)
+        skinGallery->setAccentOverride(accent);
+    // Every label follows the active skin's sampled neon accent. Light
+    // chassis finishes use a darker version of the same hue for contrast.
+    const auto text = skinLabelColour(accent, backgroundFor(skin));
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
-    titleLabel.setFont(juce::Font(juce::FontOptions(21.0f * scaleFactor).withStyle("Bold")));
+    titleLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(12.0f, 24.0f * scaleFactor)).withStyle("Bold")));
     for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &chainLabel, &categoryLabel })
     {
-        label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
-        label->setFont(juce::Font(juce::FontOptions(11.0f * scaleFactor).withStyle("Bold")));
+        label->setColour(juce::Label::textColourId, text.withAlpha(0.94f));
+        label->setFont(juce::Font(juce::FontOptions(juce::jmax(10.5f, 14.0f * scaleFactor)).withStyle("Bold")));
     }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
@@ -2135,15 +2228,18 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b->setColour(juce::TextButton::textColourOffId, text);
         b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     }
-    statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
-    statusLabel.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+    statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
+    statusLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(10.5f, 14.0f * scaleFactor)).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
-        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+    {
+        label.setColour(juce::Label::textColourId, text.withAlpha(0.96f));
+        label.setFont(juce::Font(juce::FontOptions(juce::jmax(10.5f, 13.5f * scaleFactor)).withStyle("Bold")));
+    }
     for (auto& label : slotMixLabels)
     {
-        label.setColour(juce::Label::textColourId, text.withAlpha(0.82f));
-        label.setFont(juce::Font(juce::FontOptions(10.0f * scaleFactor).withStyle("Bold")));
+        label.setColour(juce::Label::textColourId, text.withAlpha(0.96f));
+        label.setFont(juce::Font(juce::FontOptions(juce::jmax(11.0f, 15.0f * scaleFactor)).withStyle("Bold")));
     }
     for (auto& slider : slotMixSliders)
     {
@@ -2165,7 +2261,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
     screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
     screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    screenLabel.setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
+    screenLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(10.0f, 12.5f * scaleFactor)).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -2248,7 +2344,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     // Factory and user artwork are full chassis finishes, not small decals.
     // The parent paints this surface first; JUCE then paints the display,
     // rotary controls, buttons, switches and labels as child components above it.
-    const bool factoryArtworkSelected = skin >= 69 && skin <= 182;
+    const bool factoryArtworkSelected = (skin >= 29 && skin <= 68) || (skin >= 69 && skin <= 182);
     const auto factoryArtwork = factoryArtworkSelected ? artistStickerForSkin(skin) : juce::Image{};
     const juce::Image* surfaceArtwork = customSkinImage.isValid() ? &customSkinImage
         : (factoryArtwork.isValid() ? &factoryArtwork : nullptr);
@@ -2264,7 +2360,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         // then draw the original artwork above it with its aspect ratio preserved.
         // This fills side gaps without stretching or cropping the readable artwork.
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.setOpacity(0.24f);
+        g.setOpacity(0.34f);
         g.drawImageWithin(*surfaceArtwork,
             juce::roundToInt(surfaceBounds.getX()),
             juce::roundToInt(surfaceBounds.getY()),
@@ -2273,9 +2369,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             juce::RectanglePlacement::fillDestination, false);
         g.setOpacity(1.0f);
 
-        const auto artworkBounds = surfaceBounds.reduced(
-            0.0f, surfaceBounds.getHeight() * 0.025f);
-        const auto destination = artworkBounds.toNearestInt();
+        const auto destination = surfaceBounds.toNearestInt();
         g.drawImageWithin(*surfaceArtwork,
             destination.getX(), destination.getY(),
             destination.getWidth(), destination.getHeight(),
@@ -2326,8 +2420,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(deck, 13.0f * scaleFactor);
     g.setColour(accent.withAlpha(0.18f));
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
-    g.setColour(juce::Colours::white.withAlpha(0.36f));
-    g.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+    g.setColour(skinLabelColour(accent, bg).withAlpha(0.96f));
+    g.setFont(juce::Font(juce::FontOptions(juce::jmax(11.5f, 14.5f * scaleFactor)).withStyle("Bold")));
     auto selectorHeadingBounds = categoryLabel.getBounds();
     selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
     selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);

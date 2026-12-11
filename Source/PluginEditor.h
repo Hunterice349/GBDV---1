@@ -40,6 +40,7 @@ class GBDVMaterialLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
     void setMaterial(int skin, float phase) noexcept;
+    void setAccentOverride(juce::Colour colour) noexcept { accentOverride = colour; }
     void setUiScale(float scale) noexcept { uiScale = juce::jlimit(0.5f, 1.0f, scale); }
     juce::Font getComboBoxFont(juce::ComboBox&) override;
     juce::Font getTextButtonFont(juce::TextButton&, int buttonHeight) override;
@@ -47,9 +48,11 @@ public:
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
     void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
 private:
+    juce::Colour currentAccent() const noexcept;
     int currentSkin = 2;
     float animationPhase = 0.0f;
     float uiScale = 1.0f;
+    juce::Colour accentOverride { 0x00000000 };
 };
 
 class UniversalFXEngineAudioProcessorEditor final : public juce::AudioProcessorEditor,

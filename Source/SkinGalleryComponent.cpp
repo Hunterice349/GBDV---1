@@ -3,6 +3,7 @@
 #include <BinaryData.h>
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace
 {
@@ -34,14 +35,92 @@ juce::Image makeBuiltInPreview(int skinId, const juce::String& name)
     g.fillEllipse(228.0f, 28.0f, 58.0f, 58.0f);
     g.setColour(accent.withAlpha(0.92f));
     g.drawRoundedRectangle(8.0f, 8.0f, 304.0f, 164.0f, 9.0f, 2.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.94f));
-    g.setFont(juce::Font(juce::FontOptions(18.0f).withStyle("Bold")));
+    const auto neonText = accent.withBrightness(juce::jmax(0.90f, accent.getBrightness()));
+    g.setColour(neonText.withAlpha(0.98f));
+    g.setFont(juce::Font(juce::FontOptions(21.0f).withStyle("Bold")));
     g.drawFittedText(name.toUpperCase(), 18, 68, 284, 44,
                      juce::Justification::centred, 2);
     g.setColour(accent);
     g.fillEllipse(151.0f, 135.0f, 18.0f, 18.0f);
     return preview;
 }
+
+juce::Colour accentForPreview(const juce::Image& image, int skinId)
+{
+    static constexpr std::array<juce::uint32, 10> builtInAccents {{
+        0xffc3cbd3, 0xffff685d, 0xffc77cff, 0xff70e5ac, 0xffff3658,
+        0xffffd34e, 0xff49d8e8, 0xffd6a56c, 0xff9d66ff, 0xffa66a32
+    }};
+    if (skinId == 3)
+        return juce::Colour::fromHSV(0.765f, 0.78f, 1.0f, 1.0f);
+    if (skinId == 9)
+        return juce::Colour::fromHSV(0.79f, 0.92f, 1.0f, 1.0f);
+    if (skinId >= 1 && skinId <= 10)
+        return juce::Colour(builtInAccents[static_cast<std::size_t>(skinId - 1)]);
+    if (!image.isValid())
+    {
+        const float hue = std::fmod(static_cast<float>(skinId) * 0.6180339f, 1.0f);
+        return juce::Colour::fromHSV(hue, 0.76f, 1.0f, 1.0f);
+    }
+
+    // Match PluginEditor::accentFromArtwork exactly so the gallery preview,
+    // selected chassis and pedalboard always share one neon hue.
+    std::array<float, 24> hueWeights {};
+    const int stepX = juce::jmax(1, image.getWidth() / 64);
+    const int stepY = juce::jmax(1, image.getHeight() / 64);
+    for (int y = 0; y < image.getHeight(); y += stepY)
+        for (int x = 0; x < image.getWidth(); x += stepX)
+        {
+            const auto pixel = image.getPixelAt(x, y);
+            const float saturation = pixel.getSaturation();
+            const float brightness = pixel.getBrightness();
+            if (saturation < 0.28f || brightness < 0.22f)
+                continue;
+            const int bin = juce::jlimit(0, 23,
+                static_cast<int>(pixel.getHue() * 24.0f));
+            hueWeights[static_cast<std::size_t>(bin)] += saturation * brightness;
+        }
+
+    int dominantBin = 0;
+    for (int i = 1; i < static_cast<int>(hueWeights.size()); ++i)
+        if (hueWeights[static_cast<std::size_t>(i)]
+            > hueWeights[static_cast<std::size_t>(dominantBin)])
+            dominantBin = i;
+
+    if (hueWeights[static_cast<std::size_t>(dominantBin)] <= 0.0f)
+    {
+        const float hue = std::fmod(static_cast<float>(skinId) * 0.6180339f, 1.0f);
+        return juce::Colour::fromHSV(hue, 0.76f, 1.0f, 1.0f);
+    }
+    const float hue = (static_cast<float>(dominantBin) + 0.5f) / 24.0f;
+    return juce::Colour::fromHSV(hue, 0.86f, 1.0f, 1.0f);
+}
+
+void drawSkinArtwork(juce::Graphics& g, const juce::Image& image,
+                     juce::Rectangle<int> destination)
+{
+    if (!image.isValid() || destination.isEmpty())
+        return;
+
+    juce::Graphics::ScopedSaveState state(g);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+
+    // A restrained full-bleed layer fills the panel; the complete original image
+    // is then drawn above it, contained at full opacity and never cropped.
+    g.setOpacity(0.34f);
+    g.drawImageWithin(image, destination.getX(), destination.getY(),
+                      destination.getWidth(), destination.getHeight(),
+                      juce::RectanglePlacement::fillDestination, false);
+    g.setOpacity(1.0f);
+    g.drawImageWithin(image, destination.getX(), destination.getY(),
+                      destination.getWidth(), destination.getHeight(),
+                      juce::RectanglePlacement::centred, false);
+}
+}
+
+void SkinPreviewComponent::paint(juce::Graphics& g)
+{
+    drawSkinArtwork(g, imageToDraw, getLocalBounds());
 }
 
 SkinGalleryComponent::SkinGalleryComponent()
@@ -49,51 +128,75 @@ SkinGalleryComponent::SkinGalleryComponent()
     setOpaque(false);
     heading.setText("SKINS", juce::dontSendNotification);
     heading.setJustificationType(juce::Justification::centred);
-    heading.setColour(juce::Label::textColourId, juce::Colours::white);
-    heading.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
+    heading.setColour(juce::Label::textColourId, selectedAccent);
+    heading.setFont(juce::Font(juce::FontOptions(25.0f).withStyle("Bold")));
     addAndMakeVisible(heading);
 
-    searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS, PRESETS OR COLLECTIONS",
-                                         juce::Colour(0xff9d929a));
+    searchEditor.setTextToShowWhenEmpty("SEARCH 124 SKINS BY NAME OR STYLE",
+                                         selectedAccent.withAlpha(0.92f));
     searchEditor.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff100e13));
-    searchEditor.setColour(juce::TextEditor::textColourId, juce::Colours::white);
+    searchEditor.setColour(juce::TextEditor::textColourId, selectedAccent.brighter(0.32f));
     searchEditor.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff67404e));
-    searchEditor.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colour(0xffc36a83));
-    searchEditor.setFont(juce::Font(juce::FontOptions(13.0f)));
+    searchEditor.setColour(juce::TextEditor::focusedOutlineColourId, selectedAccent);
+    searchEditor.setFont(juce::Font(juce::FontOptions(16.0f).withStyle("Bold")));
     searchEditor.setInputRestrictions(96);
     searchEditor.onTextChange = [this] { updateVisibleEntries(); };
     addAndMakeVisible(searchEditor);
 
     resultCountLabel.setJustificationType(juce::Justification::centredRight);
-    resultCountLabel.setColour(juce::Label::textColourId, juce::Colour(0xffd5a5b2));
-    resultCountLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    resultCountLabel.setColour(juce::Label::textColourId, selectedAccent.brighter(0.28f));
+    resultCountLabel.setFont(juce::Font(juce::FontOptions(15.0f).withStyle("Bold")));
     addAndMakeVisible(resultCountLabel);
 
-    imageList.setRowHeight(88);
+    imageList.setRowHeight(112);
     imageList.setColour(juce::ListBox::backgroundColourId, juce::Colour(0xff101015));
     imageList.setColour(juce::ListBox::outlineColourId, juce::Colour(0xff51434b));
     imageList.setOutlineThickness(1);
     addAndMakeVisible(imageList);
 
-    previewImage.setImagePlacement(juce::RectanglePlacement::centred);
     addAndMakeVisible(previewImage);
     previewCaption.setJustificationType(juce::Justification::centred);
-    previewCaption.setColour(juce::Label::textColourId, juce::Colour(0xffffd6dc));
-    previewCaption.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    previewCaption.setColour(juce::Label::textColourId, selectedAccent.brighter(0.28f));
+    previewCaption.setFont(juce::Font(juce::FontOptions(16.0f).withStyle("Bold")));
     previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
     addAndMakeVisible(previewCaption);
 
     for (auto* button : { &applyButton, &closeButton })
     {
-        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
-        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
-        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff29252b));
-        button->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff302a33));
+        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff713b50));
+        button->setColour(juce::TextButton::textColourOffId, selectedAccent.brighter(0.30f));
+        button->setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffffff));
         addAndMakeVisible(button);
     }
     applyButton.onClick = [this] { applySelected(); };
     closeButton.onClick = [this] { setVisible(false); };
+    updateAccentColours();
     refresh();
+}
+
+void SkinGalleryComponent::setAccentOverride(juce::Colour colour)
+{
+    activeAccent = colour.withBrightness(juce::jmax(0.90f, colour.getBrightness()));
+    selectedAccent = activeAccent;
+    updateAccentColours();
+}
+
+void SkinGalleryComponent::updateAccentColours()
+{
+    const auto readableAccent = selectedAccent.withBrightness(
+        juce::jmax(0.90f, selectedAccent.getBrightness()));
+    heading.setColour(juce::Label::textColourId, readableAccent);
+    previewCaption.setColour(juce::Label::textColourId, readableAccent);
+    resultCountLabel.setColour(juce::Label::textColourId, readableAccent);
+    searchEditor.setColour(juce::TextEditor::textColourId, readableAccent);
+    searchEditor.setColour(juce::TextEditor::highlightColourId, selectedAccent.withAlpha(0.45f));
+    searchEditor.setColour(juce::TextEditor::outlineColourId, selectedAccent.withAlpha(0.75f));
+    searchEditor.setColour(juce::TextEditor::focusedOutlineColourId, selectedAccent);
+    searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS OR COLLECTIONS", readableAccent);
+    applyButton.setColour(juce::TextButton::textColourOffId, readableAccent);
+    closeButton.setColour(juce::TextButton::textColourOffId, readableAccent);
+    repaint();
 }
 
 void SkinGalleryComponent::refresh()
@@ -107,8 +210,11 @@ void SkinGalleryComponent::refresh()
         "PUNK RIOT", "SKATE UNDERGROUND", "DOOM RITUAL", "BLACK ELECTRON", "PORCELAIN STUDIO"
     };
     for (int i = 0; i < 10; ++i)
-        entries.push_back({ builtInNames[i], i + 1, nullptr, 0,
-                            "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
+        {
+            entries.push_back({ builtInNames[i], i + 1, nullptr, 0,
+                                "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
+            entries.back().identityLabel = "FACTORY FINISH  " + juce::String(i + 1).paddedLeft('0', 2) + " / 10";
+        }
 
     // The embedded JSON is the single source of truth for all 114 factory artworks.
     const char* catalogueData = nullptr;
@@ -192,7 +298,10 @@ void SkinGalleryComponent::refresh()
                     }
                 }
                 if (data != nullptr && dataSize > 0)
+                {
                     entries.push_back({ displayName, 68 + id, data, dataSize, categorySummary, collectionTags, genreTags, moodTags, reviewed });
+                    entries.back().identityLabel = "CURATED PHOTO  " + juce::String(id).paddedLeft('0', 3) + " / 114";
+                }
             }
         }
     }
@@ -216,7 +325,7 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
         return image;
     }
 
-    const auto& entry = entries[static_cast<std::size_t>(row)];
+    auto& entry = entries[static_cast<std::size_t>(row)];
     juce::Image image;
     if (entry.factorySkinId >= 1 && entry.factorySkinId <= 10)
     {
@@ -245,6 +354,7 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
 
     if (image.isValid())
     {
+        entry.accentColour = accentForPreview(image, entry.factorySkinId);
         previewCache.push_back({ row, image });
         constexpr std::size_t maxCachedPreviews = 6;
         if (previewCache.size() > maxCachedPreviews)
@@ -313,27 +423,34 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
 {
     const int entryIndex = entryIndexForRow(row);
     if (entryIndex < 0) return;
+    const auto thumbnail = getPreviewForEntry(entryIndex);
     const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
     const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
+    const float textScale = juce::jmax(0.75f, uiScale);
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
     auto bounds = juce::Rectangle<int>(0, 0, width, height).reduced(px(5));
-    g.setColour(selected ? juce::Colour(0xff4a2635) : juce::Colour(0xff1a171d));
-    g.fillRoundedRectangle(bounds.toFloat(), 6.0f);
-    auto preview = bounds.removeFromLeft(px(76)).reduced(px(3));
-    const auto thumbnail = getPreviewForEntry(entryIndex);
-    if (thumbnail.isValid())
-        g.drawImageWithin(thumbnail, preview.getX(), preview.getY(), preview.getWidth(),
-                          preview.getHeight(), juce::RectanglePlacement::centred, false);
-    g.setColour(juce::Colours::white.withAlpha(0.92f));
-    g.setFont(juce::Font(juce::FontOptions(13.0f * uiScale).withStyle("Bold")));
-    g.drawText(entry.name, bounds.reduced(px(8), 0).withTrimmedBottom(px(28)),
-               juce::Justification::centredLeft, true);
-    g.setColour(juce::Colour(0xffb9aab2));
-    g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
-    const auto detail = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
-        ? juce::String("BUILT-IN FACTORY FINISH") : entry.categorySummary;
-    g.drawText(detail, bounds.reduced(px(8), 0).withTrimmedTop(px(43)),
-               juce::Justification::centredLeft, false);
+    const auto accent = entry.accentColour;
+    g.setColour(selected ? accent.darker(0.72f).withAlpha(0.96f)
+                         : juce::Colour(0xff17151b));
+    g.fillRoundedRectangle(bounds.toFloat(), 7.0f);
+    g.setColour(accent.withAlpha(selected ? 0.96f : 0.44f));
+    g.drawRoundedRectangle(bounds.toFloat(), 7.0f, selected ? 1.8f : 1.0f);
+
+    auto preview = bounds.removeFromLeft(px(84)).reduced(px(3));
+    if (thumbnail.isValid()) drawSkinArtwork(g, thumbnail, preview);
+
+    auto textBounds = bounds.reduced(px(9), px(3));
+    auto titleBounds = textBounds.removeFromTop(px(32));
+    const auto neonText = accent.withBrightness(juce::jmax(0.90f, accent.getBrightness()));
+    g.setColour(neonText);
+    g.setFont(juce::Font(juce::FontOptions(22.5f * textScale).withStyle("Bold")));
+    g.drawFittedText(entry.name, titleBounds, juce::Justification::centredLeft, 1);
+
+    textBounds.removeFromTop(px(1));
+    g.setColour(neonText.withAlpha(0.90f));
+    g.setFont(juce::Font(juce::FontOptions(15.5f * textScale).withStyle("Bold")));
+    const auto details = entry.identityLabel + "  /  " + entry.categorySummary;
+    g.drawFittedText(details, textBounds, juce::Justification::centredLeft, 2);
 }
 
 void SkinGalleryComponent::selectedRowsChanged(int row)
@@ -343,14 +460,16 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
     applyButton.setEnabled(valid);
     if (valid)
     {
-        const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
         previewImage.setImage(getPreviewForEntry(entryIndex));
-        const auto kind = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
-            ? juce::String("  /  BUILT-IN PRESET") : juce::String("  /  PHOTO SKIN");
-        previewCaption.setText(entry.name + kind, juce::dontSendNotification);
+        const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
+        selectedAccent = entry.accentColour;
+        updateAccentColours();
+        previewCaption.setText(entry.identityLabel + "  /  " + entry.name, juce::dontSendNotification);
     }
     else
     {
+        selectedAccent = activeAccent;
+        updateAccentColours();
         previewImage.setImage({});
         previewCaption.setText("SELECT A SKIN TO PREVIEW", juce::dontSendNotification);
     }
@@ -384,12 +503,12 @@ void SkinGalleryComponent::paint(juce::Graphics& g)
         previewFrame.getTopLeft(), juce::Colour(0xff09090d),
         previewFrame.getBottomRight(), false));
     g.fillRoundedRectangle(previewFrame, 10.0f * uiScale);
-    g.setColour(juce::Colour(0xffa64c63).withAlpha(0.82f));
+    g.setColour(selectedAccent.withAlpha(0.92f));
     g.drawRoundedRectangle(previewFrame, 10.0f * uiScale, 1.4f * uiScale);
     g.setColour(juce::Colours::white.withAlpha(0.10f));
     g.drawLine(previewFrame.getX() + 8.0f * uiScale, previewFrame.getY() + 2.0f * uiScale,
                previewFrame.getRight() - 8.0f * uiScale, previewFrame.getY() + 2.0f * uiScale, 1.0f * uiScale);
-    g.setColour(juce::Colour(0xffa64c63));
+    g.setColour(selectedAccent);
     g.drawRoundedRectangle(panel, 16.0f, 2.0f);
 }
 
@@ -415,7 +534,7 @@ void SkinGalleryComponent::resized()
     auto previewArea = panel.removeFromRight(juce::jmax(px(220), panel.getWidth() * 2 / 5));
     panel.removeFromRight(px(16));
     imageList.setBounds(panel);
-    imageList.setRowHeight(px(88));
+    imageList.setRowHeight(px(112));
     auto previewContent = previewArea.reduced(px(14));
     previewCaption.setBounds(previewContent.removeFromBottom(px(42)));
     previewContent.removeFromBottom(px(6));
