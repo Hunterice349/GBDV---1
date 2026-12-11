@@ -114,7 +114,9 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     for (std::size_t i = 0; i < slotMixParameters.size(); ++i)
         slotMixParameters[i] = parameters.getRawParameterValue("slotMix" + juce::String(static_cast<int>(i + 1)));
 
-    // Compact any legacy/global chain layout before exposing the controls.
+    // Convert former per-effect MIX defaults into the single slot MIX,
+    // then compact any legacy/global chain layout before exposing controls.
+    migrateLegacyEffectMixToSlots(getEffectOrder(), activeEffectMask.load(std::memory_order_relaxed));
     normalisePedalChainLayout(false, true);
 }
 
@@ -277,6 +279,40 @@ void UniversalFXEngineAudioProcessor::setSlotEnabled(int slotIndex, bool enabled
         uiSettingsFile->setValue("slotEnabledMask", static_cast<int>(mask));
         uiSettingsFile->saveIfNeeded();
     }
+}
+
+void UniversalFXEngineAudioProcessor::migrateLegacyEffectMixToSlots(
+    const std::array<int, 10>& order, std::uint32_t activeMask)
+{
+    static constexpr std::array<const char*, 13> legacyInternalMixIds {
+        "mix", "fuzzMix", "chorusMix", "clipMix", "phaserMix", "ringMix",
+        "flangerMix", "tremoloMix", "vibratoMix", "delayMix", "cabMix", "eqMix", "compMix"
+    };
+
+    for (std::size_t slot = 0; slot < order.size(); ++slot)
+    {
+        const int effect = order[slot];
+        if (effect < 0 || effect >= static_cast<int>(legacyInternalMixIds.size())
+            || (activeMask & (1u << effect)) == 0u)
+            continue;
+
+        const float slotMix = slotMixParameters[slot] != nullptr
+            ? slotMixParameters[slot]->load(std::memory_order_relaxed) : 100.0f;
+        const auto* internalMix = parameters.getRawParameterValue(
+            legacyInternalMixIds[static_cast<std::size_t>(effect)]);
+        const float effectMix = internalMix != nullptr
+            ? internalMix->load(std::memory_order_relaxed) : 100.0f;
+        const float combinedMix = gbdv::state::combineWetMixPercent(slotMix, effectMix);
+        const auto slotMixId = "slotMix" + juce::String(static_cast<int>(slot + 1));
+        if (auto* slotParameter = parameters.getParameter(slotMixId))
+            slotParameter->setValue(slotParameter->convertTo0to1(combinedMix));
+    }
+
+    // DSP now receives a fully-wet signal; the per-slot MIX is the only
+    // audible dry/wet stage. The old APVTS IDs remain for project compatibility.
+    for (const auto* id : legacyInternalMixIds)
+        if (auto* parameter = parameters.getParameter(id))
+            parameter->setValue(1.0f);
 }
 
 gbdv::state::PedalChainLayout UniversalFXEngineAudioProcessor::capturePedalChainLayout() const noexcept
@@ -1112,37 +1148,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
 
         parameters.replaceState(restoredState);
 
-        // Older versions exposed both an effect-internal MIX and a per-slot
-        // MIX. Consolidate their serial wet/dry gains into the single slot MIX
-        // while preserving the previous audible balance, then pin the legacy
-        // internal parameters to 100% wet for the unified control model.
-        static constexpr std::array<const char*, 13> legacyInternalMixIds {
-            "mix", "fuzzMix", "chorusMix", "clipMix", "phaserMix", "ringMix",
-            "flangerMix", "tremoloMix", "vibratoMix", "delayMix", "cabMix", "eqMix", "compMix"
-        };
-        const auto legacyOrder = gbdv::state::decodePedalOrder(restoredOrderCode);
-        for (std::size_t slot = 0; slot < legacyOrder.size(); ++slot)
-        {
-            const int effect = legacyOrder[slot];
-            if (effect < 0 || effect >= static_cast<int>(legacyInternalMixIds.size())
-                || (restoredMask & (1u << effect)) == 0u)
-                continue;
-
-            const float slotMix = slotMixParameters[slot] != nullptr
-                ? slotMixParameters[slot]->load(std::memory_order_relaxed) : 100.0f;
-            const auto* internalMix = parameters.getRawParameterValue(
-                legacyInternalMixIds[static_cast<std::size_t>(effect)]);
-            const float effectMix = internalMix != nullptr
-                ? internalMix->load(std::memory_order_relaxed) : 100.0f;
-            const float combinedMix = gbdv::state::combineWetMixPercent(slotMix, effectMix);
-            const auto slotMixId = "slotMix" + juce::String(static_cast<int>(slot + 1));
-            if (auto* slotParameter = parameters.getParameter(slotMixId))
-                slotParameter->setValue(slotParameter->convertTo0to1(combinedMix));
-        }
-
-        for (const auto* id : legacyInternalMixIds)
-            if (auto* parameter = parameters.getParameter(id))
-                parameter->setValue(1.0f);
+        migrateLegacyEffectMixToSlots(
+            gbdv::state::decodePedalOrder(restoredOrderCode), restoredMask);
 
         {
             const juce::ScopedLock lock(customSkinDataLock);
