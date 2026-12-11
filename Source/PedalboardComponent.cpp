@@ -365,15 +365,36 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.drawFittedText("SI", juce::Rectangle<float>(face.getRight() - d * 0.24f,
             modelSwitch.getY(), d * 0.16f, modelSwitch.getHeight()).toNearestInt(),
             juce::Justification::centred, 1);
+        // High-contrast power jewel remains visible with or without external artwork.
+        const float ledDiameter = d * 0.105f;
+        const juce::Point<float> ledCentre(face.getRight() - d * 0.145f,
+                                           face.getY() + d * 0.105f);
+        const auto led = activeNow ? juce::Colour(0xffff3028) : juce::Colour(0xff77706e);
+        g.setColour(led.withAlpha(activeNow ? 0.34f : 0.16f));
+        g.fillEllipse(ledCentre.x - ledDiameter * 0.82f, ledCentre.y - ledDiameter * 0.82f,
+                      ledDiameter * 1.64f, ledDiameter * 1.64f);
+        g.setColour(juce::Colour(0xff090d10).withAlpha(0.92f));
+        g.fillEllipse(ledCentre.x - ledDiameter * 0.56f, ledCentre.y - ledDiameter * 0.56f,
+                      ledDiameter * 1.12f, ledDiameter * 1.12f);
+        g.setGradientFill(juce::ColourGradient(
+            activeNow ? juce::Colour(0xffffa19a) : juce::Colour(0xffaaa5a2),
+            { ledCentre.x - ledDiameter * 0.25f, ledCentre.y - ledDiameter * 0.28f },
+            activeNow ? juce::Colour(0xffd10c12) : juce::Colour(0xff403b3a),
+            { ledCentre.x + ledDiameter * 0.30f, ledCentre.y + ledDiameter * 0.34f }, false));
+        g.fillEllipse(ledCentre.x - ledDiameter * 0.46f, ledCentre.y - ledDiameter * 0.46f,
+                      ledDiameter * 0.92f, ledDiameter * 0.92f);
+        g.setColour(juce::Colours::white.withAlpha(activeNow ? 0.88f : 0.35f));
+        g.drawEllipse(ledCentre.x - ledDiameter * 0.46f, ledCentre.y - ledDiameter * 0.46f,
+                      ledDiameter * 0.92f, ledDiameter * 0.92f, 0.8f);
+
         const auto sw=getFuzzFootswitchBounds();const auto sc=sw.getCentre();const float sr=sw.getWidth()*.5f;
-        const auto led=activeNow?juce::Colour(0xffff563f):juce::Colour(0xff4b3432);
-        g.setColour(led.withAlpha(activeNow?.28f:.08f));g.fillEllipse(sc.x-sr*.5f,sw.getY()-d*.045f,sr,sr);
-        g.setColour(led.withAlpha(activeNow?1.0f:.48f));g.fillEllipse(sc.x-sr*.22f,sw.getY()+d*.005f,sr*.44f,sr*.44f);
         g.setColour(juce::Colours::black.withAlpha(.72f));g.fillEllipse(sw.translated(0,1.8f));
         g.setGradientFill(juce::ColourGradient(juce::Colour(0xffdfe3e4),sw.getTopLeft(),juce::Colour(0xff343b40),sw.getBottomRight(),false));g.fillEllipse(sw);
         g.setColour(juce::Colours::white.withAlpha(.68f));g.drawEllipse(sw.reduced(.7f),.9f);
         g.setColour(juce::Colour(0xffe6f4ee).withAlpha(.88f));g.setFont(juce::Font(juce::FontOptions(juce::jmax(6.0f,d*.052f)).withStyle("Bold")));
-        g.drawText("ON / OFF",juce::Rectangle<float>(face.getX(),face.getBottom()-d*.11f,d,d*.07f).toNearestInt(),juce::Justification::centred,false);
+        g.drawText(activeNow ? "ON" : "BYPASS",
+            juce::Rectangle<float>(face.getX(),face.getBottom()-d*.11f,d,d*.07f).toNearestInt(),
+            juce::Justification::centred,false);
         if(!inserted){g.setColour(juce::Colours::black.withAlpha(.18f));g.fillEllipse(face);}
         g.setColour(selected?juce::Colour(0xffffe2a2):juce::Colours::white.withAlpha(.30f));g.drawEllipse(face.reduced(.5f),selected?2.0f:.9f);
         return;
@@ -677,8 +698,32 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
                 p->beginChangeGesture();p->setValueNotifyingHost(p->getValue()<.5f?1.0f:0.0f);p->endChangeGesture();}
             repaint();return;}
         if(getFuzzFootswitchBounds().expanded(3).contains(e.position)){
-            if(auto* p=owner.processorRef.getParameterState().getParameter("fuzzEnabled")){
-                p->beginChangeGesture();p->setValueNotifyingHost(p->getValue()<.5f?1.0f:0.0f);p->endChangeGesture();}
+            // The pedal's own footswitch controls the chain slot bypass. If the
+            // pedal has not been inserted yet, the first press inserts and powers it on.
+            bool insertedNow = owner.processorRef.isEffectInChain(effectIndex);
+            if (!insertedNow)
+            {
+                owner.processorRef.setEffectInChain(effectIndex, true);
+                insertedNow = owner.processorRef.isEffectInChain(effectIndex);
+            }
+            if (insertedNow)
+            {
+                const auto order = owner.processorRef.getEffectOrder();
+                const auto it = std::find(order.begin(), order.end(), effectIndex);
+                const int slot = static_cast<int>(it - order.begin());
+                if (slot >= 0 && slot < 10)
+                {
+                    if (auto* p = owner.processorRef.getParameterState().getParameter("fuzzEnabled"))
+                    {
+                        p->beginChangeGesture();
+                        p->setValueNotifyingHost(1.0f);
+                        p->endChangeGesture();
+                    }
+                    const bool nextState = !owner.processorRef.isSlotEnabled(slot);
+                    owner.processorRef.setSlotEnabled(slot, nextState);
+                }
+            }
+            owner.refreshTiles();
             repaint();return;}
         for(int i=0;i<2;++i)if(getFuzzKnobBounds(i).expanded(3).contains(e.position)){
             if(auto* p=getFuzzParameter(i)){draggedFuzzParameter=i;dragStartY=e.position.y;dragStartNormalised=p->getValue();
