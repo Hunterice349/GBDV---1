@@ -1347,7 +1347,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 28 ? juce::Colour(0xffd17c54)
         : juce::Colour(0xffff786e);
     const auto accent = accentOverride.isTransparent() ? baseAccent : accentOverride;
-    const auto screenAccent = juce::Colour(0xffffc86a); // warm amber phosphor display shared by every skin
+    const auto screenAccent = accent; // OLED phosphor, frame and signal lighting follow the selected skin accent.
     const auto top = modularRack ? juce::Colour(0xff252333)
         : (skin >= 29 && skin <= 182) ? accent.darker(0.76f)
         : skin == 9 ? juce::Colour(0xff090514)
