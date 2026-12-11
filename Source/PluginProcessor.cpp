@@ -663,7 +663,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        mixParameter != nullptr ? mixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     overdrive.setParameters(od);
@@ -672,7 +672,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         fuzzDriveParameter != nullptr ? fuzzDriveParameter->load(std::memory_order_relaxed) : 24.0f,
         fuzzToneParameter != nullptr ? fuzzToneParameter->load(std::memory_order_relaxed) : 0.55f,
         fuzzLevelParameter != nullptr ? fuzzLevelParameter->load(std::memory_order_relaxed) : 0.0f,
-        fuzzMixParameter != nullptr ? fuzzMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         fuzzEnabledParameter != nullptr && fuzzEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     fuzz.setParameters(fuzzParams);
@@ -680,7 +680,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
-        chorusMixParameter != nullptr ? chorusMixParameter->load(std::memory_order_relaxed) * 0.01f : 0.35f,
+        1.0f,
         chorusFeedbackParameter != nullptr ? chorusFeedbackParameter->load(std::memory_order_relaxed) * 0.01f : 0.12f,
         chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
         chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
@@ -692,7 +692,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         clipInputGainParameter != nullptr ? clipInputGainParameter->load(std::memory_order_relaxed) : 6.0f,
         clipThresholdParameter != nullptr ? clipThresholdParameter->load(std::memory_order_relaxed) : 0.72f,
         clipLevelParameter != nullptr ? clipLevelParameter->load(std::memory_order_relaxed) : -2.0f,
-        clipMixParameter != nullptr ? clipMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         clipEnabledParameter != nullptr && clipEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     hardClip.setParameters(clipParams);
@@ -707,7 +707,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         cabValue(0, 8.0f), cabValue(1, 75.0f), cabValue(2, 7500.0f),
         cabValue(3, 45.0f) * 0.01f, cabValue(4, 35.0f) * 0.01f,
         cabValue(5, 50.0f) * 0.01f, cabValue(6, 0.0f),
-        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f,
+        1.0f, cabValue(8, 0.0f) >= 0.5f,
         cabValue(9, 0.0f), cabValue(10, 0.0f),
         cabValue(11, 35.0f) * 0.01f, cabValue(12, 65.0f) * 0.01f,
         cabValue(13, 1.0f) >= 0.5f, cabValue(14, 1.0f) >= 0.5f
@@ -720,7 +720,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     parametricEQ.setParameters({
         eqValue(0, 0.0f), eqValue(1, 0.0f), eqValue(2, 1000.0f),
         eqValue(3, 0.9f), eqValue(4, 0.0f), eqValue(5, 0.0f),
-        eqValue(6, 100.0f) * 0.01f, eqValue(7, 0.0f) >= 0.5f
+        1.0f, eqValue(7, 0.0f) >= 0.5f
     });
     const auto compValue = [this](std::size_t i, float fallback)
     {
@@ -730,7 +730,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     compressor.setParameters({
         compValue(0, -18.0f), compValue(1, 3.0f), compValue(2, 10.0f),
         compValue(3, 100.0f), compValue(4, 6.0f), compValue(5, 0.0f),
-        compValue(6, 100.0f) * 0.01f, compValue(7, 0.0f) >= 0.5f
+        1.0f, compValue(7, 0.0f) >= 0.5f
     });
 
     for (std::size_t i = 0; i < pedalModEffects.size(); ++i)
@@ -742,7 +742,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
             return p[index] != nullptr ? p[index]->load(std::memory_order_relaxed) : fallback;
         };
         pedalModEffects[i].setParameters({
-            value(0, 0.8f), value(1, 50.0f) * 0.01f, value(2, 35.0f) * 0.01f,
+            value(0, 0.8f), value(1, 50.0f) * 0.01f, 1.0f,
             value(3, 15.0f) * 0.01f, value(4, 70.0f) * 0.01f,
             value(5, 90.0f) * 0.01f, value(6, 0.0f) >= 0.5f
         });
@@ -1109,7 +1109,40 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         // Replace the APVTS tree first so host automation parameters are restored
         // from the project. The non-parameter UI/chain state below is then
         // normalised without writing project-specific values into global prefs.
+
         parameters.replaceState(restoredState);
+
+        // Older versions exposed both an effect-internal MIX and a per-slot
+        // MIX. Consolidate their serial wet/dry gains into the single slot MIX
+        // while preserving the previous audible balance, then pin the legacy
+        // internal parameters to 100% wet for the unified control model.
+        static constexpr std::array<const char*, 13> legacyInternalMixIds {
+            "mix", "fuzzMix", "chorusMix", "clipMix", "phaserMix", "ringMix",
+            "flangerMix", "tremoloMix", "vibratoMix", "delayMix", "cabMix", "eqMix", "compMix"
+        };
+        const auto legacyOrder = gbdv::state::decodePedalOrder(restoredOrderCode);
+        for (std::size_t slot = 0; slot < legacyOrder.size(); ++slot)
+        {
+            const int effect = legacyOrder[slot];
+            if (effect < 0 || effect >= static_cast<int>(legacyInternalMixIds.size())
+                || (restoredMask & (1u << effect)) == 0u)
+                continue;
+
+            const float slotMix = slotMixParameters[slot] != nullptr
+                ? slotMixParameters[slot]->load(std::memory_order_relaxed) : 100.0f;
+            const auto* internalMix = parameters.getRawParameterValue(
+                legacyInternalMixIds[static_cast<std::size_t>(effect)]);
+            const float effectMix = internalMix != nullptr
+                ? internalMix->load(std::memory_order_relaxed) : 100.0f;
+            const float combinedMix = gbdv::state::combineWetMixPercent(slotMix, effectMix);
+            const auto slotMixId = "slotMix" + juce::String(static_cast<int>(slot + 1));
+            if (auto* slotParameter = parameters.getParameter(slotMixId))
+                slotParameter->setValue(slotParameter->convertTo0to1(combinedMix));
+        }
+
+        for (const auto* id : legacyInternalMixIds)
+            if (auto* parameter = parameters.getParameter(id))
+                parameter->setValue(1.0f);
 
         {
             const juce::ScopedLock lock(customSkinDataLock);
