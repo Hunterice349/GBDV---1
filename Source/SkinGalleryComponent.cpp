@@ -107,7 +107,7 @@ void SkinGalleryComponent::refresh()
         "PUNK RIOT", "SKATE UNDERGROUND", "DOOM RITUAL", "BLACK ELECTRON", "PORCELAIN STUDIO"
     };
     for (int i = 0; i < 10; ++i)
-        entries.push_back({ builtInNames[i], i + 1, nullptr, 0,
+        entries.push_back({ builtInNames[i], i + 1, {},
                             "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
 
     // Read metadata from the external library; photo bytes are never retained here.

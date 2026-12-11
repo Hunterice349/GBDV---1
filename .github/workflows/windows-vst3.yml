@@ -22,6 +22,7 @@ on:
       - feature/gbdv-cabinet-dual-mic-stage2
       - feature/gbdv-interface-screen-stage1
       - feature/gbdv-interface-polish-stage2-clean
+      - feature/gbdv-external-skins-memory-safe
       - test/effect-dsp-hardening
   pull_request:
     branches:
@@ -234,9 +235,9 @@ jobs:
              %APPDATA%\Hunterice Audio\GBDV-1\Skins
              Create the destination folder if it does not exist. Keep "skin-library.json"
              beside the "inbox" folder; do not rename the 114 original image files.
-          3. Open Command Prompt as Administrator and create a directory junction:
+          4. Open Command Prompt as Administrator and create a directory junction:
              mklink /J "%CommonProgramFiles%\VST3\Hunterice Records - GBDV-1.vst3" "D:\Hunterice Audio\VST3\Hunterice Records - GBDV-1.vst3"
-          4. Start FL Studio > Options > Manage plugins > Find installed plugins.
+          5. Start FL Studio > Options > Manage plugins > Find installed plugins.
 
           If you prefer the standard location, copy the VST3 folder directly into:
           %CommonProgramFiles%\VST3
