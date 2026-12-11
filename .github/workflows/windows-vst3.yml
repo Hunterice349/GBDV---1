@@ -203,6 +203,23 @@ jobs:
           New-Item -ItemType Directory -Force -Path $package | Out-Null
           Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
 
+          # Keep pedal artwork outside the VST3 bundle so it never increases plug-in binary size.
+          $pedalSkinSource = Join-Path $env:GITHUB_WORKSPACE "Assets/PedalsSkins"
+          $fuzzSkinSource = Join-Path $pedalSkinSource "Fuzz/Fuzz.png"
+          if (-not (Test-Path -LiteralPath $fuzzSkinSource -PathType Leaf)) {
+            throw "External Fuzz pedal artwork is missing: $fuzzSkinSource"
+          }
+          $fuzzSkinBytes = (Get-Item -LiteralPath $fuzzSkinSource).Length
+          if ($fuzzSkinBytes -gt 5242880) {
+            throw "External Fuzz pedal artwork exceeds the 5 MiB safety limit."
+          }
+          Copy-Item -LiteralPath $pedalSkinSource -Destination $package -Recurse -Force
+          $packagedFuzzSkin = Join-Path $package "PedalsSkins/Fuzz/Fuzz.png"
+          if (-not (Test-Path -LiteralPath $packagedFuzzSkin -PathType Leaf)) {
+            throw "External Fuzz pedal artwork was not copied into the portable package."
+          }
+          Write-Host "External Fuzz artwork packaged separately from the VST3 bundle ($fuzzSkinBytes bytes)."
+
           # Enforce the requested 10 MB limit on the installed VST3 bundle itself.
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
@@ -234,9 +251,12 @@ jobs:
           1. Close FL Studio.
           2. Copy the folder "Hunterice Records - GBDV-1.vst3" to:
              D:\Hunterice Audio\VST3\
-          3. Open Command Prompt as Administrator and create a directory junction:
+          3. Copy the separate "PedalsSkins" folder to:
+             %APPDATA%\Hunterice Audio\
+             (the final artwork path must be %APPDATA%\Hunterice Audio\PedalsSkins\Fuzz\Fuzz.png)
+          4. Open Command Prompt as Administrator and create a directory junction:
              mklink /J "%CommonProgramFiles%\VST3\Hunterice Records - GBDV-1.vst3" "D:\Hunterice Audio\VST3\Hunterice Records - GBDV-1.vst3"
-          4. Start FL Studio > Options > Manage plugins > Find installed plugins.
+          5. Start FL Studio > Options > Manage plugins > Find installed plugins.
 
           If you prefer the standard location, copy the VST3 folder directly into:
           %CommonProgramFiles%\VST3
