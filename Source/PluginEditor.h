@@ -72,6 +72,7 @@ private:
     void showScaleContextMenu(const juce::MouseEvent& event);
     void applyKnobStyle(GBDVKnobSlider& knob, int styleIndex);
     void applyKnobStyleToAll(int styleIndex);
+    void chooseCustomSkinPhoto();
     int getKnobStyleIndex(const GBDVKnobSlider& knob) const noexcept;
     static constexpr int baseWidth = 1160;
     static constexpr int baseHeight = 900;
@@ -88,7 +89,9 @@ private:
     juce::Label titleLabel, modeLabel, skinLabel, artworkLabel, scaleLabel,
                 chainLabel, categoryLabel, screenLabel;
     juce::ComboBox modeSelector, skinSelector, artworkSelector;
-    juce::TextButton skinGalleryButton { "SKINS" };
+    juce::TextButton skinGalleryButton { "SKINS" }, importSkinButton { "LOAD PHOTO" };
+    std::unique_ptr<juce::FileChooser> skinFileChooser;
+    juce::Image customSkinImage;
     std::unique_ptr<SkinGalleryComponent> skinGallery;
     std::array<juce::TextButton, 6> scaleButtons;
     GBDVKnobSlider categoryKnob, chainKnob, screenKnob;
