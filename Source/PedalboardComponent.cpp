@@ -1889,10 +1889,7 @@ void GBDVPedalboardComponent::resized()
         const int tileSize = juce::jmax(1, juce::jmin(px(132), juce::jmin(
             (availableWidth - gap * (columns - 1)) / columns,
             (availableHeight - gap * (rows - 1)) / juce::jmax(1, rows))));
-        const int usedColumns = juce::jmin(columns, activeCount);
-        const int totalWidth = usedColumns * tileSize + juce::jmax(0, usedColumns - 1) * gap;
         const int totalHeight = rows * tileSize + juce::jmax(0, rows - 1) * gap;
-        const int originX = content.getCentreX() - totalWidth / 2;
         const int originY = content.getCentreY() - totalHeight / 2;
 
         int position = 0;
@@ -1906,9 +1903,12 @@ void GBDVPedalboardComponent::resized()
                 continue;
             }
 
-            const int column = position % columns;
             const int row = position / columns;
-            tile->setBounds(originX + column * (tileSize + gap),
+            const int column = position % columns;
+            const int itemsInRow = juce::jmin(columns, activeCount - row * columns);
+            const int rowWidth = itemsInRow * tileSize + juce::jmax(0, itemsInRow - 1) * gap;
+            const int rowOriginX = content.getCentreX() - rowWidth / 2;
+            tile->setBounds(rowOriginX + column * (tileSize + gap),
                             originY + row * (tileSize + gap),
                             tileSize, tileSize);
             tile->setVisible(true);
