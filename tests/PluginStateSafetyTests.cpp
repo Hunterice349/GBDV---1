@@ -112,6 +112,16 @@ void testAppendAndRemoveKeepSlotsAligned()
             "Only remaining effects may stay active");
 }
 
+void testSingleWetMixCombinesLegacyStages()
+{
+    require(gbdv::state::combineWetMixPercent(80.0f, 50.0f) == 40.0f,
+            "Legacy serial wet/dry stages must combine into one equivalent MIX");
+    require(gbdv::state::combineWetMixPercent(100.0f, 100.0f) == 100.0f,
+            "Full-wet stages must remain full wet");
+    require(gbdv::state::combineWetMixPercent(-5.0f, 120.0f) == 0.0f,
+            "Legacy MIX migration must clamp out-of-range values");
+}
+
 }
 
 int main()
@@ -122,6 +132,7 @@ int main()
     testMalformedCodesFallBack();
     testEffectMixAndSwitchFollowPedals();
     testAppendAndRemoveKeepSlotsAligned();
+    testSingleWetMixCombinesLegacyStages();
     std::cout << "All plugin state safety tests passed.\n";
     return EXIT_SUCCESS;
 }
