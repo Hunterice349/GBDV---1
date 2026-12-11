@@ -28,6 +28,7 @@ public:
     void setDisplayMode(bool modularRack);
     void stepDisplayPage(int direction);
     void selectDisplayPage(int page);
+    void setAccentOverride(juce::Colour colour) noexcept { accentOverride = colour; repaint(); }
     int getDisplayPageIndex() const noexcept { return displayPage; }
     int getLibraryNavigationCount() const noexcept;
     int getLibraryNavigationPosition() const noexcept;
@@ -99,6 +100,7 @@ private:
     std::array<std::complex<float>, spectrumFftSize> spectrumFftData {};
     std::array<float, 32> spectrumBands {};
     bool modularRack = false;
+    juce::Colour accentOverride { 0x00000000 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GBDVPedalboardComponent)
 };
