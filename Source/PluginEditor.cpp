@@ -44,6 +44,57 @@ juce::Image artistStickerForSkin(int skin)
     return cachedImage;
 }
 
+juce::Colour accentFromArtwork(int skin)
+{
+    static int cachedSkin = -1;
+    static juce::Colour cachedAccent = juce::Colour(0xffc36a83);
+    if (cachedSkin == skin)
+        return cachedAccent;
+
+    cachedSkin = skin;
+    const auto image = artistStickerForSkin(skin);
+    if (!image.isValid())
+    {
+        const float hue = std::fmod(static_cast<float>(skin) * 0.6180339f, 1.0f);
+        cachedAccent = juce::Colour::fromHSV(hue, 0.78f, 1.0f, 1.0f);
+        return cachedAccent;
+    }
+
+    std::array<float, 24> hueWeights {};
+    const int stepX = juce::jmax(1, image.getWidth() / 64);
+    const int stepY = juce::jmax(1, image.getHeight() / 64);
+    for (int y = 0; y < image.getHeight(); y += stepY)
+        for (int x = 0; x < image.getWidth(); x += stepX)
+        {
+            const auto pixel = image.getPixelAt(x, y);
+            const float saturation = pixel.getSaturation();
+            const float brightness = pixel.getBrightness();
+            if (saturation < 0.28f || brightness < 0.22f)
+                continue;
+            const int bin = juce::jlimit(0, 23,
+                static_cast<int>(pixel.getHue() * 24.0f));
+            hueWeights[static_cast<std::size_t>(bin)] += saturation * brightness;
+        }
+
+    int dominantBin = 0;
+    for (int i = 1; i < static_cast<int>(hueWeights.size()); ++i)
+        if (hueWeights[static_cast<std::size_t>(i)]
+            > hueWeights[static_cast<std::size_t>(dominantBin)])
+            dominantBin = i;
+
+    if (hueWeights[static_cast<std::size_t>(dominantBin)] <= 0.0f)
+    {
+        const float hue = std::fmod(static_cast<float>(skin) * 0.6180339f, 1.0f);
+        cachedAccent = juce::Colour::fromHSV(hue, 0.76f, 1.0f, 1.0f);
+    }
+    else
+    {
+        const float hue = (static_cast<float>(dominantBin) + 0.5f) / 24.0f;
+        cachedAccent = juce::Colour::fromHSV(hue, 0.86f, 1.0f, 1.0f);
+    }
+    return cachedAccent;
+}
+
 juce::Colour backgroundFor(int skin)
 {
     switch (skin)
@@ -116,6 +167,9 @@ juce::Colour panelFor(int skin)
 }
 juce::Colour accentFor(int skin, float phase)
 {
+    if (skin >= 69 && skin <= 182)
+        return accentFromArtwork(skin);
+
     switch (skin)
     {
         case 1: return juce::Colour(0xffc3cbd3);
@@ -1027,15 +1081,17 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
 
     g.setGradientFill(juce::ColourGradient(light, cx-r*0.62f, cy-r*0.78f,
                                            dark, cx+r*0.78f, cy+r*0.82f, true));
-    const auto artistCap = currentSkin >= 11 && !isModuleSelector
+    const bool usesLegacyArtistKnob = currentSkin >= 11 && currentSkin <= 28
+        && !isModuleSelector;
+    const auto artistCap = usesLegacyArtistKnob
         ? makeArtistKnobCap(currentSkin, cx, cy, r) : juce::Path{};
-    if (currentSkin >= 11 && !isModuleSelector)
+    if (usesLegacyArtistKnob)
         g.fillPath(artistCap);
     else
         g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
     g.setColour(mid.withAlpha(0.92f));
-    if (currentSkin >= 11 && !isModuleSelector)
-        g.strokePath(artistCap, juce::PathStrokeType(isModuleSelector ? 2.4f : 1.2f));
+    if (usesLegacyArtistKnob)
+        g.strokePath(artistCap, juce::PathStrokeType(1.2f));
     else
         g.drawEllipse(cx-r+1.2f, cy-r+1.2f, (r-1.2f)*2.0f, (r-1.2f)*2.0f,
                       isModuleSelector ? 2.4f : 1.2f);
@@ -1190,7 +1246,7 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
                               cy + std::sin(a) * r * 0.82f - 1.8f, 3.6f, 3.6f);
             }
         }
-        else if (currentSkin >= 11)
+        else if (currentSkin >= 11 && currentSkin <= 28)
         {
             g.setColour(accent.withAlpha(0.22f));
             g.fillEllipse(cx - r * 0.40f, cy - r * 0.40f, r * 0.80f, r * 0.80f);
@@ -1344,6 +1400,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinLabel.setText("CHASSIS", juce::dontSendNotification);
     skinLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(skinLabel);
+    skinLabel.setVisible(false);
     skinSelector.addItem("IRONWORKS", 1);
     skinSelector.addItem("NEON EMBER", 2);
     skinSelector.addItem("AURORA", 3);
@@ -1368,10 +1425,12 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     skinSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinSelector);
+    skinSelector.setVisible(false);
 
     artworkLabel.setText("SKINS", juce::dontSendNotification);
     artworkLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(artworkLabel);
+    artworkLabel.setVisible(false);
     const char* catalogueData = nullptr;
     int catalogueSize = 0;
     for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
@@ -1415,6 +1474,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     artworkSelector.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(artworkSelector);
+    artworkSelector.setVisible(false);
 
     const int initialSkin = processorRef.getUiSkinId();
     if (initialSkin >= 69 && initialSkin <= 182)
@@ -1428,7 +1488,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
             processorRef.setUiSkinId(safeFactorySkin);
     }
 
-    skinGalleryButton.setTooltip("Browse factory and imported skins, preview finishes, and manage custom skins");
+    skinGalleryButton.setButtonText("SKINS");
+    skinGalleryButton.setTooltip("Browse all built-in finishes, 114 photo skins and imported artwork");
     skinGalleryButton.onClick = [this]
     {
         if (skinGallery != nullptr)
@@ -1476,8 +1537,16 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGallery->onApplyFactory = [this](int skinId)
     {
         processorRef.setUiSkinId(skinId);
-        artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
-        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        if (skinId >= 1 && skinId <= 10)
+        {
+            skinSelector.setSelectedId(skinId, juce::dontSendNotification);
+            artworkSelector.setSelectedId(0, juce::dontSendNotification);
+        }
+        else
+        {
+            artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
+            skinSelector.setSelectedId(0, juce::dontSendNotification);
+        }
         customSkinFile = {};
         customSkinImage = {};
         processorRef.setCustomSkinData({});
@@ -1999,10 +2068,11 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         chassisClip.addRoundedRectangle(surfaceBounds, 18.0f * scaleFactor);
         g.reduceClipRegion(chassisClip);
         const auto destination = surfaceBounds.toNearestInt();
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
         g.drawImageWithin(*surfaceArtwork,
             destination.getX(), destination.getY(),
             destination.getWidth(), destination.getHeight(),
-            juce::RectanglePlacement::fillDestination, false);
+            juce::RectanglePlacement::centred, false);
     }
     else
     {
@@ -2089,12 +2159,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     titleLabel.setBounds(header.removeFromLeft(px(250)));
     masterSwitch.setBounds(header.removeFromRight(px(76)).withSizeKeepingCentre(px(70), px(50)));
 
-    // Separate chassis material and skin artwork selectors; both feed the unified skin library.
-    artworkSelector.setBounds(header.removeFromRight(px(132)).reduced(px(2)));
-    artworkLabel.setBounds(header.removeFromRight(px(58)));
-    skinSelector.setBounds(header.removeFromRight(px(118)).reduced(px(2)));
-    skinLabel.setBounds(header.removeFromRight(px(48)));
-    skinGalleryButton.setBounds(header.removeFromRight(px(116)).reduced(px(2)));
+    // One visible SKINS entry opens the unified preset and artwork browser.
+    skinGalleryButton.setBounds(header.removeFromRight(px(112)).reduced(px(2)));
     modeSelector.setBounds(header.removeFromRight(px(128)).reduced(px(2)));
     modeLabel.setBounds(header.removeFromRight(px(66)));
 
