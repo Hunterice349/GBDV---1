@@ -525,7 +525,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     g.setColour(juce::Colours::black.withAlpha(0.30f));
     g.drawRoundedRectangle(b.reduced(3), juce::jmax(2.0f, radius-2.0f), 0.8f);
     g.setColour(neonText.withAlpha(active ? 0.99f : 0.66f));
-    g.setFont(juce::Font(juce::FontOptions(owner.modularRack ? 12.5f : 14.5f).withStyle("Bold")));
+    g.setFont(juce::Font(juce::FontOptions(owner.modularRack ? 13.0f : 15.5f).withStyle("Bold")));
     auto titleBounds = getLocalBounds().reduced(4, 0);
     titleBounds.setY(juce::roundToInt(b.getY() + 34.0f));
     titleBounds.setHeight(24);
@@ -539,7 +539,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     g.setColour(juce::Colours::white.withAlpha(0.58f));
     g.drawEllipse(b.getRight() - 15, b.getY() + 9, 6, 6, 0.7f);
     g.setColour(neonText.withAlpha(0.88f));
-    g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
+    g.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     const auto stateText = active ? (selected ? "SELECTED  /  ACTIVE" : "IN SIGNAL CHAIN")
         : inserted ? (selected ? "SELECTED  /  BYPASSED" : "BYPASSED")
                    : "AVAILABLE MODULE";
@@ -1347,7 +1347,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 28 ? juce::Colour(0xffd17c54)
         : juce::Colour(0xffff786e);
     const auto accent = accentOverride.isTransparent() ? baseAccent : accentOverride;
-    const auto screenAccent = accent;
+    const auto screenAccent = accent; // OLED phosphor, frame and signal lighting follow the selected skin accent.
     const auto top = modularRack ? juce::Colour(0xff252333)
         : (skin >= 29 && skin <= 182) ? accent.darker(0.76f)
         : skin == 9 ? juce::Colour(0xff090514)

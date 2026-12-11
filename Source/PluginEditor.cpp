@@ -951,13 +951,13 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
-    return juce::Font(juce::FontOptions(juce::jmax(11.0f, 14.0f * uiScale)).withStyle("Bold"));
+    return juce::Font(juce::FontOptions(juce::jmax(12.0f, 15.0f * uiScale)).withStyle("Bold"));
 }
 
 juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
 {
-    const float size = juce::jmin(16.0f * uiScale, static_cast<float>(buttonHeight) * 0.78f);
-    return juce::Font(juce::FontOptions(juce::jmax(9.5f, size)).withStyle("Bold"));
+    const float size = juce::jmin(17.0f * uiScale, static_cast<float>(buttonHeight) * 0.82f);
+    return juce::Font(juce::FontOptions(juce::jmax(10.5f, size)).withStyle("Bold"));
 }
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
@@ -980,6 +980,29 @@ juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
     label->setEditable(true, false, false);
     label->setJustificationType(juce::Justification::centred);
     return label;
+}
+
+void GBDVMaterialLookAndFeel::drawLabel(juce::Graphics& g, juce::Label& label)
+{
+    const auto bounds = label.getLocalBounds();
+    g.fillAll(label.findColour(juce::Label::backgroundColourId));
+
+    auto font = label.getFont();
+    font.setBold(true);
+    font.setHeight(juce::jmax(font.getHeight(), juce::jmax(10.5f, 12.0f * uiScale)));
+    g.setFont(font);
+
+    const auto textBounds = bounds.reduced(1, 0);
+    const auto textColour = label.findColour(juce::Label::textColourId);
+    if (textColour.getAlpha() > 0)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.72f));
+        g.drawFittedText(label.getText(), textBounds.translated(0, 1),
+                         label.getJustificationType(), 2);
+        g.setColour(textColour);
+        g.drawFittedText(label.getText(), textBounds,
+                         label.getJustificationType(), 2);
+    }
 }
 
 void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
@@ -1231,6 +1254,32 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
         g.fillPath(artistCap);
     else
         g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
+
+    // Premium machined-metal bevel shared by every skin: raised outer lip,
+    // recessed inner collar, fine radial knurling and controlled specular arcs.
+    g.setColour(juce::Colours::black.withAlpha(0.48f));
+    g.drawEllipse(cx - r * 0.985f, cy - r * 0.985f + 1.4f,
+                  r * 1.97f, r * 1.97f, 2.0f);
+    g.setColour(juce::Colours::white.withAlpha(0.34f));
+    g.drawEllipse(cx - r * 0.955f, cy - r * 0.955f,
+                  r * 1.91f, r * 1.91f, 0.9f);
+    g.setColour(accent.withAlpha(isModuleSelector ? 0.44f : 0.28f));
+    g.drawEllipse(cx - r * 0.80f, cy - r * 0.80f,
+                  r * 1.60f, r * 1.60f, isModuleSelector ? 1.8f : 1.15f);
+    for (int tick = 0; tick < 24; ++tick)
+    {
+        const float tickAngle = juce::MathConstants<float>::twoPi
+            * static_cast<float>(tick) / 24.0f;
+        const float inner = r * 0.91f;
+        const float outer = r * (tick % 3 == 0 ? 1.015f : 0.985f);
+        g.setColour(tick % 3 == 0 ? juce::Colours::white.withAlpha(0.42f)
+                                  : juce::Colours::black.withAlpha(0.30f));
+        g.drawLine(cx + std::cos(tickAngle) * inner,
+                   cy + std::sin(tickAngle) * inner,
+                   cx + std::cos(tickAngle) * outer,
+                   cy + std::sin(tickAngle) * outer,
+                   tick % 3 == 0 ? 1.0f : 0.65f);
+    }
     g.setColour(mid.withAlpha(0.92f));
     if (usesLegacyArtistKnob)
         g.strokePath(artistCap, juce::PathStrokeType(1.2f));

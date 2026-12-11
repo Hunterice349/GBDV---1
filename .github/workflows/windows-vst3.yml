@@ -25,6 +25,7 @@ on:
       - feature/gbdv-full-ui-all-skins-safe
       - feature/gbdv-skin-neon-readable-labels
       - feature/gbdv-slot-mix-switch-alignment
+      - feature/gbdv-arturia-3d-interface
       - test/effect-dsp-hardening
   pull_request:
     branches:
@@ -42,6 +43,7 @@ on:
       - feature/effect-quality-value-entry
       - feature/gbdv-interface-polish-stage2-clean
       - feature/gbdv-unified-skins-cosmetic
+      - feature/gbdv-slot-mix-switch-alignment
   workflow_dispatch:
 
 permissions:
