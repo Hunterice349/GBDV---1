@@ -2062,17 +2062,30 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     moveRightButton.setEnabled(selectedChainPosition >= 0
         && selectedChainPosition + 1 < activeChainCount);
 
+    static const juce::StringArray slotNames {
+        "OD", "FUZZ", "CHO", "CLIP", "PHA", "RING", "FLG",
+        "TRM", "VIB", "DLY", "CAB", "EQ", "CMP"
+    };
     const auto physicalOrder = processorRef.getEffectOrder();
     for (int i = 0; i < 10; ++i)
     {
         const int effect = physicalOrder[static_cast<std::size_t>(i)];
         const bool occupied = processorRef.isEffectInChain(effect);
-        slotMixSliders[static_cast<std::size_t>(i)].setEnabled(occupied);
-        auto& footswitch = slotFootswitches[static_cast<std::size_t>(i)];
+        const auto slot = static_cast<std::size_t>(i);
+        slotMixSliders[slot].setEnabled(occupied);
+        slotMixLabels[slot].setText(occupied
+            ? slotNames[juce::jlimit(0, slotNames.size() - 1, effect)] + "  /  MIX"
+            : "EMPTY SLOT", juce::dontSendNotification);
+
+        auto& footswitch = slotFootswitches[slot];
         footswitch.setEnabled(occupied);
         footswitch.setToggleState(occupied && processorRef.isSlotEnabled(i),
                                   juce::dontSendNotification);
         footswitch.setButtonText(juce::String(i + 1));
+        footswitch.setTooltip(occupied
+            ? "Slot " + juce::String(i + 1) + " / " + slotNames[juce::jlimit(0, slotNames.size() - 1, effect)]
+                + " — enable or bypass this effect"
+            : "Empty slot — add an effect from the library");
     }
 
     for (int i = 0; i < 6; ++i)
