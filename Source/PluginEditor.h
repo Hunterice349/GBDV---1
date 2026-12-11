@@ -86,12 +86,12 @@ private:
     bool modularRack = false;
 
     juce::Label titleLabel, modeLabel, skinLabel, artworkLabel, scaleLabel,
-                chainLabel, categoryLabel;
+                chainLabel, categoryLabel, screenLabel;
     juce::ComboBox modeSelector, skinSelector, artworkSelector;
     juce::TextButton skinGalleryButton { "SKINS" };
     std::unique_ptr<SkinGalleryComponent> skinGallery;
     std::array<juce::TextButton, 6> scaleButtons;
-    GBDVKnobSlider categoryKnob, chainKnob;
+    GBDVKnobSlider categoryKnob, chainKnob, screenKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };
     juce::TextButton moveLeftButton { "MOVE LEFT" }, moveRightButton { "MOVE RIGHT" };
     juce::TextButton screenPreviousButton { "PAGE PREV" }, screenNextButton { "PAGE NEXT" };
