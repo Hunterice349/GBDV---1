@@ -720,7 +720,7 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getFuzzParameter
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzKnobBounds(int i) const noexcept
 {
     const auto b = getLocalBounds().toFloat().reduced(2.0f);
-    const float d = juce::jmin(b.getHeight() * 0.94f, b.getWidth() * 0.88f);
+    const float d = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * 0.98f);
     const auto artwork = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
         .withCentre(b.getCentre());
     const float size = d * 0.235f;
@@ -731,7 +731,7 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzKnobBounds(int
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzFootswitchBounds() const noexcept
 {
     const auto b = getLocalBounds().toFloat().reduced(2.0f);
-    const float d = juce::jmin(b.getHeight() * 0.94f, b.getWidth() * 0.88f);
+    const float d = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * 0.98f);
     const auto artwork = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
         .withCentre(b.getCentre());
     const float size = d * 0.20f;
@@ -739,7 +739,7 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzFootswitchBoun
         artwork.getCentreX(), artwork.getY() + artwork.getHeight() * 0.83f });
 }
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzModelSwitchBounds() const noexcept{
-    const auto b=getLocalBounds().toFloat().reduced(2);const float d=juce::jmin(b.getHeight()*.94f,b.getWidth()*.88f);
+    const auto b=getLocalBounds().toFloat().reduced(2);const float d=juce::jmin(b.getHeight()*.98f,b.getWidth()*.98f);
     const auto face=juce::Rectangle<float>(d,d).withCentre(b.getCentre());
     return juce::Rectangle<float>(d*.58f,d*.085f).withCentre({face.getCentreX(),face.getY()+d*.555f});
 }
