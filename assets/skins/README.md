@@ -1,12 +1,14 @@
-# Skin collections
+# Skin library
 
-The plugin keeps two independent visual systems:
+The plugin exposes one unified **SKINS** browser containing exactly:
 
-1. **Factory finishes** — the ten built-in chassis finishes.
-2. **Attached artwork** — the 40 currently embedded artwork images, preserved in `archive/` so existing builds and saved UI selections remain compatible.
+- **10 built-in factory finishes** (including Aurora, Cyber Pulse and Black Electron).
+- **114 curated photo skins**, with descriptive display names and catalogue metadata.
 
-## Replacing attached artwork
+The 114 original source images are embedded directly in the Windows VST3. The build preserves their original pixels and file quality; it does not downscale or recompress the artwork. Gallery previews are downsampled only for display.
 
-Upload replacement images to `inbox/`. Do not delete or edit the archive while preparing the replacements. Once the new images are uploaded, they can be reviewed, classified, given descriptive filenames, and then integrated into the embedded artwork collection in a separate validated change.
+Legacy images under `archive/` are retained in source control solely for historical rollback. They are not listed in CMake, embedded in the plugin, or shown in the SKINS browser.
 
-Supported image formats: PNG, JPG/JPEG and GIF. Do not upload executables or archives.
+The browser is intentionally limited to the built-in finishes and the 114 curated photo skins. User-imported images and duplicate skin libraries are not part of the product UI.
+
+The catalogue source of truth is `skin-library.json`; its `source` fields map IDs 1–114 to the numbered files in `inbox/`.

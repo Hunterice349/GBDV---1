@@ -6,12 +6,6 @@
 
 namespace
 {
-bool isSupportedSkinImage(const juce::File& file)
-{
-    const auto ext = file.getFileExtension().toLowerCase();
-    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif";
-}
-
 juce::Image makeBuiltInPreview(int skinId, const juce::String& name)
 {
     static constexpr std::array<juce::uint32, 10> backgrounds {{
@@ -50,8 +44,7 @@ juce::Image makeBuiltInPreview(int skinId, const juce::String& name)
 }
 }
 
-SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
-    : skinDirectory(std::move(directory))
+SkinGalleryComponent::SkinGalleryComponent()
 {
     setOpaque(false);
     heading.setText("SKINS", juce::dontSendNotification);
@@ -90,7 +83,7 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
     addAndMakeVisible(previewCaption);
 
-    for (auto* button : { &importButton, &applyButton, &deleteButton, &closeButton })
+    for (auto* button : { &applyButton, &closeButton })
     {
         button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
         button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
@@ -98,16 +91,13 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
         button->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
         addAndMakeVisible(button);
     }
-    importButton.onClick = [this] { importImages(); };
     applyButton.onClick = [this] { applySelected(); };
-    deleteButton.onClick = [this] { deleteSelected(); };
     closeButton.onClick = [this] { setVisible(false); };
     refresh();
 }
 
 void SkinGalleryComponent::refresh()
 {
-    skinDirectory.createDirectory();
     entries.clear();
     previewCache.clear();
 
@@ -117,7 +107,7 @@ void SkinGalleryComponent::refresh()
         "PUNK RIOT", "SKATE UNDERGROUND", "DOOM RITUAL", "BLACK ELECTRON", "PORCELAIN STUDIO"
     };
     for (int i = 0; i < 10; ++i)
-        entries.push_back({ builtInNames[i], {}, i + 1, nullptr, 0,
+        entries.push_back({ builtInNames[i], i + 1, nullptr, 0,
                             "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
 
     // The embedded JSON is the single source of truth for all 114 factory artworks.
@@ -202,28 +192,9 @@ void SkinGalleryComponent::refresh()
                     }
                 }
                 if (data != nullptr && dataSize > 0)
-                    entries.push_back({ displayName, {}, 68 + id, data, dataSize, categorySummary, collectionTags, genreTags, moodTags, reviewed });
+                    entries.push_back({ displayName, 68 + id, data, dataSize, categorySummary, collectionTags, genreTags, moodTags, reviewed });
             }
         }
-    }
-
-    // Preserve user-imported skins alongside the new 114 factory artworks.
-    // These remain removable and are decoded only when previewed.
-    std::vector<juce::File> customFiles;
-    for (const auto& file : skinDirectory.findChildFiles(juce::File::findFiles, false))
-        if (isSupportedSkinImage(file))
-            customFiles.push_back(file);
-
-    std::sort(customFiles.begin(), customFiles.end(), [](const juce::File& a, const juce::File& b)
-    {
-        return a.getFileName().compareIgnoreCase(b.getFileName()) < 0;
-    });
-
-    for (const auto& file : customFiles)
-    {
-        if (file.existsAsFile() && file.getSize() > 0
-            && file.getSize() <= static_cast<juce::int64>(SkinImageSafety::maxFileBytes))
-            entries.push_back({ file.getFileName(), file, 0, nullptr, 0, {}, {}, {}, {}, false });
     }
 
     updateVisibleEntries();
@@ -256,16 +227,12 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
         image = SkinImageSafety::loadFromData(
             entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
     }
-    else if (entry.file.existsAsFile())
-    {
-        image = SkinImageSafety::loadFromFile(entry.file);
-    }
 
     // Reject pathological decoded dimensions and retain only compact previews.
     if (!image.isValid())
         return {};
 
-    constexpr int maxPreviewDimension = 320;
+    constexpr int maxPreviewDimension = 640;
     const auto largestDimension = juce::jmax(image.getWidth(), image.getHeight());
     if (largestDimension > maxPreviewDimension)
     {
@@ -365,9 +332,7 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     g.setColour(juce::Colour(0xffb9aab2));
     g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
     const auto detail = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
-        ? juce::String("BUILT-IN FACTORY FINISH")
-        : entry.factorySkinId >= 69
-            ? entry.categorySummary : juce::String("IMPORTED SKIN  /  USER LIBRARY");
+        ? juce::String("BUILT-IN FACTORY FINISH") : entry.categorySummary;
     g.drawText(detail, bounds.reduced(px(8), 0).withTrimmedTop(px(43)),
                juce::Justification::centredLeft, false);
 }
@@ -377,16 +342,12 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
     const int entryIndex = entryIndexForRow(row);
     const bool valid = entryIndex >= 0;
     applyButton.setEnabled(valid);
-    deleteButton.setEnabled(valid
-        && entries[static_cast<std::size_t>(entryIndex)].factorySkinId == 0);
     if (valid)
     {
         const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
         previewImage.setImage(getPreviewForEntry(entryIndex));
         const auto kind = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
-            ? juce::String("  /  BUILT-IN PRESET")
-            : entry.factorySkinId >= 69 ? juce::String("  /  PHOTO SKIN")
-                                        : juce::String("  /  IMPORTED SKIN");
+            ? juce::String("  /  BUILT-IN PRESET") : juce::String("  /  PHOTO SKIN");
         previewCaption.setText(entry.name + kind, juce::dontSendNotification);
     }
     else
@@ -395,38 +356,6 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
         previewCaption.setText("SELECT A SKIN TO PREVIEW", juce::dontSendNotification);
     }
     repaint();
-}
-
-void SkinGalleryComponent::importImages()
-{
-    chooser = std::make_unique<juce::FileChooser>(
-        "Import skins", juce::File::getSpecialLocation(juce::File::userPicturesDirectory),
-        "*.png;*.jpg;*.jpeg;*.gif");
-    juce::Component::SafePointer<SkinGalleryComponent> safeThis(this);
-    chooser->launchAsync(juce::FileBrowserComponent::openMode
-                         | juce::FileBrowserComponent::canSelectFiles
-                         | juce::FileBrowserComponent::canSelectMultipleItems,
-        [safeThis](const juce::FileChooser& fc)
-        {
-            if (safeThis == nullptr) return;
-            const auto selected = fc.getResults();
-            for (const auto& source : selected)
-            {
-                if (!source.existsAsFile() || !isSupportedSkinImage(source)
-                    || source.getSize() <= 0
-                    || source.getSize() > static_cast<juce::int64>(SkinImageSafety::maxFileBytes))
-                    continue;
-                // Validate dimensions from the bounded file header before decoding.
-                const auto decoded = SkinImageSafety::loadFromFile(source);
-                if (!decoded.isValid())
-                    continue;
-                auto target = safeThis->skinDirectory.getNonexistentChildFile(
-                    source.getFileNameWithoutExtension(), source.getFileExtension(), false);
-                if (!source.copyFileTo(target))
-                    continue;
-            }
-            safeThis->refresh();
-        });
 }
 
 void SkinGalleryComponent::applySelected()
@@ -439,36 +368,7 @@ void SkinGalleryComponent::applySelected()
     {
         if (onApplyFactory) onApplyFactory(entry.factorySkinId);
     }
-    else if (onApply)
-        onApply(entry.file);
     setVisible(false);
-}
-
-void SkinGalleryComponent::deleteSelected()
-{
-    const int row = imageList.getSelectedRow();
-    const int entryIndex = entryIndexForRow(row);
-    if (entryIndex < 0) return;
-    const auto file = entries[static_cast<std::size_t>(entryIndex)].file;
-    if (file == juce::File()) return;
-    if (file.getParentDirectory() != skinDirectory) return;
-    // JUCE is built with modal loops disabled for plugin safety. Use the
-    // asynchronous confirmation API so this dialog never blocks the audio host.
-    juce::Component::SafePointer<SkinGalleryComponent> safeThis(this);
-    juce::AlertWindow::showOkCancelBox(juce::AlertWindow::WarningIcon,
-        "Delete custom skin?", "This removes the imported image from the custom skin library.",
-        "DELETE", "CANCEL", this,
-        juce::ModalCallbackFunction::create([safeThis, file](int result)
-        {
-            if (result != 1 || safeThis == nullptr)
-                return;
-
-            if (safeThis->onDelete)
-                safeThis->onDelete(file);
-
-            file.deleteFile();
-            safeThis->refresh();
-        }));
 }
 
 void SkinGalleryComponent::paint(juce::Graphics& g)
@@ -508,10 +408,8 @@ void SkinGalleryComponent::resized()
     panel.removeFromTop(px(8));
 
     auto bottom = panel.removeFromBottom(px(44));
-    const int buttonWidth = bottom.getWidth() / 4;
-    importButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(px(3)));
+    const int buttonWidth = bottom.getWidth() / 2;
     applyButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(px(3)));
-    deleteButton.setBounds(bottom.removeFromLeft(buttonWidth).reduced(px(3)));
     closeButton.setBounds(bottom.reduced(px(3)));
 
     panel = panel.reduced(px(2));

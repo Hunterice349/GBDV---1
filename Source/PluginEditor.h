@@ -90,8 +90,6 @@ private:
     juce::ComboBox modeSelector, skinSelector, artworkSelector;
     juce::TextButton skinGalleryButton { "SKINS" };
     std::unique_ptr<SkinGalleryComponent> skinGallery;
-    juce::Image customSkinImage;
-    juce::File customSkinFile;
     std::array<juce::TextButton, 6> scaleButtons;
     GBDVKnobSlider categoryKnob, chainKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };

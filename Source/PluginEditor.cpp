@@ -1417,8 +1417,6 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         if (id <= 0) return;
         processorRef.setUiSkinId(id);
         artworkSelector.setSelectedId(0, juce::dontSendNotification);
-        customSkinFile = {};
-        customSkinImage = {};
         processorRef.setCustomSkinData({});
 
         applySkin();
@@ -1467,8 +1465,6 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         if (id < 69 || id > 182) return;
         processorRef.setUiSkinId(id);
         skinSelector.setSelectedId(0, juce::dontSendNotification);
-        customSkinFile = {};
-        customSkinImage = {};
         processorRef.setCustomSkinData({});
         applySkin();
     };
@@ -1502,38 +1498,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGalleryButton.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinGalleryButton);
 
-    const auto storedCustomSkinData = processorRef.getCustomSkinData();
-    if (storedCustomSkinData.isNotEmpty() && storedCustomSkinData.length() <= 7 * 1024 * 1024)
-    {
-        juce::MemoryBlock decodedSkin;
-        if (decodedSkin.fromBase64Encoding(storedCustomSkinData)
-            && decodedSkin.getSize() <= 5u * 1024u * 1024u)
-        {
-            customSkinImage = SkinImageSafety::loadFromData(decodedSkin.getData(), decodedSkin.getSize());
-            if (!customSkinImage.isValid())
-                processorRef.setCustomSkinData({});
-        }
-    }
-
-    const auto customSkinDirectory = juce::File::getSpecialLocation(
-        juce::File::userApplicationDataDirectory)
-        .getChildFile("Hunterice Audio").getChildFile("GBDV-1").getChildFile("CustomSkins");
-    skinGallery = std::make_unique<SkinGalleryComponent>(customSkinDirectory);
-    skinGallery->onApply = [this](const juce::File& file)
-    {
-        customSkinFile = file;
-        customSkinImage = SkinImageSafety::loadFromFile(file);
-        juce::MemoryBlock encodedSkin;
-        if (customSkinImage.isValid() && file.loadFileAsData(encodedSkin))
-            processorRef.setCustomSkinData(encodedSkin.toBase64Encoding());
-        else
-        {
-            customSkinFile = {};
-            customSkinImage = {};
-            processorRef.setCustomSkinData({});
-        }
-        repaint();
-    };
+    skinGallery = std::make_unique<SkinGalleryComponent>();
     skinGallery->onApplyFactory = [this](int skinId)
     {
         processorRef.setUiSkinId(skinId);
@@ -1547,18 +1512,13 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
             artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
             skinSelector.setSelectedId(0, juce::dontSendNotification);
         }
-        customSkinFile = {};
-        customSkinImage = {};
         processorRef.setCustomSkinData({});
 
         applySkin();
     };
     skinGallery->onDelete = [this](const juce::File& file)
     {
-        if (customSkinFile == file)
         {
-            customSkinFile = {};
-            customSkinImage = {};
             processorRef.setCustomSkinData({});
             repaint();
         }
@@ -2056,9 +2016,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     // rotary controls, buttons, switches and labels as child components above it.
     const bool factoryArtworkSelected = skin >= 69 && skin <= 182;
     const auto factoryArtwork = factoryArtworkSelected ? artistStickerForSkin(skin) : juce::Image{};
-    const juce::Image* surfaceArtwork = customSkinImage.isValid()
-        ? &customSkinImage
-        : (factoryArtwork.isValid() ? &factoryArtwork : nullptr);
+    const juce::Image* surfaceArtwork = factoryArtwork.isValid() ? &factoryArtwork : nullptr;
 
     if (surfaceArtwork != nullptr && surfaceArtwork->isValid())
     {
@@ -2068,7 +2026,9 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         chassisClip.addRoundedRectangle(surfaceBounds, 18.0f * scaleFactor);
         g.reduceClipRegion(chassisClip);
         // Preserve the complete artwork and use high-quality scaling instead of cropping.
-        const auto destination = surfaceBounds.toNearestInt();
+        const auto artworkBounds = surfaceBounds.reduced(
+            surfaceBounds.getWidth() * 0.06f, surfaceBounds.getHeight() * 0.06f);
+        const auto destination = artworkBounds.toNearestInt();
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
         g.drawImageWithin(*surfaceArtwork,
             destination.getX(), destination.getY(),
