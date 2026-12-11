@@ -71,7 +71,7 @@ public:
     void moveSelectedEffect(int direction);
 
 private:
-    class PedalTile final : public juce::Component
+    class PedalTile final : public juce::Component, private juce::Timer
     {
     public:
         PedalTile(GBDVPedalboardComponent& owner, int effectIndex);
@@ -82,6 +82,7 @@ private:
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
         void refresh();
     private:
+        void timerCallback() override;
         juce::RangedAudioParameter* getFuzzParameter(int index) const noexcept;
         juce::Rectangle<float> getFuzzKnobBounds(int index) const noexcept;
         juce::Rectangle<float> getFuzzFootswitchBounds() const noexcept;
@@ -90,6 +91,7 @@ private:
         int effectIndex;
         int draggedFuzzParameter=-1;
         float dragStartY=0.0f,dragStartNormalised=0.0f;
+        float ledGlow = 0.0f;
     };
 
     void selectEffect(int effectIndex);

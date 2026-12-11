@@ -1,23 +1,16 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
 #include "SkinImageSafety.h"
+#include <BinaryData.h>
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
-juce::Image loadExternalFuzzPedalArtwork()
+juce::Image getEmbeddedFuzzPedalArtwork()
 {
-    // External sidecar: artwork is deliberately not compiled into the VST3.
-    // Retry while the sidecar is absent: users can install the artwork after
-    // opening the plugin, without needing a new plugin build.
-    static juce::Image image;
-    if (!image.isValid())
-    {
-        const auto file = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-            .getChildFile("Hunterice Audio/PedalsSkins/Fuzz/Fuzz.png");
-        image = SkinImageSafety::loadFromFile(file);
-    }
+    static const juce::Image image = juce::ImageCache::getFromMemory(
+        BinaryData::Fuzz_png, static_cast<size_t>(BinaryData::Fuzz_pngSize));
     return image;
 }
 
@@ -266,6 +259,30 @@ GBDVPedalboardComponent::PedalTile::PedalTile(GBDVPedalboardComponent& o, int i)
     : owner(o), effectIndex(i)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    if (effectIndex == 1)
+        startTimerHz(30);
+}
+
+void GBDVPedalboardComponent::PedalTile::timerCallback()
+{
+    if (!isVisible())
+        return;
+
+    const auto order = owner.processorRef.getEffectOrder();
+    const auto it = std::find(order.begin(), order.end(), effectIndex);
+    const int slot = static_cast<int>(it - order.begin());
+    const auto* enabled = owner.processorRef.getParameterState()
+        .getRawParameterValue("fuzzEnabled");
+    const bool targetOn = owner.processorRef.isEffectInChain(effectIndex)
+        && enabled != nullptr
+        && enabled->load(std::memory_order_relaxed) >= 0.5f
+        && slot >= 0 && slot < static_cast<int>(order.size())
+        && owner.processorRef.isSlotEnabled(slot);
+    const float target = targetOn ? 1.0f : 0.0f;
+    const float previous = ledGlow;
+    ledGlow += (target - ledGlow) * (targetOn ? 0.24f : 0.18f);
+    if (std::abs(ledGlow - previous) > 0.001f)
+        repaint();
 }
 
 juce::Colour GBDVPedalboardComponent::pedalColour(int id) noexcept
@@ -293,69 +310,61 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     const auto colour = pedalColour(owner.processorRef.getPedalColorId(effectIndex));
     const int skin = owner.processorRef.getUiSkinId();
     auto b = getLocalBounds().toFloat().reduced(3.0f);
-    if(effectIndex==1&&!owner.modularRack){
-        const auto bounds=getLocalBounds().toFloat().reduced(2.0f);
-        const float d=juce::jmin(bounds.getHeight()*.94f,bounds.getWidth()*.88f);
-        const auto face=juce::Rectangle<float>(d,d).withCentre(bounds.getCentre());const auto c=face.getCentre();
-        const auto teal=juce::Colour(0xff3aa8a6);
-        const auto* enabled=owner.processorRef.getParameterState().getRawParameterValue("fuzzEnabled");
-        const bool on=enabled!=nullptr&&enabled->load(std::memory_order_relaxed)>=.5f;
-        const bool activeNow=inserted&&active&&on;
-        if(selected){g.setColour(teal.withAlpha(.22f));g.fillEllipse(face.expanded(5));}
-        const auto artwork = loadExternalFuzzPedalArtwork();
-        if (artwork.isValid())
+    if (effectIndex == 1 && !owner.modularRack)
+    {
+        const auto bounds = getLocalBounds().toFloat().reduced(2.0f);
+        const float d = juce::jmin(bounds.getHeight() * 0.94f, bounds.getWidth() * 0.88f);
+        const auto face = juce::Rectangle<float>(d, d).withCentre(bounds.getCentre());
+        const auto artworkBounds = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
+            .withCentre(face.getCentre());
+        const auto artwork = getEmbeddedFuzzPedalArtwork();
+        const auto teal = juce::Colour(0xff3aa8a6);
+        if (selected)
         {
-            const auto target = face.toNearestInt();
-            g.drawImageWithin(artwork, target.getX(), target.getY(), target.getWidth(), target.getHeight(),
-                              juce::RectanglePlacement::centred);
+            g.setColour(teal.withAlpha(0.20f));
+            g.fillEllipse(face.expanded(5.0f));
         }
+
+        if (artwork.isValid())
+            g.drawImage(artwork, artworkBounds);
         else
         {
-            g.setColour(juce::Colours::black.withAlpha(.62f));g.fillEllipse(face.translated(0,4));
-            g.setGradientFill(juce::ColourGradient(teal.brighter(.55f),face.getTopLeft(),juce::Colour(0xff104d54),face.getBottomRight(),false));g.fillEllipse(face);
-            g.setColour(juce::Colour(0xffa4e7dc).withAlpha(.75f));g.drawEllipse(face.reduced(1.2f),1.5f);
-            g.setColour(juce::Colours::black.withAlpha(.35f));g.drawEllipse(face.reduced(4),1);
-            g.setColour(juce::Colours::white.withAlpha(.12f));g.fillEllipse(face.getX()+d*.13f,face.getY()+d*.07f,d*.74f,d*.34f);
-            for(const auto pt:{juce::Point<float>(c.x-d*.34f,c.y-d*.34f),juce::Point<float>(c.x+d*.34f,c.y-d*.34f),
-                juce::Point<float>(c.x-d*.34f,c.y+d*.34f),juce::Point<float>(c.x+d*.34f,c.y+d*.34f)}){
-                const float r=d*.028f;g.setColour(juce::Colours::black.withAlpha(.48f));g.fillEllipse(pt.x-r,pt.y-r,r*2,r*2);
-                g.setColour(juce::Colours::white.withAlpha(.65f));g.drawLine(pt.x-r*.45f,pt.y,pt.x+r*.45f,pt.y,.8f);}
-            g.setColour(juce::Colour(0xffeff8f1));g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f,d*.095f)).withStyle("Bold")));
-            g.drawText("FUZZ",juce::Rectangle<float>(face.getX(),face.getY()+d*.13f,d,d*.13f).toNearestInt(),juce::Justification::centred,false);
+            g.setColour(juce::Colours::black.withAlpha(0.62f));
+            g.fillEllipse(face.translated(0.0f, 4.0f));
+            g.setGradientFill(juce::ColourGradient(teal.brighter(0.55f),
+                face.getTopLeft(), juce::Colour(0xff104d54), face.getBottomRight(), false));
+            g.fillEllipse(face);
+            g.setColour(juce::Colour(0xffa4e7dc).withAlpha(0.75f));
+            g.drawEllipse(face.reduced(1.2f), 1.5f);
+            g.setColour(juce::Colours::white.withAlpha(0.12f));
+            g.fillEllipse(face.getX() + d * 0.13f, face.getY() + d * 0.07f,
+                          d * 0.74f, d * 0.34f);
+            g.setColour(juce::Colours::white);
+            g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f, d * 0.095f)).withStyle("Bold")));
+            g.drawText("FUZZFACE", face.toNearestInt(), juce::Justification::centred, false);
         }
-        const auto drawKnob=[&g,this,d](int index,const juce::String& label){
-            const auto kb=getFuzzKnobBounds(index),knob=kb.reduced(kb.getWidth()*.08f);const auto cc=knob.getCentre();const float r=knob.getWidth()*.5f;
-            const auto* p=getFuzzParameter(index);const float value=p!=nullptr?p->getValue():.5f;
-            const float angle=juce::MathConstants<float>::pi*(-.78f+1.56f*value);
-            g.setColour(juce::Colours::black.withAlpha(.58f));g.fillEllipse(knob.translated(0,2));
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f1ed),knob.getTopLeft(),juce::Colour(0xff50565c),knob.getBottomRight(),false));g.fillEllipse(knob);
-            g.setColour(juce::Colours::white.withAlpha(.74f));g.drawEllipse(knob.reduced(.7f),.9f);
-            g.setColour(juce::Colour(0xff262d32).withAlpha(.76f));g.drawEllipse(knob.reduced(r*.17f),.8f);
-            for(int tick=0;tick<=8;++tick){const float a=juce::MathConstants<float>::pi*(-.78f+1.56f*tick/8.0f);
-                g.setColour(juce::Colours::white.withAlpha(.66f));g.drawLine(cc.x+std::sin(a)*r*1.13f,cc.y-std::cos(a)*r*1.13f,cc.x+std::sin(a)*r*1.26f,cc.y-std::cos(a)*r*1.26f,.7f);}
-            g.setColour(juce::Colour(0xff1d262b));g.drawLine(cc.x,cc.y,cc.x+std::sin(angle)*r*.72f,cc.y-std::cos(angle)*r*.72f,juce::jmax(1.2f,d*.018f));
-            g.setColour(juce::Colours::white.withAlpha(.55f));g.fillEllipse(cc.x-r*.43f,cc.y-r*.56f,r*.62f,r*.22f);
-            g.setColour(juce::Colour(0xffeff8f1));g.setFont(juce::Font(juce::FontOptions(juce::jmax(6.5f,d*.060f)).withStyle("Bold")));
-            g.drawFittedText(label,kb.withY(kb.getBottom()+d*.015f).withHeight(d*.075f).toNearestInt(),juce::Justification::centred,1);};
-        drawKnob(0,"FUZZ");drawKnob(1,"VOLUME");
+
+        // The photograph already contains both knobs and the metal footswitch.
+        // Keep only the Germanium / Silicon selector as a separate live overlay.
         const auto modelSwitch = getFuzzModelSwitchBounds();
-        const auto* transistorMode = owner.processorRef.getParameterState().getRawParameterValue("fuzzTransistor");
+        const auto* transistorMode = owner.processorRef.getParameterState()
+            .getRawParameterValue("fuzzTransistor");
         const bool siliconMode = transistorMode != nullptr
             && transistorMode->load(std::memory_order_relaxed) >= 0.5f;
         const auto track = modelSwitch.reduced(modelSwitch.getWidth() * 0.30f,
                                                 modelSwitch.getHeight() * 0.20f);
-        g.setColour(juce::Colours::black.withAlpha(0.72f));
+        g.setColour(juce::Colours::black.withAlpha(0.78f));
         g.fillRoundedRectangle(modelSwitch, modelSwitch.getHeight() * 0.42f);
-        g.setColour(juce::Colour(0xffc7d9d4).withAlpha(0.82f));
+        g.setColour(juce::Colour(0xffc7d9d4).withAlpha(0.86f));
         g.drawRoundedRectangle(modelSwitch, modelSwitch.getHeight() * 0.42f, 0.8f);
         g.setColour(juce::Colour(0xff28373a));
         g.fillRoundedRectangle(track, track.getHeight() * 0.5f);
-        const float knobSize = track.getHeight() * 0.82f;
-        const float knobX = siliconMode ? track.getRight() - knobSize : track.getX();
-        const auto toggle = juce::Rectangle<float>(knobSize, knobSize)
-            .withCentre({ knobX + knobSize * 0.5f, track.getCentreY() });
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f3ed), toggle.getTopLeft(),
-                                               juce::Colour(0xff657276), toggle.getBottomRight(), false));
+        const float toggleSize = track.getHeight() * 0.82f;
+        const float toggleX = siliconMode ? track.getRight() - toggleSize : track.getX();
+        const auto toggle = juce::Rectangle<float>(toggleSize, toggleSize)
+            .withCentre({ toggleX + toggleSize * 0.5f, track.getCentreY() });
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f3ed),
+            toggle.getTopLeft(), juce::Colour(0xff657276), toggle.getBottomRight(), false));
         g.fillEllipse(toggle);
         g.setColour(juce::Colour(0xffe8f4ee));
         g.setFont(juce::Font(juce::FontOptions(juce::jmax(5.5f, d * 0.042f)).withStyle("Bold")));
@@ -365,38 +374,31 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.drawFittedText("SI", juce::Rectangle<float>(face.getRight() - d * 0.24f,
             modelSwitch.getY(), d * 0.16f, modelSwitch.getHeight()).toNearestInt(),
             juce::Justification::centred, 1);
-        if(!inserted){g.setColour(juce::Colours::black.withAlpha(.18f));g.fillEllipse(face);}
-        // High-contrast power jewel remains visible with or without external artwork.
-        const float ledDiameter = d * 0.105f;
-        const juce::Point<float> ledCentre(face.getRight() - d * 0.145f,
-                                           face.getY() + d * 0.105f);
-        const auto led = activeNow ? juce::Colour(0xffff3028) : juce::Colour(0xff77706e);
-        g.setColour(led.withAlpha(activeNow ? 0.34f : 0.16f));
-        g.fillEllipse(ledCentre.x - ledDiameter * 0.82f, ledCentre.y - ledDiameter * 0.82f,
-                      ledDiameter * 1.64f, ledDiameter * 1.64f);
-        g.setColour(juce::Colour(0xff090d10).withAlpha(0.92f));
-        g.fillEllipse(ledCentre.x - ledDiameter * 0.56f, ledCentre.y - ledDiameter * 0.56f,
-                      ledDiameter * 1.12f, ledDiameter * 1.12f);
-        g.setGradientFill(juce::ColourGradient(
-            activeNow ? juce::Colour(0xffffa19a) : juce::Colour(0xffaaa5a2),
-            { ledCentre.x - ledDiameter * 0.25f, ledCentre.y - ledDiameter * 0.28f },
-            activeNow ? juce::Colour(0xffd10c12) : juce::Colour(0xff403b3a),
-            { ledCentre.x + ledDiameter * 0.30f, ledCentre.y + ledDiameter * 0.34f }, false));
-        g.fillEllipse(ledCentre.x - ledDiameter * 0.46f, ledCentre.y - ledDiameter * 0.46f,
-                      ledDiameter * 0.92f, ledDiameter * 0.92f);
-        g.setColour(juce::Colours::white.withAlpha(activeNow ? 0.88f : 0.35f));
-        g.drawEllipse(ledCentre.x - ledDiameter * 0.46f, ledCentre.y - ledDiameter * 0.46f,
-                      ledDiameter * 0.92f, ledDiameter * 0.92f, 0.8f);
 
-        const auto sw=getFuzzFootswitchBounds();
-        g.setColour(juce::Colours::black.withAlpha(.72f));g.fillEllipse(sw.translated(0,1.8f));
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffdfe3e4),sw.getTopLeft(),juce::Colour(0xff343b40),sw.getBottomRight(),false));g.fillEllipse(sw);
-        g.setColour(juce::Colours::white.withAlpha(.68f));g.drawEllipse(sw.reduced(.7f),.9f);
-        g.setColour(juce::Colour(0xffe6f4ee).withAlpha(.88f));g.setFont(juce::Font(juce::FontOptions(juce::jmax(6.0f,d*.052f)).withStyle("Bold")));
-        g.drawText(activeNow ? "ON" : "BYPASS",
-            juce::Rectangle<float>(face.getX(),face.getBottom()-d*.11f,d,d*.07f).toNearestInt(),
-            juce::Justification::centred,false);
-        g.setColour(selected?juce::Colour(0xffffe2a2):juce::Colours::white.withAlpha(.30f));g.drawEllipse(face.reduced(.5f),selected?2.0f:.9f);
+        // Softly animate the jewel already present in the photo.
+        const float glow = juce::jlimit(0.0f, 1.0f, ledGlow);
+        const juce::Point<float> ledCentre(artworkBounds.getX() + artworkBounds.getWidth() * 0.50f,
+                                           artworkBounds.getY() + artworkBounds.getHeight() * 0.38f);
+        const float ledDiameter = d * 0.055f;
+        if (glow > 0.002f)
+        {
+            g.setColour(juce::Colour(0xffff3028).withAlpha(0.12f + 0.25f * glow));
+            g.fillEllipse(ledCentre.x - ledDiameter * 1.65f,
+                          ledCentre.y - ledDiameter * 1.65f,
+                          ledDiameter * 3.3f, ledDiameter * 3.3f);
+            g.setColour(juce::Colour(0xffff4b40).withAlpha(0.18f + 0.62f * glow));
+            g.fillEllipse(ledCentre.x - ledDiameter * 0.62f,
+                          ledCentre.y - ledDiameter * 0.62f,
+                          ledDiameter * 1.24f, ledDiameter * 1.24f);
+        }
+
+        if (!inserted)
+        {
+            g.setColour(juce::Colours::black.withAlpha(0.14f));
+            g.fillEllipse(face);
+        }
+        g.setColour(selected ? juce::Colour(0xffffe2a2) : juce::Colours::white.withAlpha(0.30f));
+        g.drawEllipse(face.reduced(0.5f), selected ? 2.0f : 0.9f);
         return;
     }
     const float radius = owner.modularRack ? 5.0f
@@ -674,16 +676,26 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getFuzzParameter
     if(effectIndex!=1||i<0||i>1)return nullptr;
     return owner.processorRef.getParameterState().getParameter(i==0?"fuzzDrive":"fuzzLevel");
 }
-juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzKnobBounds(int i) const noexcept{
-    const auto b=getLocalBounds().toFloat().reduced(2);const float d=juce::jmin(b.getHeight()*.94f,b.getWidth()*.88f);
-    const auto face=juce::Rectangle<float>(d,d).withCentre(b.getCentre());const float size=d*.205f;
-    const float x=face.getCentreX()+(i==0?-d*.205f:d*.205f);
-    return juce::Rectangle<float>(size,size).withCentre(juce::Point<float>(x,face.getY()+d*.325f));
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzKnobBounds(int i) const noexcept
+{
+    const auto b = getLocalBounds().toFloat().reduced(2.0f);
+    const float d = juce::jmin(b.getHeight() * 0.94f, b.getWidth() * 0.88f);
+    const auto artwork = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
+        .withCentre(b.getCentre());
+    const float size = d * 0.235f;
+    const float x = artwork.getX() + artwork.getWidth() * (i == 0 ? 0.19f : 0.81f);
+    const float y = artwork.getY() + artwork.getHeight() * 0.38f;
+    return juce::Rectangle<float>(size, size).withCentre({ x, y });
 }
-juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzFootswitchBounds() const noexcept{
-    const auto b=getLocalBounds().toFloat().reduced(2);const float d=juce::jmin(b.getHeight()*.94f,b.getWidth()*.88f);
-    const auto face=juce::Rectangle<float>(d,d).withCentre(b.getCentre());const float size=d*.165f;
-    return juce::Rectangle<float>(size,size).withCentre(juce::Point<float>(face.getCentreX(),face.getY()+d*.755f));
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzFootswitchBounds() const noexcept
+{
+    const auto b = getLocalBounds().toFloat().reduced(2.0f);
+    const float d = juce::jmin(b.getHeight() * 0.94f, b.getWidth() * 0.88f);
+    const auto artwork = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
+        .withCentre(b.getCentre());
+    const float size = d * 0.20f;
+    return juce::Rectangle<float>(size, size).withCentre({
+        artwork.getCentreX(), artwork.getY() + artwork.getHeight() * 0.83f });
 }
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzModelSwitchBounds() const noexcept{
     const auto b=getLocalBounds().toFloat().reduced(2);const float d=juce::jmin(b.getHeight()*.94f,b.getWidth()*.88f);
