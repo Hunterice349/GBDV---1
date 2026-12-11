@@ -138,7 +138,7 @@ private:
     std::atomic<float>* clipEnabledParameter = nullptr;
 
     std::array<std::array<std::atomic<float>*, 7>, 6> pedalModParameters {};
-    std::array<std::atomic<float>*, 9> cabinetParameters {};
+    std::array<std::atomic<float>*, 15> cabinetParameters {};
     std::array<std::atomic<float>*, 8> eqParameters {};
     std::array<std::atomic<float>*, 8> compressorParameters {};
     ufx::CabinetDSP cabinet;
