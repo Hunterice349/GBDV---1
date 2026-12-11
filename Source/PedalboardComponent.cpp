@@ -321,7 +321,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     if (effectIndex == 1 && !owner.modularRack)
     {
         const auto bounds = getLocalBounds().toFloat().reduced(2.0f);
-        const float d = juce::jmin(bounds.getHeight() * 0.94f, bounds.getWidth() * 0.88f);
+        const float d = juce::jmin(bounds.getHeight() * 0.98f, bounds.getWidth() * 0.98f);
         const auto face = juce::Rectangle<float>(d, d).withCentre(bounds.getCentre());
         const auto artworkBounds = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
             .withCentre(face.getCentre());
@@ -352,8 +352,41 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.drawText("FUZZFACE", face.toNearestInt(), juce::Justification::centred, false);
         }
 
-        // The photograph already contains both knobs and the metal footswitch.
-        // Keep only the Germanium / Silicon selector as a separate live overlay.
+        // Replace the printed knobs with live controls reading the same APVTS
+        // values as the hardware encoders. Both views therefore stay in sync.
+        const auto drawLiveKnob = [&g, &face, d, this](float xRatio,
+                                                       const juce::String& parameterId)
+        {
+            const auto* parameter = owner.processorRef.getParameterState()
+                .getParameter(parameterId);
+            const float value = parameter != nullptr
+                ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
+            const float diameter = d * 0.235f;
+            const juce::Point<float> centre(face.getX() + d * xRatio,
+                                             face.getY() + d * 0.38f);
+            const auto knob = juce::Rectangle<float>(diameter, diameter).withCentre(centre);
+            g.setColour(juce::Colours::black.withAlpha(0.82f));
+            g.fillEllipse(knob.expanded(d * 0.018f).translated(0.0f, d * 0.014f));
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffd5d9df),
+                knob.getTopLeft(), juce::Colour(0xff30343c), knob.getBottomRight(), false));
+            g.fillEllipse(knob);
+            g.setColour(juce::Colour(0xff11141a).withAlpha(0.95f));
+            g.drawEllipse(knob.reduced(d * 0.012f), d * 0.009f);
+            const float angle = -2.35f + value * 4.70f;
+            g.setColour(juce::Colour(0xfff8f2e7).withAlpha(0.96f));
+            g.drawLine(centre.x, centre.y,
+                centre.x + std::sin(angle) * diameter * 0.34f,
+                centre.y - std::cos(angle) * diameter * 0.34f,
+                juce::jmax(1.2f, d * 0.012f));
+            g.setColour(juce::Colours::white.withAlpha(0.32f));
+            g.fillEllipse(knob.getX() + diameter * 0.18f,
+                          knob.getY() + diameter * 0.12f,
+                          diameter * 0.25f, diameter * 0.12f);
+        };
+        drawLiveKnob(0.19f, "fuzzDrive");
+        drawLiveKnob(0.81f, "fuzzLevel");
+
+        // The Germanium / Silicon selector remains a separate live overlay.
         const auto modelSwitch = getFuzzModelSwitchBounds();
         const auto* transistorMode = owner.processorRef.getParameterState()
             .getRawParameterValue("fuzzTransistor");
@@ -2091,13 +2124,13 @@ void GBDVPedalboardComponent::resized()
 
     if (displayPage == 0 && activeCount > 0)
     {
-        constexpr int columns = 5;
+        constexpr int columns = 4;
         const int rows = (activeCount + columns - 1) / columns;
         const int gap = px(10);
         const int availableWidth = juce::jmax(1, content.getWidth());
         content.removeFromTop(px(16));
         const int availableHeight = juce::jmax(1, content.getHeight());
-        const int tileSize = juce::jmax(1, juce::jmin(px(190), juce::jmin(
+        const int tileSize = juce::jmax(1, juce::jmin(px(220), juce::jmin(
             (availableWidth - gap * (columns - 1)) / columns,
             (availableHeight - gap * (rows - 1)) / juce::jmax(1, rows))));
         const int totalHeight = rows * tileSize + juce::jmax(0, rows - 1) * gap;
