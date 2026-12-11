@@ -16,6 +16,7 @@ on:
       - feature/gbdv-control-deck-rebuild-safe
       - feature/gbdv-foundation-recovery
       - feature/gbdv-20-slot-premium-upgrade
+      - feature/gbdv-unified-skins-cosmetic
       - test/effect-dsp-hardening
   pull_request:
     branches:
@@ -31,6 +32,7 @@ on:
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
       - feature/effect-quality-value-entry
+      - feature/gbdv-unified-skins-cosmetic
   workflow_dispatch:
 
 permissions:
@@ -138,7 +140,7 @@ jobs:
             $encoderParameters = $null
             try {
               $source = [System.Drawing.Image]::FromFile($file.FullName)
-              $scale = [Math]::Min(1.0, 384.0 / [Math]::Max($source.Width, $source.Height))
+              $scale = [Math]::Min(1.0, 512.0 / [Math]::Max($source.Width, $source.Height))
               $width = [Math]::Max(1, [int][Math]::Round($source.Width * $scale))
               $height = [Math]::Max(1, [int][Math]::Round($source.Height * $scale))
               $bitmap = [System.Drawing.Bitmap]::new($width, $height)
@@ -150,7 +152,7 @@ jobs:
 
               if ($file.Extension -ieq ".jpg") {
                 $encoderParameters = [System.Drawing.Imaging.EncoderParameters]::new(1)
-                $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]30)
+                $encoderParameters.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new($qualityEncoder, [long]72)
                 $bitmap.Save($tempFile, $jpegCodec, $encoderParameters)
               } else {
                 $bitmap.Save($tempFile, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -165,10 +167,10 @@ jobs:
             Move-Item -LiteralPath $tempFile -Destination $file.FullName -Force
             $afterBytes += (Get-Item -LiteralPath $file.FullName).Length
           }
-          Write-Host "Optimized all 114 artwork files (max 384 px; JPEG quality 30; PNG transparency preserved)."
+          Write-Host "Optimized all 114 artwork files (max 512 px; JPEG quality 72; PNG transparency preserved)."
           Write-Host "Artwork data: $([Math]::Round($beforeBytes / 1MB, 2)) MiB -> $([Math]::Round($afterBytes / 1MB, 2)) MiB."
-          if ($afterBytes -gt 4500000) {
-            throw "Optimized 114-artwork library exceeds the 4.5 MB embedded asset budget; refusing an oversized VST3 build."
+          if ($afterBytes -gt 9500000) {
+            throw "Optimized 114-artwork library exceeds the 9.5 MB embedded asset budget; refusing an oversized VST3 build."
           }
 
       - name: Configure CMake
@@ -220,7 +222,7 @@ jobs:
           Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
 
           # Measure the installed VST3 bundle itself; ZIP compression is not a size metric.
-          # 5 MB is the optimization target and 10 MB is the absolute release ceiling.
+          # Higher-fidelity artwork uses more space; 15 MB is the absolute release ceiling.
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
             throw "Expected VST3 bundle was not found: $pluginBundle"
@@ -235,8 +237,8 @@ jobs:
             Sort-Object Length -Descending |
             Select-Object -First 12 FullName, Length |
             Format-Table -AutoSize | Out-String | Write-Host
-          if ($pluginBytes -gt 10000000) {
-            throw "VST3 bundle exceeds the absolute 10 MB release ceiling. Reduce embedded assets before publishing."
+          if ($pluginBytes -gt 15000000) {
+            throw "VST3 bundle exceeds the absolute 15 MB release ceiling. Reduce embedded assets before publishing."
           }
           if ($pluginBytes -gt 5000000) {
             Write-Warning "VST3 bundle is above the 5 MB optimization target. This build is allowed for diagnosis, but asset decoupling is required before the final release."
