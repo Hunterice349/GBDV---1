@@ -1876,8 +1876,8 @@ void GBDVPedalboardComponent::resized()
     {
         auto& footswitch = footswitches[static_cast<std::size_t>(i)];
         footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(px(1), px(1)));
-        footswitch.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff17141a));
-        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
+        footswitch.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffd8d2df));
+        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
         switchRow.removeFromLeft(switchGap);
         footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
