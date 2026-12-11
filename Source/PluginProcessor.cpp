@@ -90,7 +90,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
         for (std::size_t parameter = 0; parameter < suffixes.size(); ++parameter)
             pedalModParameters[effect][parameter] = parameters.getRawParameterValue(
                 juce::String(modPrefixes[effect]) + suffixes[parameter]);
-    static constexpr std::array<const char*, 9> cabinetIds {
+    static constexpr std::array<const char*, 15> cabinetIds {
         "cabDrive", "cabLowCut", "cabHighCut", "cabPresence", "cabMicBlend",
         "cabMicPosition", "cabLevel", "cabMix", "cabEnabled",
         "cabMicAGain", "cabMicBGain", "cabMicAPosition", "cabMicBPosition",
