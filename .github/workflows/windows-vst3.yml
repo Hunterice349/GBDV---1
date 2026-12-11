@@ -17,6 +17,7 @@ on:
       - feature/gbdv-foundation-recovery
       - feature/gbdv-20-slot-premium-upgrade
       - feature/gbdv-unified-skins-cosmetic
+      - feature/gbdv-wide-artwork-fullscreen-display
       - test/effect-dsp-hardening
   pull_request:
     branches:
