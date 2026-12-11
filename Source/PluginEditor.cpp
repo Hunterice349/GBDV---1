@@ -1490,9 +1490,22 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         }
     }
 
-    const auto customSkinDirectory = juce::File::getSpecialLocation(
+    const auto skinRootDirectory = juce::File::getSpecialLocation(
         juce::File::userApplicationDataDirectory)
-        .getChildFile("Hunterice Audio").getChildFile("GBDV-1").getChildFile("CustomSkins");
+        .getChildFile("Hunterice Audio").getChildFile("GBDV-1");
+    const auto customSkinDirectory = skinRootDirectory.getChildFile("Skins");
+    customSkinDirectory.createDirectory();
+
+    // Migrate user images from the previous folder without deleting originals.
+    const auto legacySkinDirectory = skinRootDirectory.getChildFile("CustomSkins");
+    if (legacySkinDirectory.isDirectory())
+    {
+        for (const auto& oldSkin : legacySkinDirectory.findChildFiles(juce::File::findFiles, false))
+        {
+            if (oldSkin.existsAsFile() && !customSkinDirectory.getChildFile(oldSkin.getFileName()).existsAsFile())
+                oldSkin.copyFileTo(customSkinDirectory.getChildFile(oldSkin.getFileName()));
+        }
+    }
     skinGallery = std::make_unique<SkinGalleryComponent>(customSkinDirectory);
     skinGallery->onApply = [this](const juce::File& file)
     {
@@ -1939,7 +1952,10 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
-        label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
+    {
+        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+        label.setMinimumHorizontalScale(0.82f);
+    }
     chainKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.12f));
     chainKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
@@ -2186,12 +2202,13 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     // every supported UI scale instead of splitting the controls into rows.
     auto hardware = area.reduced(px(4), 0);
     const int cellWidth = hardware.getWidth() / 8;
-    const int labelHeight = px(17);
+    const int labelHeight = px(20);
     const int knobSize = px(82);
     const int selectorKnobSize = px(104);
     const int groupHeight = labelHeight + selectorKnobSize;
     const int groupTop = hardware.getY() + juce::jmax(0, (hardware.getHeight() - groupHeight) / 2);
-    const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
+    // Slightly lower the rotary bank while keeping all eight centres aligned.
+    const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2 + px(7);
 
     for (int i = 0; i < 8; ++i)
     {
