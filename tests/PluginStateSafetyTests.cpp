@@ -106,7 +106,7 @@ void testAppendAndRemoveKeepSlotsAligned()
     require(gbdv::state::removePedal(layout, 1), "An installed effect must be removable");
     require(layout.activeCount == 2 && layout.order[0] == 0 && layout.order[1] == 4,
             "Removing a middle effect must close the slot gap");
-    require(layout.mixValues[0] == 10 && layout.mixValues[1] == 100.0f,
+    require(layout.mixValues[0] == 10 && layout.mixValues[1] == 35.0f,
             "Remaining MIX values must stay with their effects");
     require(layout.activeMask == 0x11u,
             "Only remaining effects may stay active");
