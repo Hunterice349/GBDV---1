@@ -275,7 +275,7 @@ void SkinGalleryComponent::refresh()
             const auto name = juce::String(legacyDisplayNames[i]);
             {
                 entries.push_back({ name, 29 + static_cast<int>(i), data, dataSize,
-                    juce::String("LEGACY FACTORY PHOTO  /  ") + name,
+                    "LEGACY ARCHIVE",
                     "LEGACY FACTORY", {}, {}, true });
                 entries.back().identityLabel = "ARCHIVE PHOTO  " + juce::String(static_cast<int>(i) + 1).paddedLeft('0', 2) + " / 40";
             }
