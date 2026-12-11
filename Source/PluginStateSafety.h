@@ -57,6 +57,11 @@ inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
 }
 
 
+inline constexpr float defaultEffectMixPercent(int effectIndex) noexcept
+{
+    return effectIndex == 2 || (effectIndex >= 4 && effectIndex <= 9) ? 35.0f : 100.0f;
+}
+
 inline constexpr float combineWetMixPercent(float slotMix, float effectMix) noexcept
 {
     slotMix = slotMix >= 0.0f ? slotMix : 0.0f;
@@ -129,7 +134,7 @@ inline constexpr bool appendPedal(PedalChainLayout& layout, int effect) noexcept
         std::swap(layout.order[layout.activeCount], layout.order[found]);
     else
         layout.order[layout.activeCount] = effect;
-    layout.mixValues[layout.activeCount] = 100.0f;
+    layout.mixValues[layout.activeCount] = defaultEffectMixPercent(effect);
     layout.enabledMask |= static_cast<std::uint16_t>(1u << layout.activeCount);
     layout.activeMask |= static_cast<std::uint32_t>(1u << effect);
     ++layout.activeCount;
