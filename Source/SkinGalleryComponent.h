@@ -54,7 +54,6 @@ private:
     std::vector<PreviewCacheEntry> previewCache;
     std::vector<int> visibleEntryIndices;
     juce::TextEditor searchEditor;
-    juce::ComboBox categorySelector;
     juce::Label resultCountLabel;
     juce::ListBox imageList { "SKINS", this };
     juce::ImageComponent previewImage;
