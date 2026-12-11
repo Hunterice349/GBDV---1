@@ -56,6 +56,16 @@ inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
     return true;
 }
 
+
+inline constexpr float combineWetMixPercent(float slotMix, float effectMix) noexcept
+{
+    slotMix = slotMix >= 0.0f ? slotMix : 0.0f;
+    effectMix = effectMix >= 0.0f ? effectMix : 0.0f;
+    if (slotMix > 100.0f) slotMix = 100.0f;
+    if (effectMix > 100.0f) effectMix = 100.0f;
+    return slotMix * effectMix * 0.01f;
+}
+
 struct PedalChainLayout
 {
     std::array<int, 10> order {};
