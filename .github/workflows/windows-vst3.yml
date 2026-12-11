@@ -315,7 +315,51 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Attest build provenance
+      # Public repositories use Sigstore's public transparency log. Retry transient
+      # Rekor 5xx failures with a longer backoff; provenance remains mandatory.
+      - name: Attest build provenance (attempt 1)
+        id: attest_attempt_1
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip
+        continue-on-error: true
+
+      - name: Wait before provenance retry 2
+        if: steps.attest_attempt_1.outcome == 'failure'
+        shell: pwsh
+        run: Start-Sleep -Seconds 90
+
+      - name: Attest build provenance (attempt 2)
+        id: attest_attempt_2
+        if: steps.attest_attempt_1.outcome == 'failure'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip
+        continue-on-error: true
+
+      - name: Wait before provenance retry 3
+        if: steps.attest_attempt_1.outcome == 'failure' && steps.attest_attempt_2.outcome == 'failure'
+        shell: pwsh
+        run: Start-Sleep -Seconds 180
+
+      - name: Attest build provenance (attempt 3)
+        id: attest_attempt_3
+        if: steps.attest_attempt_1.outcome == 'failure' && steps.attest_attempt_2.outcome == 'failure'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip
+        continue-on-error: true
+
+      - name: Require successful build provenance
+        if: always()
+        shell: pwsh
+        env:
+          ATTEST_ATTEMPT_1: ${{ steps.attest_attempt_1.outcome }}
+          ATTEST_ATTEMPT_2: ${{ steps.attest_attempt_2.outcome }}
+          ATTEST_ATTEMPT_3: ${{ steps.attest_attempt_3.outcome }}
+        run: |
+          $outcomes = @($env:ATTEST_ATTEMPT_1, $env:ATTEST_ATTEMPT_2, $env:ATTEST_ATTEMPT_3)
+          if ($outcomes -notcontains "success") {
+            throw "Build provenance could not be recorded after three attempts. The package remains unapproved."
+          }
+          Write-Host "Build provenance was successfully recorded."
