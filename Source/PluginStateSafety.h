@@ -54,4 +54,110 @@ inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
     code = encoded;
     return true;
 }
+
+struct PedalChainLayout
+{
+    std::array<int, 10> order {};
+    std::array<float, 10> mixValues {};
+    std::uint32_t activeMask = 0;
+    std::uint16_t enabledMask = 0x03ffu;
+    std::size_t activeCount = 0;
+};
+
+// Rebuilds the chain with every installed effect in a contiguous slot range.
+// MIX and bypass state travel with the effect when old projects contain gaps.
+inline constexpr PedalChainLayout compactPedalChain(
+    const std::array<int, 10>& order, std::uint32_t activeMask,
+    const std::array<float, 10>& mixValues, std::uint16_t enabledMask) noexcept
+{
+    PedalChainLayout result {};
+    result.mixValues.fill(100.0f);
+    result.enabledMask = 0x03ffu;
+
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (std::size_t oldSlot = 0; oldSlot < order.size(); ++oldSlot)
+        {
+            const int effect = order[oldSlot];
+            if (effect < 0 || effect >= 13) continue;
+            const bool active = (activeMask & (1u << effect)) != 0u;
+            if (active != (pass == 0)) continue;
+
+            const std::size_t destination = result.activeCount++;
+
+            result.order[destination] = effect;
+            result.mixValues[destination] = active ? mixValues[oldSlot] : 100.0f;
+            if (active)
+            {
+                result.activeMask |= static_cast<std::uint32_t>(1u << effect);
+                const auto bit = static_cast<std::uint16_t>(1u << destination);
+                if ((enabledMask & static_cast<std::uint16_t>(1u << oldSlot)) != 0u)
+                    result.enabledMask |= bit;
+                else
+                    result.enabledMask &= static_cast<std::uint16_t>(~bit);
+            }
+        }
+    }
+    return result;
+}
+
+inline constexpr bool appendPedal(PedalChainLayout& layout, int effect) noexcept
+{
+    if (effect < 0 || effect >= 13 || layout.activeCount >= layout.order.size()
+        || (layout.activeMask & (1u << effect)) != 0u)
+        return false;
+
+    std::size_t found = layout.activeCount;
+    while (found < layout.order.size() && layout.order[found] != effect) ++found;
+    if (found == layout.order.size()) return false;
+
+    std::swap(layout.order[layout.activeCount], layout.order[found]);
+    layout.mixValues[layout.activeCount] = 100.0f;
+    layout.enabledMask |= static_cast<std::uint16_t>(1u << layout.activeCount);
+    layout.activeMask |= static_cast<std::uint32_t>(1u << effect);
+    ++layout.activeCount;
+    return true;
+}
+
+inline constexpr bool removePedal(PedalChainLayout& layout, int effect) noexcept
+{
+    std::size_t slot = 0;
+    while (slot < layout.activeCount && layout.order[slot] != effect) ++slot;
+    if (slot == layout.activeCount) return false;
+
+    const auto lastActive = layout.activeCount - 1;
+    for (std::size_t i = slot; i < lastActive; ++i)
+    {
+        layout.order[i] = layout.order[i + 1];
+        layout.mixValues[i] = layout.mixValues[i + 1];
+        const auto currentBit = static_cast<std::uint16_t>(1u << i);
+        const auto nextBit = static_cast<std::uint16_t>(1u << (i + 1));
+        if ((layout.enabledMask & nextBit) != 0u) layout.enabledMask |= currentBit;
+        else layout.enabledMask &= static_cast<std::uint16_t>(~currentBit);
+    }
+
+    layout.order[lastActive] = effect;
+    layout.mixValues[lastActive] = 100.0f;
+    layout.enabledMask |= static_cast<std::uint16_t>(1u << lastActive);
+    layout.activeMask &= ~static_cast<std::uint32_t>(1u << effect);
+    --layout.activeCount;
+    return true;
+}
+
+inline constexpr bool swapPedalSlots(PedalChainLayout& layout,
+                                     std::size_t first, std::size_t second) noexcept
+{
+    if (first >= layout.activeCount || second >= layout.activeCount) return false;
+    if (first == second) return true;
+    std::swap(layout.order[first], layout.order[second]);
+    std::swap(layout.mixValues[first], layout.mixValues[second]);
+    const auto firstBit = static_cast<std::uint16_t>(1u << first);
+    const auto secondBit = static_cast<std::uint16_t>(1u << second);
+    const bool firstEnabled = (layout.enabledMask & firstBit) != 0u;
+    const bool secondEnabled = (layout.enabledMask & secondBit) != 0u;
+    if (firstEnabled != secondEnabled)
+        layout.enabledMask ^= static_cast<std::uint16_t>(firstBit | secondBit);
+    return true;
+}
+
 } // namespace gbdv::state
