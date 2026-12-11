@@ -1478,7 +1478,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             g.fillEllipse(x + diameter * 0.38f, y + diameter * 0.38f,
                           diameter * 0.24f, diameter * 0.24f);
         }
-        g.setColour(textColour.withAlpha(0.98f));
+        g.setColour(screenAccent.withBrightness(juce::jmax(0.90f, screenAccent.getBrightness())));
         g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
         g.drawFittedText("AMP / CAB", cab.toNearestInt().withTrimmedTop(
             juce::jmax(0, juce::roundToInt(cab.getHeight() - 13.0f))), juce::Justification::centred, 1);
