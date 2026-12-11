@@ -44,7 +44,7 @@ execute_process(
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/optimize_skins.py"
             --source "${CMAKE_CURRENT_SOURCE_DIR}/assets/skins"
             --output "${GBDV_OPTIMIZED_SKIN_DIR}"
-            --max-image-bytes 7000000
+            --max-image-bytes 4200000
     RESULT_VARIABLE GBDV_SKIN_OPTIMIZER_RESULT
     OUTPUT_VARIABLE GBDV_SKIN_OPTIMIZER_OUTPUT
     ERROR_VARIABLE GBDV_SKIN_OPTIMIZER_ERROR
