@@ -1156,7 +1156,7 @@ void GBDVPedalboardComponent::updateDisplayText()
     switch (displayPage)
     {
         case 0:
-            pageText = "PEDALBOARD  /  SIGNAL FLOW";
+            pageText = "SIGNAL FLOW";
             break;
         case 1:
             if (selectedLibraryNavigationPosition >= 0
