@@ -68,6 +68,14 @@ jobs:
           if ($entries.Count -ne 114) {
             throw "Expected 114 catalogue entries; found $($entries.Count)."
           }
+          $displayNames = @($entries | ForEach-Object { [string]$_.displayName })
+          $uniqueDisplayNames = @($displayNames | Sort-Object -Unique)
+          if ($displayNames.Count -ne 114 -or $uniqueDisplayNames.Count -ne 114) {
+            throw "All 114 photo skins must have unique, non-empty display names."
+          }
+          if (@($displayNames | Where-Object { [string]::IsNullOrWhiteSpace($_) -or $_ -like "Uncatalogued Artwork*" }).Count -gt 0) {
+            throw "Uncatalogued placeholder names are not allowed in the release skin library."
+          }
 
           $expectedIds = @(1..114)
           $actualIds = @($entries | ForEach-Object { [int]$_.id } | Sort-Object -Unique)
