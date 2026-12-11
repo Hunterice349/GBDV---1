@@ -1000,7 +1000,7 @@ void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 juce::Colour GBDVMaterialLookAndFeel::currentAccent() const noexcept
 {
     return accentOverride.isTransparent()
-        ? currentAccent() : accentOverride;
+        ? accentFor(currentSkin, animationPhase) : accentOverride;
 }
 
 juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
