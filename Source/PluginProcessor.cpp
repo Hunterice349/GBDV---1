@@ -113,6 +113,9 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     masterEnabledParameter = parameters.getRawParameterValue("masterEnabled");
     for (std::size_t i = 0; i < slotMixParameters.size(); ++i)
         slotMixParameters[i] = parameters.getRawParameterValue("slotMix" + juce::String(static_cast<int>(i + 1)));
+
+    // Compact any legacy/global chain layout before exposing the controls.
+    normalisePedalChainLayout(false, true);
 }
 
 int UniversalFXEngineAudioProcessor::normaliseUiScalePercent(int scalePercent) noexcept
@@ -276,48 +279,97 @@ void UniversalFXEngineAudioProcessor::setSlotEnabled(int slotIndex, bool enabled
     }
 }
 
+gbdv::state::PedalChainLayout UniversalFXEngineAudioProcessor::capturePedalChainLayout() const noexcept
+{
+    std::array<float, 10> mixes {};
+    for (std::size_t slot = 0; slot < mixes.size(); ++slot)
+        mixes[slot] = slotMixParameters[slot] != nullptr
+            ? slotMixParameters[slot]->load(std::memory_order_relaxed) : 100.0f;
+
+    return gbdv::state::compactPedalChain(
+        getEffectOrder(), activeEffectMask.load(std::memory_order_relaxed),
+        mixes, slotEnabledMask.load(std::memory_order_relaxed));
+}
+
+void UniversalFXEngineAudioProcessor::applyPedalChainLayout(
+    const gbdv::state::PedalChainLayout& layout, bool notifyHost, bool persistUiSettings)
+{
+    std::uint64_t encodedOrder = 0;
+    if (!gbdv::state::encodePedalOrder(layout.order, encodedOrder))
+        return;
+
+    // Slot MIX parameters are host-automatable. Transfer values through the
+    // APVTS parameter API so each MIX and bypass state follows its pedal.
+    for (std::size_t slot = 0; slot < layout.mixValues.size(); ++slot)
+    {
+        const auto id = "slotMix" + juce::String(static_cast<int>(slot + 1));
+        auto* parameter = parameters.getParameter(id);
+        const float current = slotMixParameters[slot] != nullptr
+            ? slotMixParameters[slot]->load(std::memory_order_relaxed) : 100.0f;
+        const float target = juce::jlimit(0.0f, 100.0f,
+            std::isfinite(layout.mixValues[slot]) ? layout.mixValues[slot] : 100.0f);
+        if (parameter != nullptr && std::abs(current - target) > 0.001f)
+        {
+            const float normalised = parameter->convertTo0to1(target);
+            if (notifyHost) parameter->setValueNotifyingHost(normalised);
+            else parameter->setValue(normalised);
+        }
+    }
+
+    effectOrderCode.store(encodedOrder, std::memory_order_relaxed);
+    activeEffectMask.store(layout.activeMask, std::memory_order_relaxed);
+    slotEnabledMask.store(layout.enabledMask, std::memory_order_relaxed);
+    parameters.state.setProperty("effectOrderCode", static_cast<juce::int64>(encodedOrder), nullptr);
+    parameters.state.setProperty("activeEffectMask", static_cast<int>(layout.activeMask), nullptr);
+    parameters.state.setProperty("slotEnabledMask", static_cast<int>(layout.enabledMask), nullptr);
+
+    if (persistUiSettings && uiSettingsFile != nullptr)
+    {
+        uiSettingsFile->setValue("effectOrderCode", juce::String(static_cast<juce::int64>(encodedOrder)));
+        uiSettingsFile->setValue("activeEffectMask", static_cast<int>(layout.activeMask));
+        uiSettingsFile->setValue("slotEnabledMask", static_cast<int>(layout.enabledMask));
+        uiSettingsFile->saveIfNeeded();
+    }
+}
+
+void UniversalFXEngineAudioProcessor::normalisePedalChainLayout(
+    bool notifyHost, bool persistUiSettings)
+{
+    applyPedalChainLayout(capturePedalChainLayout(), notifyHost, persistUiSettings);
+}
+
+bool UniversalFXEngineAudioProcessor::moveEffectInChain(int fromSlot, int toSlot)
+{
+    auto layout = capturePedalChainLayout();
+    if (fromSlot < 0 || toSlot < 0
+        || !gbdv::state::swapPedalSlots(layout,
+            static_cast<std::size_t>(fromSlot), static_cast<std::size_t>(toSlot)))
+        return false;
+
+    applyPedalChainLayout(layout, true, true);
+    return true;
+}
+
 void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool active)
 {
     if (effectIndex < 0 || effectIndex >= 13) return;
-    auto mask = activeEffectMask.load(std::memory_order_relaxed);
-    auto order = getEffectOrder();
-    if (active && std::find(order.begin(), order.end(), effectIndex) == order.end())
-    {
-        bool assigned = false;
-        for (std::size_t slot = 0; slot < order.size(); ++slot)
-        {
-            const int current = order[slot];
-            if ((mask & (1u << current)) == 0u)
-            {
-                order[slot] = effectIndex;
-                setEffectOrder(order);
-                assigned = true;
-                break;
-            }
-        }
-        if (!assigned) return;
-    }
-    mask = active ? (mask | (1 << effectIndex)) : (mask & ~(1 << effectIndex));
-    activeEffectMask.store(mask, std::memory_order_relaxed);
 
-    // Keep pedalboard membership and the DSP wet/bypass state in sync.
+    auto layout = capturePedalChainLayout();
+    const bool changed = active
+        ? gbdv::state::appendPedal(layout, effectIndex)
+        : gbdv::state::removePedal(layout, effectIndex);
+    if (!changed) return;
+
+    applyPedalChainLayout(layout, true, true);
+
     static constexpr std::array<const char*, 13> enableIds {
         "enabled", "fuzzEnabled", "chorusEnabled", "clipEnabled",
         "phaserEnabled", "ringEnabled", "flangerEnabled", "tremoloEnabled",
         "vibratoEnabled", "delayEnabled", "cabEnabled", "eqEnabled", "compressorEnabled"
     };
-    const char* parameterId = enableIds[static_cast<std::size_t>(effectIndex)];
-    if (auto* parameter = parameters.getParameter(parameterId))
+    if (auto* parameter = parameters.getParameter(enableIds[static_cast<std::size_t>(effectIndex)]))
         parameter->setValueNotifyingHost(active ? 1.0f : 0.0f);
-
-    parameters.state.setProperty("activeEffectMask", static_cast<int>(mask), nullptr);
-    if (uiSettingsFile != nullptr)
-    {
-        uiSettingsFile->setValue("activeEffectMask", static_cast<int>(mask));
-        uiSettingsFile->saveIfNeeded();
-    }
 }
-
 int UniversalFXEngineAudioProcessor::getPedalColorId(int effectIndex) const noexcept
 {
     if (effectIndex < 0 || effectIndex >= 13) return 1;
@@ -1071,6 +1123,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         effectOrderCode.store(restoredOrderCode, std::memory_order_relaxed);
         activeEffectMask.store(restoredMask, std::memory_order_relaxed);
         slotEnabledMask.store(restoredSlotMask, std::memory_order_relaxed);
+        normalisePedalChainLayout(false, false);
 
         parameters.state.setProperty("uiSkinId", restoredSkin, nullptr);
         parameters.state.setProperty("uiScalePercent", restoredScale, nullptr);
@@ -1099,7 +1152,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         };
         for (int i = 0; i < static_cast<int>(enableIds.size()); ++i)
             if (auto* parameter = parameters.getParameter(enableIds[static_cast<std::size_t>(i)]))
-                parameter->setValue((restoredMask & (1u << i)) != 0u ? 1.0f : 0.0f);
+                parameter->setValue((activeEffectMask.load(std::memory_order_relaxed) & (1u << i)) != 0u
+                    ? 1.0f : 0.0f);
 
         for (int i = 0; i < 13; ++i)
         {
