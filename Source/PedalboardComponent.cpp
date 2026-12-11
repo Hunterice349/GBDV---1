@@ -552,7 +552,7 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e)
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
     : processorRef(p)
 {
-    sectionTitle.setText("SIGNAL CHAIN", juce::dontSendNotification);
+    sectionTitle.setText("PEDALBOARD", juce::dontSendNotification);
     sectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xfff4e9e9));
     sectionTitle.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(sectionTitle);
@@ -584,6 +584,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     librarySearch.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colour(0xffbd83ff));
     librarySearch.onTextChange = [this] { rebuildLibrary(); };
     addAndMakeVisible(librarySearch);
+    librarySearch.setVisible(false); // Search is intentionally replaced by the hardware category selector.
 
     categorySelector.addItem("ALL CATEGORIES", 1);
     categorySelector.addItem("DRIVE", 2);
@@ -694,6 +695,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
             refreshTiles();
         };
         addAndMakeVisible(footswitch);
+        footswitch.setVisible(false); // Per-slot switches now live directly below the matching MIX knobs.
     }
 
     selectEffect(0);
@@ -1831,18 +1833,26 @@ void GBDVPedalboardComponent::resized()
     displayPreviousButton.setBounds(top.removeFromLeft(px(24)).reduced(px(1), px(2)));
     displayNextButton.setBounds(top.removeFromRight(px(24)).reduced(px(1), px(2)));
     displayLabel.setBounds(top.reduced(px(2), 0));
-    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(112))
+    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(88))
         .expanded(px(3), px(2));
-    area.removeFromTop(px(116));
+    area.removeFromTop(px(92));
     area.removeFromTop(px(5));
-    auto row = area.removeFromTop(juce::jmin(px(70), area.getHeight() / 2));
+    auto row = area.removeFromTop(juce::jmin(px(148), area.getHeight() / 2));
     const auto order = processorRef.getEffectOrder();
     int activeCount = 0;
     for (const int effect : order)
         if (processorRef.isEffectInChain(effect)) ++activeCount;
-    cabinetBounds = row.removeFromRight(px(78)).reduced(px(3), px(2));
-    const int gap = px(10);
-    const int width = activeCount > 0 ? (row.getWidth() - gap * (activeCount - 1)) / activeCount : 0;
+
+    // Pedals keep a consistent physical footprint. One inserted effect stays
+    // compact; ten effects fit in a balanced row without being stretched.
+    cabinetBounds = {};
+    const int gap = px(8);
+    const int availableTileWidth = activeCount > 0
+        ? (row.getWidth() - gap * (activeCount - 1)) / activeCount : 0;
+    const int tileWidth = activeCount > 0
+        ? juce::jmin(px(148), availableTileWidth) : 0;
+    const int totalWidth = tileWidth * activeCount + gap * juce::jmax(0, activeCount - 1);
+    row.removeFromLeft(juce::jmax(0, (row.getWidth() - totalWidth) / 2));
     int visibleSlot = 0;
     for (const int effect : order)
     {
@@ -1850,7 +1860,7 @@ void GBDVPedalboardComponent::resized()
         if (processorRef.isEffectInChain(effect))
         {
             tile->setVisible(true);
-            tile->setBounds(row.removeFromLeft(width).reduced(px(2), px(1)));
+            tile->setBounds(row.removeFromLeft(tileWidth).reduced(px(2), px(1)));
             ++visibleSlot;
             if (visibleSlot < activeCount) row.removeFromLeft(gap);
         }
@@ -1861,9 +1871,9 @@ void GBDVPedalboardComponent::resized()
         }
     }
     area.removeFromTop(px(7));
-    auto searchRow = area.removeFromTop(px(24));
-    librarySearch.setBounds(searchRow.removeFromLeft(juce::jmin(px(300), searchRow.getWidth() / 2)).reduced(px(2)));
-    libraryStatus.setBounds(searchRow.reduced(px(4), 0));
+    auto statusRow = area.removeFromTop(px(24));
+    libraryStatus.setBounds(statusRow.reduced(px(4), 0));
+    librarySearch.setBounds({});
     categorySelector.setBounds({});
     librarySelector.setBounds({});
     addButton.setBounds({});
@@ -1872,15 +1882,6 @@ void GBDVPedalboardComponent::resized()
     moveLaterButton.setBounds({});
     colourLabel.setBounds({});
     colourSelector.setBounds({});
-    area.removeFromTop(px(8));
-    auto switchRow = area.removeFromTop(px(30));
-    const int switchGap = px(4);
-    const int switchWidth = (switchRow.getWidth() - switchGap * 9) / 10;
-    for (int i = 0; i < static_cast<int>(footswitches.size()); ++i)
-    {
-        auto& footswitch = footswitches[static_cast<std::size_t>(i)];
-        footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(px(1), px(1)));
-        switchRow.removeFromLeft(switchGap);
-        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-    }
+    for (auto& footswitch : footswitches)
+        footswitch.setBounds({});
 }
