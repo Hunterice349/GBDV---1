@@ -100,6 +100,9 @@ private:
     // Bypass is stored per chain position, not per effect identity. Reordering
     // effects therefore leaves each physical footswitch attached to its slot.
     std::atomic<std::uint16_t> slotEnabledMask { 0x03ffu };
+    std::array<std::atomic<float>*, 10> slotMixParameters {};
+    std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, 10> slotMixSmoothers;
+    juce::AudioBuffer<float> slotDryBuffer;
     std::array<std::atomic<int>, 13> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5, 4 };
 
     std::atomic<float>* driveParameter = nullptr;
