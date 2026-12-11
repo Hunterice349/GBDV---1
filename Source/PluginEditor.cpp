@@ -2273,7 +2273,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     for (auto& label : encoderLabels)
     {
         label.setColour(juce::Label::textColourId, text.withAlpha(0.96f));
-        label.setFont(juce::Font(juce::FontOptions(13.0f * scaleFactor).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(juce::jmax(10.5f, 13.5f * scaleFactor)).withStyle("Bold")));
     }
     for (auto& label : slotMixLabels)
     {
@@ -2300,7 +2300,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
     screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
     screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    screenLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(9.5f, 12.0f * scaleFactor)).withStyle("Bold")));
+    screenLabel.setFont(juce::Font(juce::FontOptions(juce::jmax(10.0f, 12.5f * scaleFactor)).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
