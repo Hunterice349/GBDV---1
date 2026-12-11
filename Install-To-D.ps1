@@ -79,6 +79,22 @@ catch {
     throw
 }
 
+# Copy the optional photo-skin library into the user-writable folder.
+# Existing user files are never overwritten by an update.
+$packageRoot = Split-Path -Parent $source
+$bundledSkins = Join-Path $packageRoot "Skins"
+$userSkinDirectory = Join-Path $env:APPDATA "Hunterice Audio\GBDV-1\Skins"
+if (Test-Path -LiteralPath $bundledSkins -PathType Container) {
+    New-Item -ItemType Directory -Force -Path $userSkinDirectory | Out-Null
+    Get-ChildItem -LiteralPath $bundledSkins -File | ForEach-Object {
+        $userFile = Join-Path $userSkinDirectory $_.Name
+        if (-not (Test-Path -LiteralPath $userFile)) {
+            Copy-Item -LiteralPath $_.FullName -Destination $userFile
+        }
+    }
+    Write-Host "Photo skins installed to: $userSkinDirectory"
+}
+
 Write-Host ""
 Write-Host "Hunterice Records - GBDV-1 installed successfully."
 Write-Host "Real plugin files: $destination"
