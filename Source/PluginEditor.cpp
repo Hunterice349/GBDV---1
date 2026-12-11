@@ -2018,11 +2018,22 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         juce::Path chassisClip;
         chassisClip.addRoundedRectangle(surfaceBounds, 18.0f * scaleFactor);
         g.reduceClipRegion(chassisClip);
-        // Preserve the complete artwork and use high-quality scaling instead of cropping.
-        const auto artworkBounds = surfaceBounds.reduced(
-            surfaceBounds.getWidth() * 0.06f, surfaceBounds.getHeight() * 0.06f);
-        const auto destination = artworkBounds.toNearestInt();
+        // Fill the complete chassis width with a restrained full-bleed backdrop,
+        // then draw the original artwork above it with its aspect ratio preserved.
+        // This fills side gaps without stretching or cropping the readable artwork.
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.setOpacity(0.24f);
+        g.drawImageWithin(*surfaceArtwork,
+            juce::roundToInt(surfaceBounds.getX()),
+            juce::roundToInt(surfaceBounds.getY()),
+            juce::roundToInt(surfaceBounds.getWidth()),
+            juce::roundToInt(surfaceBounds.getHeight()),
+            juce::RectanglePlacement::fillDestination, false);
+        g.setOpacity(1.0f);
+
+        const auto artworkBounds = surfaceBounds.reduced(
+            0.0f, surfaceBounds.getHeight() * 0.025f);
+        const auto destination = artworkBounds.toNearestInt();
         g.drawImageWithin(*surfaceArtwork,
             destination.getX(), destination.getY(),
             destination.getWidth(), destination.getHeight(),
@@ -2124,7 +2135,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
 
     area.removeFromTop(px(7));
-    auto screenArea = area.removeFromTop(px(252));
+    auto screenArea = area.removeFromTop(px(320));
     // Keep a visible chassis margin on both sides for artwork/decal placement.
     const int screenWidth = juce::jmax(px(480), juce::jmin(area.getWidth() - px(260), px(820)));
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
