@@ -20,6 +20,7 @@ on:
       - feature/gbdv-wide-artwork-fullscreen-display
       - feature/gbdv-effects-expansion-stage1
       - feature/gbdv-cabinet-dual-mic-stage2
+      - feature/gbdv-interface-screen-stage1
       - test/effect-dsp-hardening
   pull_request:
     branches:
