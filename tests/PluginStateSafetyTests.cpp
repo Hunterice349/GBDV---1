@@ -72,21 +72,21 @@ void testEffectMixAndSwitchFollowPedals()
 {
     constexpr std::array<int, 10> order { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
     constexpr std::array<float, 10> mixes { 11, 22, 33, 44, 55, 66, 77, 88, 99, 100 };
-    auto layout = gbdv::state::compactPedalChain(order, 0x0007u, mixes, 0x0005u);
+    auto layout = gbdv::state::compactPedalChain(order, 0x0007u, mixes, 0x0003u);
     require(layout.activeCount == 3, "Three installed pedals must occupy the first three slots");
     require(layout.order[0] == 0 && layout.order[1] == 1 && layout.order[2] == 2,
             "Compaction must preserve active pedal order");
     require(layout.mixValues[0] == 11 && layout.mixValues[1] == 22 && layout.mixValues[2] == 33,
             "Compaction must carry each pedal MIX with its pedal");
-    require((layout.enabledMask & 0x7u) == 0x5u,
+    require((layout.enabledMask & 0x7u) == 0x3u,
             "Compaction must carry each pedal bypass state with its pedal");
 
-    require(gbdv::state::swapPedalSlots(layout, 0, 2), "Active pedals must be movable");
-    require(layout.order[0] == 2 && layout.order[2] == 0,
+    require(gbdv::state::swapPedalSlots(layout, 0, 1), "Active pedals must be movable");
+    require(layout.order[0] == 1 && layout.order[1] == 0,
             "Pedal order must swap");
-    require(layout.mixValues[0] == 33 && layout.mixValues[2] == 11,
+    require(layout.mixValues[0] == 22 && layout.mixValues[1] == 11,
             "MIX values must follow pedals when reordered");
-    require((layout.enabledMask & 0x5u) == 0x1u,
+    require((layout.enabledMask & 0x7u) == 0x6u,
             "Switch states must follow pedals when reordered");
 }
 
@@ -108,7 +108,7 @@ void testAppendAndRemoveKeepSlotsAligned()
             "Removing a middle effect must close the slot gap");
     require(layout.mixValues[0] == 10 && layout.mixValues[1] == 100.0f,
             "Remaining MIX values must stay with their effects");
-    require((layout.activeMask & 0x12u) == 0x11u,
+    require(layout.activeMask == 0x11u,
             "Only remaining effects may stay active");
 }
 
