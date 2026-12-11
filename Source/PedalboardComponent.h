@@ -85,6 +85,7 @@ private:
         juce::RangedAudioParameter* getFuzzParameter(int index) const noexcept;
         juce::Rectangle<float> getFuzzKnobBounds(int index) const noexcept;
         juce::Rectangle<float> getFuzzFootswitchBounds() const noexcept;
+        juce::Rectangle<float> getFuzzModelSwitchBounds() const noexcept;
         GBDVPedalboardComponent& owner;
         int effectIndex;
         int draggedFuzzParameter=-1;

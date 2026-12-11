@@ -32,7 +32,7 @@ juce::StringArray parameterIds(int index)
         "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
     };
     if (index == 0) return { "drive", "tone", "level" };
-    if (index == 1) return { "fuzzDrive", "fuzzLevel" };
+    if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
@@ -54,7 +54,7 @@ juce::StringArray parameterIds(int index)
 juce::StringArray parameterNames(int index)
 {
     if (index == 0) return { "DRIVE", "TONE", "LEVEL" };
-    if (index == 1) return { "FUZZ", "VOLUME" };
+    if (index == 1) return { "FUZZ", "VOLUME", "GERM / SILICON" };
     if (index == 2) return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
@@ -335,6 +335,33 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.setColour(juce::Colour(0xffeff8f1));g.setFont(juce::Font(juce::FontOptions(juce::jmax(6.5f,d*.060f)).withStyle("Bold")));
             g.drawFittedText(label,kb.withY(kb.getBottom()+d*.015f).withHeight(d*.075f).toNearestInt(),juce::Justification::centred,1);};
         drawKnob(0,"FUZZ");drawKnob(1,"VOLUME");
+        const auto modelSwitch = getFuzzModelSwitchBounds();
+        const auto* transistorMode = owner.processorRef.getParameterState().getRawParameterValue("fuzzTransistor");
+        const bool siliconMode = transistorMode != nullptr
+            && transistorMode->load(std::memory_order_relaxed) >= 0.5f;
+        const auto track = modelSwitch.reduced(modelSwitch.getWidth() * 0.30f,
+                                                modelSwitch.getHeight() * 0.20f);
+        g.setColour(juce::Colours::black.withAlpha(0.72f));
+        g.fillRoundedRectangle(modelSwitch, modelSwitch.getHeight() * 0.42f);
+        g.setColour(juce::Colour(0xffc7d9d4).withAlpha(0.82f));
+        g.drawRoundedRectangle(modelSwitch, modelSwitch.getHeight() * 0.42f, 0.8f);
+        g.setColour(juce::Colour(0xff28373a));
+        g.fillRoundedRectangle(track, track.getHeight() * 0.5f);
+        const float knobSize = track.getHeight() * 0.82f;
+        const float knobX = siliconMode ? track.getRight() - knobSize : track.getX();
+        const auto toggle = juce::Rectangle<float>(knobSize, knobSize)
+            .withCentre({ knobX + knobSize * 0.5f, track.getCentreY() });
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f3ed), toggle.getTopLeft(),
+                                               juce::Colour(0xff657276), toggle.getBottomRight(), false));
+        g.fillEllipse(toggle);
+        g.setColour(juce::Colour(0xffe8f4ee));
+        g.setFont(juce::Font(juce::FontOptions(juce::jmax(5.5f, d * 0.042f)).withStyle("Bold")));
+        g.drawFittedText("GE", juce::Rectangle<float>(face.getX() + d * 0.08f,
+            modelSwitch.getY(), d * 0.16f, modelSwitch.getHeight()).toNearestInt(),
+            juce::Justification::centred, 1);
+        g.drawFittedText("SI", juce::Rectangle<float>(face.getRight() - d * 0.24f,
+            modelSwitch.getY(), d * 0.16f, modelSwitch.getHeight()).toNearestInt(),
+            juce::Justification::centred, 1);
         const auto sw=getFuzzFootswitchBounds();const auto sc=sw.getCentre();const float sr=sw.getWidth()*.5f;
         const auto led=activeNow?juce::Colour(0xffff563f):juce::Colour(0xff4b3432);
         g.setColour(led.withAlpha(activeNow?.28f:.08f));g.fillEllipse(sc.x-sr*.5f,sw.getY()-d*.045f,sr,sr);
@@ -634,9 +661,18 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzFootswitchBoun
     const auto face=juce::Rectangle<float>(d,d).withCentre(b.getCentre());const float size=d*.165f;
     return juce::Rectangle<float>(size,size).withCentre(juce::Point<float>(face.getCentreX(),face.getY()+d*.755f));
 }
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzModelSwitchBounds() const noexcept{
+    const auto b=getLocalBounds().toFloat().reduced(2);const float d=juce::jmin(b.getHeight()*.94f,b.getWidth()*.88f);
+    const auto face=juce::Rectangle<float>(d,d).withCentre(b.getCentre());
+    return juce::Rectangle<float>(d*.58f,d*.085f).withCentre({face.getCentreX(),face.getY()+d*.555f});
+}
 void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     if(!e.mods.isLeftButtonDown())return;
     if(effectIndex==1&&!owner.modularRack){
+        if(getFuzzModelSwitchBounds().expanded(3).contains(e.position)){
+            if(auto* p=owner.processorRef.getParameterState().getParameter("fuzzTransistor")){
+                p->beginChangeGesture();p->setValueNotifyingHost(p->getValue()<.5f?1.0f:0.0f);p->endChangeGesture();}
+            repaint();return;}
         if(getFuzzFootswitchBounds().expanded(3).contains(e.position)){
             if(auto* p=owner.processorRef.getParameterState().getParameter("fuzzEnabled")){
                 p->beginChangeGesture();p->setValueNotifyingHost(p->getValue()<.5f?1.0f:0.0f);p->endChangeGesture();}

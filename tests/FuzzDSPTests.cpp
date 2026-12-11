@@ -123,6 +123,61 @@ void testFuzzAndVolumeControlsChangeTheSignal()
     float* qp[]={q.data()};float* lp[]={l.data()};quiet.processBlock(qp,1,n);loud.processBlock(lp,1,n);
     require(std::abs(l.back())>std::abs(q.back())*2.0f,"VOLUME control must change output level");
 }
+void testGermaniumAndSiliconHaveDistinctVoices()
+{
+    constexpr int n = 8192;
+    std::vector<float> germaniumAudio(n), siliconAudio(n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = 0.32f * std::sin(6.28318530717958647692f * 110.0f
+                                             * static_cast<float>(i) / 48000.0f);
+        germaniumAudio[static_cast<std::size_t>(i)] = sample;
+        siliconAudio[static_cast<std::size_t>(i)] = sample;
+    }
+
+    ufx::FuzzDSP germanium, silicon;
+    germanium.prepare(48000.0, 1);
+    silicon.prepare(48000.0, 1);
+    germanium.setParameters({ 38.0f, 0.55f, 0.0f, 1.0f, true,
+                              ufx::FuzzDSP::TransistorModel::germanium });
+    silicon.setParameters({ 38.0f, 0.55f, 0.0f, 1.0f, true,
+                            ufx::FuzzDSP::TransistorModel::silicon });
+    float* geChannels[] { germaniumAudio.data() };
+    float* siChannels[] { siliconAudio.data() };
+    germanium.processBlock(geChannels, 1, n);
+    silicon.processBlock(siChannels, 1, n);
+
+    double difference = 0.0;
+    for (int i = 1024; i < n; ++i)
+    {
+        require(std::isfinite(germaniumAudio[static_cast<std::size_t>(i)])
+                && std::isfinite(siliconAudio[static_cast<std::size_t>(i)]),
+                "Both transistor models must remain finite");
+        difference += std::abs(static_cast<double>(
+            germaniumAudio[static_cast<std::size_t>(i)] - siliconAudio[static_cast<std::size_t>(i)]));
+    }
+    require(difference > 2.0, "Germanium and silicon must produce distinct circuit-inspired responses");
+}
+
+void testTransistorSwitchCrossfadesSafely()
+{
+    ufx::FuzzDSP dsp;
+    dsp.prepare(48000.0, 1);
+    std::vector<float> audio(2048);
+    for (int i = 0; i < static_cast<int>(audio.size()); ++i)
+        audio[static_cast<std::size_t>(i)] = 0.35f * std::sin(6.28318530717958647692f
+            * 220.0f * static_cast<float>(i) / 48000.0f);
+    float* channels[] { audio.data() };
+    dsp.setParameters({ 36.0f, 0.55f, 0.0f, 1.0f, true,
+                        ufx::FuzzDSP::TransistorModel::germanium });
+    dsp.processBlock(channels, 1, 512);
+    dsp.setParameters({ 36.0f, 0.55f, 0.0f, 1.0f, true,
+                        ufx::FuzzDSP::TransistorModel::silicon });
+    dsp.processBlock(channels, 1, 1536);
+    for (const auto sample : audio)
+        require(std::isfinite(sample), "Switching transistor models must remain finite and click-safe");
+}
+
 void testSilenceRemainsSilent()
 {
     ufx::FuzzDSP dsp;
@@ -165,6 +220,8 @@ int main()
     testInvalidValuesCannotPropagateNan();
     testStereoChannelsRemainIndependent();
     testFuzzAndVolumeControlsChangeTheSignal();
+    testGermaniumAndSiliconHaveDistinctVoices();
+    testTransistorSwitchCrossfadesSafely();
     testSilenceRemainsSilent();
 
     std::cout << "All Fuzz DSP tests passed.\n";

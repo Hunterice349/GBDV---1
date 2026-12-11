@@ -124,6 +124,7 @@ private:
     std::atomic<float>* fuzzLevelParameter = nullptr;
     std::atomic<float>* fuzzMixParameter = nullptr;
     std::atomic<float>* fuzzEnabledParameter = nullptr;
+    std::atomic<float>* fuzzSiliconParameter = nullptr;
 
     std::atomic<float>* chorusRateParameter = nullptr;
     std::atomic<float>* chorusDepthParameter = nullptr;
