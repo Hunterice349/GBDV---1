@@ -18,15 +18,16 @@ CATALOGUE_COUNT = 114
 # Each stage is deliberately conservative first; quality/resolution only decrease
 # when the complete embedded image set exceeds the configured budget.
 ENCODING_STAGES = (
-    (768, 76),
-    (768, 72),
-    (768, 68),
-    (704, 68),
-    (704, 64),
-    (640, 64),
-    (640, 60),
-    (576, 60),
-    (512, 58),
+    (640, 62),
+    (576, 58),
+    (512, 54),
+    (512, 50),
+    (480, 48),
+    (448, 46),
+    (448, 42),
+    (416, 40),
+    (384, 38),
+    (352, 36),
 )
 
 
