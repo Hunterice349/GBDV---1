@@ -94,6 +94,7 @@ private:
     GBDVKnobSlider categoryKnob, chainKnob;
     juce::TextButton addFxButton { "ADD FX" }, removeFxButton { "DELETE" };
     juce::TextButton moveLeftButton { "MOVE LEFT" }, moveRightButton { "MOVE RIGHT" };
+    juce::TextButton screenPreviousButton { "PAGE PREV" }, screenNextButton { "PAGE NEXT" };
     juce::TextButton masterSwitch { "SWITCH" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> masterPowerAttachment;
     bool lastPowerState = true;
