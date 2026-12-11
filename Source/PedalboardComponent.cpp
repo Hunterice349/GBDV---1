@@ -514,15 +514,16 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         }
     }
 
+    const auto neonText = owner.accentOverride.isTransparent()
+        ? juce::Colours::white
+        : owner.accentOverride.withBrightness(juce::jmax(0.88f, owner.accentOverride.getBrightness()));
+
     g.setColour(juce::Colours::white.withAlpha(0.25f));
     g.drawLine(b.getX()+radius, b.getY()+1.0f, b.getRight()-radius, b.getY()+1.0f, 1.2f);
     g.setColour(selected ? neonText : juce::Colours::white.withAlpha(0.24f));
     g.drawRoundedRectangle(b.reduced(1), radius, selected ? 2.3f : 1.0f);
     g.setColour(juce::Colours::black.withAlpha(0.30f));
     g.drawRoundedRectangle(b.reduced(3), juce::jmax(2.0f, radius-2.0f), 0.8f);
-    const auto neonText = owner.accentOverride.isTransparent()
-        ? juce::Colours::white
-        : owner.accentOverride.withBrightness(juce::jmax(0.88f, owner.accentOverride.getBrightness()));
     g.setColour(neonText.withAlpha(active ? 0.99f : 0.66f));
     g.setFont(juce::Font(juce::FontOptions(owner.modularRack ? 12.5f : 14.5f).withStyle("Bold")));
     auto titleBounds = getLocalBounds().reduced(4, 0);
