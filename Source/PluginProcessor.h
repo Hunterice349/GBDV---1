@@ -82,6 +82,7 @@ private:
     void applyPedalChainLayout(const gbdv::state::PedalChainLayout& layout,
                                bool notifyHost, bool persistUiSettings);
     void normalisePedalChainLayout(bool notifyHost, bool persistUiSettings);
+    void migrateLegacyEffectMixToSlots(const std::array<int, 10>& order, std::uint32_t activeMask);
 
     juce::AudioProcessorValueTreeState parameters;
     std::unique_ptr<juce::PropertiesFile> uiSettingsFile;
