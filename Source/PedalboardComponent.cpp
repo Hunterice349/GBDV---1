@@ -700,12 +700,10 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
         if(getFuzzFootswitchBounds().expanded(3).contains(e.position)){
             // The pedal's own footswitch controls the chain slot bypass. If the
             // pedal has not been inserted yet, the first press inserts and powers it on.
-            bool insertedNow = owner.processorRef.isEffectInChain(effectIndex);
-            if (!insertedNow)
-            {
+            const bool wasInserted = owner.processorRef.isEffectInChain(effectIndex);
+            if (!wasInserted)
                 owner.processorRef.setEffectInChain(effectIndex, true);
-                insertedNow = owner.processorRef.isEffectInChain(effectIndex);
-            }
+            const bool insertedNow = owner.processorRef.isEffectInChain(effectIndex);
             if (insertedNow)
             {
                 const auto order = owner.processorRef.getEffectOrder();
@@ -719,7 +717,9 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
                         p->setValueNotifyingHost(1.0f);
                         p->endChangeGesture();
                     }
-                    const bool nextState = !owner.processorRef.isSlotEnabled(slot);
+                    // First press inserts and enables; later presses toggle bypass.
+                    const bool nextState = wasInserted
+                        ? !owner.processorRef.isSlotEnabled(slot) : true;
                     owner.processorRef.setSlotEnabled(slot, nextState);
                 }
             }
