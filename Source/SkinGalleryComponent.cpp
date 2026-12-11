@@ -246,7 +246,11 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
 
     const auto& entry = entries[static_cast<std::size_t>(row)];
     juce::Image image;
-    if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
+    if (entry.factorySkinId >= 1 && entry.factorySkinId <= 10)
+    {
+        image = makeBuiltInPreview(entry.factorySkinId, entry.name);
+    }
+    else if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
     {
         image = SkinImageSafety::loadFromData(
             entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
@@ -310,26 +314,12 @@ void SkinGalleryComponent::updateVisibleEntries()
 {
     visibleEntryIndices.clear();
     const auto query = searchEditor.getText().trim().toLowerCase();
-    const int filter = categorySelector.getSelectedId();
 
     for (int index = 0; index < static_cast<int>(entries.size()); ++index)
     {
         const auto& entry = entries[static_cast<std::size_t>(index)];
-        const bool factory = entry.factorySkinId > 0;
         bool include = true;
-        switch (filter)
-        {
-            case 2: include = factory; break;
-            case 3: include = !factory; break;
-            case 4: include = factory && entry.collectionTags.isNotEmpty(); break;
-            case 5: include = factory && entry.genreTags.isNotEmpty(); break;
-            case 6: include = factory && entry.moodTags.isNotEmpty(); break;
-            case 7: include = factory && entry.reviewed; break;
-            case 8: include = factory && !entry.reviewed; break;
-            default: break;
-        }
-
-        if (include && query.isNotEmpty())
+        if (query.isNotEmpty())
         {
             const auto searchable = (entry.name + " " + entry.categorySummary
                 + " " + entry.collectionTags + " " + entry.genreTags + " "
@@ -373,8 +363,10 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
                juce::Justification::centredLeft, true);
     g.setColour(juce::Colour(0xffb9aab2));
     g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
-    const auto detail = entry.factorySkinId > 0
-        ? entry.categorySummary : juce::String("IMPORTED SKIN  /  USER LIBRARY");
+    const auto detail = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
+        ? juce::String("BUILT-IN FACTORY FINISH")
+        : entry.factorySkinId >= 69
+            ? entry.categorySummary : juce::String("IMPORTED SKIN  /  USER LIBRARY");
     g.drawText(detail, bounds.reduced(px(8), 0).withTrimmedTop(px(43)),
                juce::Justification::centredLeft, false);
 }
@@ -390,8 +382,11 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
     {
         const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
         previewImage.setImage(getPreviewForEntry(entryIndex));
-        previewCaption.setText(entry.name + (entry.factorySkinId > 0
-            ? "  /  FACTORY SKIN" : "  /  IMPORTED SKIN"), juce::dontSendNotification);
+        const auto kind = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
+            ? juce::String("  /  BUILT-IN PRESET")
+            : entry.factorySkinId >= 69 ? juce::String("  /  PHOTO SKIN")
+                                        : juce::String("  /  IMPORTED SKIN");
+        previewCaption.setText(entry.name + kind, juce::dontSendNotification);
     }
     else
     {
