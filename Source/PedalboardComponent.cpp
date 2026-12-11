@@ -571,6 +571,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         button->setColour(juce::TextButton::textColourOnId, juce::Colours::white);
         button->setTooltip("Switch OLED display page");
         addAndMakeVisible(*button);
+        button->setVisible(false); // Navigation is moved to the hardware control deck.
     }
     displayPreviousButton.setTooltip("Previous OLED page: Library, Chain, Engine, VU Meter or Spectrum");
     displayNextButton.setTooltip("Next OLED page: Library, Chain, Engine, VU Meter or Spectrum");
@@ -1022,6 +1023,11 @@ void GBDVPedalboardComponent::setDisplayPage(int direction)
     displayPage = (displayPage + (direction < 0 ? 4 : 1)) % 5;
     updateDisplayText();
     repaint();
+}
+
+void GBDVPedalboardComponent::stepDisplayPage(int direction)
+{
+    setDisplayPage(direction);
 }
 
 void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPeak)
@@ -1830,8 +1836,8 @@ void GBDVPedalboardComponent::resized()
     auto area = getLocalBounds().reduced(px(14), px(10));
     auto top = area.removeFromTop(px(25));
     sectionTitle.setBounds(top.removeFromLeft(px(148)));
-    displayPreviousButton.setBounds(top.removeFromLeft(px(24)).reduced(px(1), px(2)));
-    displayNextButton.setBounds(top.removeFromRight(px(24)).reduced(px(1), px(2)));
+    displayPreviousButton.setBounds({});
+    displayNextButton.setBounds({});
     displayLabel.setBounds(top.reduced(px(2), 0));
     oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(88))
         .expanded(px(3), px(2));
@@ -1860,7 +1866,10 @@ void GBDVPedalboardComponent::resized()
         if (processorRef.isEffectInChain(effect))
         {
             tile->setVisible(true);
-            tile->setBounds(row.removeFromLeft(tileWidth).reduced(px(2), px(1)));
+            const auto tileBounds = juce::Rectangle<int>(0, 0, tileWidth, tileWidth)
+                .withCentre(juce::Point<int>(row.getX() + tileWidth / 2, row.getCentreY()));
+            tile->setBounds(tileBounds.reduced(px(2), px(1)));
+            row.removeFromLeft(tileWidth);
             ++visibleSlot;
             if (visibleSlot < activeCount) row.removeFromLeft(gap);
         }
