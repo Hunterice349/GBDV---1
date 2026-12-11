@@ -2067,6 +2067,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         juce::Path chassisClip;
         chassisClip.addRoundedRectangle(surfaceBounds, 18.0f * scaleFactor);
         g.reduceClipRegion(chassisClip);
+        // Preserve the complete artwork and use high-quality scaling instead of cropping.
         const auto destination = surfaceBounds.toNearestInt();
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
         g.drawImageWithin(*surfaceArtwork,
