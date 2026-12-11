@@ -18,6 +18,7 @@ on:
       - feature/gbdv-20-slot-premium-upgrade
       - feature/gbdv-unified-skins-cosmetic
       - feature/gbdv-wide-artwork-fullscreen-display
+      - feature/gbdv-effects-expansion-stage1
       - test/effect-dsp-hardening
   pull_request:
     branches:
