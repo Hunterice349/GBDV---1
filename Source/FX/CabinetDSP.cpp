@@ -70,6 +70,12 @@ void CabinetDSP::reset() noexcept
     micPosition.reset(0.5f);
     outputGain.reset(1.0f);
     wetMix.reset(0.0f);
+    micAGain.reset(1.0f);
+    micBGain.reset(1.0f);
+    micAPan.reset(0.35f);
+    micBPan.reset(0.65f);
+    micAOn.reset(1.0f);
+    micBOn.reset(1.0f);
     for (int ch = 0; ch < 2; ++ch)
     {
         previousA[ch] = previousB[ch] = 0.0f;
@@ -89,6 +95,12 @@ void CabinetDSP::setParameters(const Parameters& p) noexcept
     micBlend.setTarget(finiteClamp(p.micBlend, 0.0f, 1.0f, 0.35f), rampSamples);
     micPosition.setTarget(finiteClamp(p.micPosition, 0.0f, 1.0f, 0.5f), rampSamples);
     outputGain.setTarget(decibelsToGain(finiteClamp(p.levelDb, -24.0f, 12.0f, 0.0f)), rampSamples);
+    micAGain.setTarget(decibelsToGain(finiteClamp(p.micAGainDb, -24.0f, 12.0f, 0.0f)), rampSamples);
+    micBGain.setTarget(decibelsToGain(finiteClamp(p.micBGainDb, -24.0f, 12.0f, 0.0f)), rampSamples);
+    micAPan.setTarget(finiteClamp(p.micAPosition, 0.0f, 1.0f, 0.35f), rampSamples);
+    micBPan.setTarget(finiteClamp(p.micBPosition, 0.0f, 1.0f, 0.65f), rampSamples);
+    micAOn.setTarget(p.micAEnabled ? 1.0f : 0.0f, rampSamples);
+    micBOn.setTarget(p.micBEnabled ? 1.0f : 0.0f, rampSamples);
     wetMix.setTarget(p.enabled ? finiteClamp(p.mix, 0.0f, 1.0f, 1.0f) : 0.0f, rampSamples);
 }
 
@@ -106,6 +118,12 @@ void CabinetDSP::processBlock(float* const* channels, int numChannels, int numSa
         const float position = micPosition.next();
         const float level = outputGain.next();
         const float mix = wetMix.next();
+        const float micAGainValue = micAGain.next();
+        const float micBGainValue = micBGain.next();
+        const float micAPositionValue = finiteClamp(micAPan.next() + position - 0.5f, 0.0f, 1.0f, 0.35f);
+        const float micBPositionValue = finiteClamp(micBPan.next() + position - 0.5f, 0.0f, 1.0f, 0.65f);
+        const float micAEnabledValue = micAOn.next();
+        const float micBEnabledValue = micBOn.next();
 
         const float hpA = static_cast<float>(std::exp(-twoPi * lowHz / sampleRateHz));
         const float hpB = static_cast<float>(std::exp(-twoPi * (lowHz * 1.35f) / sampleRateHz));
@@ -133,13 +151,29 @@ void CabinetDSP::processBlock(float* const* channels, int numChannels, int numSa
             const float bandB = highPassB[ch] - lowPassB[ch];
             const float micA = lowPassA[ch] + bandA * (0.10f + 0.18f * presenceAmount);
             const float micB = lowPassB[ch] + bandB * (0.22f + 0.42f * presenceAmount);
-            // Equal-power stereo placement: centre is unity in both channels.
-            const float panGain = count > 1
+            // Each microphone has its own equal-power stereo position and gain.
+            // The legacy MIC POSITION control offsets both placements together.
+            const float panA = count > 1
                 ? (ch == 0
-                    ? std::sqrt(2.0f) * std::cos(position * 1.57079632679f)
-                    : std::sqrt(2.0f) * std::sin(position * 1.57079632679f))
+                    ? std::sqrt(2.0f) * std::cos(micAPositionValue * 1.57079632679f)
+                    : std::sqrt(2.0f) * std::sin(micAPositionValue * 1.57079632679f))
                 : 1.0f;
-            const float cabinet = ((1.0f - blend) * micA + blend * micB) * panGain * level;
+            const float panB = count > 1
+                ? (ch == 0
+                    ? std::sqrt(2.0f) * std::cos(micBPositionValue * 1.57079632679f)
+                    : std::sqrt(2.0f) * std::sin(micBPositionValue * 1.57079632679f))
+                : 1.0f;
+            float weightA = (1.0f - blend) * micAEnabledValue;
+            float weightB = blend * micBEnabledValue;
+            if (micAEnabledValue > 1.0e-4f && micBEnabledValue <= 1.0e-4f)
+                weightA = micAEnabledValue;
+            if (micBEnabledValue > 1.0e-4f && micAEnabledValue <= 1.0e-4f)
+                weightB = micBEnabledValue;
+            const float weightSum = weightA + weightB;
+            const float cabinet = weightSum > 1.0e-5f
+                ? ((weightA * micA * micAGainValue * panA
+                    + weightB * micB * micBGainValue * panB) / weightSum) * level
+                : dry;
             const float output = dry + (cabinet - dry) * mix;
             channels[ch][i] = std::isfinite(output)
                 ? std::clamp(output, -safePeak, safePeak) : 0.0f;
