@@ -2265,14 +2265,19 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
 
     area.removeFromTop(px(7));
-    auto screenArea = area.removeFromTop(px(400));
+    auto screenArea = area.removeFromTop(px(320));
+    // Keep the single display visually inset so the selected skin remains
+    // visible around it instead of letting the screen dominate the chassis.
+    const int displayWidth = juce::jmin(screenArea.getWidth() - px(36), px(900));
+    screenArea = screenArea.withSizeKeepingCentre(displayWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
-    auto hardware = area.removeFromTop(px(166)).reduced(px(4), 0);
+    auto hardware = area.removeFromTop(px(150)).reduced(px(4), 0);
+    const auto hardwareBounds = hardware;
     const int cellWidth = hardware.getWidth() / 8;
     const int labelHeight = px(15);
-    const int knobSize = px(58);
+    const int knobSize = px(64);
     const int selectorKnobSize = px(70);
     const int groupTop = hardware.getY();
     const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
@@ -2307,8 +2312,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         }
     }
 
-    auto utilityArea = juce::Rectangle<int>(hardware.getX(),
-        hardware.getY() + labelHeight + selectorKnobSize + px(2),
+    auto utilityArea = juce::Rectangle<int>(hardwareBounds.getX(),
+        hardwareBounds.getY() + labelHeight + selectorKnobSize + px(2),
         cellWidth * 2, px(66));
     auto utilityRow = utilityArea.removeFromTop(px(21));
     addFxButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
@@ -2321,19 +2326,19 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     screenNextButton.setBounds(utilityRow.reduced(px(2), px(1)));
 
     area.removeFromTop(px(5));
-    auto mixArea = area.removeFromTop(px(136)).reduced(px(2), 0);
+    auto mixArea = area.removeFromTop(px(124)).reduced(px(2), 0);
     const int mixCellWidth = mixArea.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
         auto cell = i == 9 ? mixArea : mixArea.removeFromLeft(mixCellWidth);
         slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(13)));
-        auto knobArea = cell.removeFromTop(px(76));
-        const int mixKnobSize = juce::jmin(px(62), knobArea.getWidth() - px(4));
+        auto knobArea = cell.removeFromTop(px(68));
+        const int mixKnobSize = juce::jmin(px(68), knobArea.getWidth() - px(6));
         slotMixSliders[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, mixKnobSize, mixKnobSize)
                 .withCentre(juce::Point<int>(knobArea.getCentreX(), knobArea.getCentreY())));
-        auto switchArea = cell.removeFromTop(px(34));
-        const int switchSize = juce::jmin(px(34), switchArea.getWidth() - px(4));
+        auto switchArea = cell.removeFromTop(px(40));
+        const int switchSize = juce::jmin(px(40), switchArea.getWidth() - px(6));
         slotFootswitches[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, switchSize, switchSize)
                 .withCentre(switchArea.getCentre()));
