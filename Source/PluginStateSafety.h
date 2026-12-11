@@ -75,6 +75,7 @@ inline constexpr PedalChainLayout compactPedalChain(
     result.mixValues.fill(100.0f);
     result.enabledMask = 0x03ffu;
 
+    std::size_t destination = 0;
     for (int pass = 0; pass < 2; ++pass)
     {
         for (std::size_t oldSlot = 0; oldSlot < order.size(); ++oldSlot)
@@ -84,12 +85,11 @@ inline constexpr PedalChainLayout compactPedalChain(
             const bool active = (activeMask & (1u << effect)) != 0u;
             if (active != (pass == 0)) continue;
 
-            const std::size_t destination = result.activeCount++;
-
             result.order[destination] = effect;
             result.mixValues[destination] = active ? mixValues[oldSlot] : 100.0f;
             if (active)
             {
+                ++result.activeCount;
                 result.activeMask |= static_cast<std::uint32_t>(1u << effect);
                 const auto bit = static_cast<std::uint16_t>(1u << destination);
                 if ((enabledMask & static_cast<std::uint16_t>(1u << oldSlot)) != 0u)
@@ -97,6 +97,7 @@ inline constexpr PedalChainLayout compactPedalChain(
                 else
                     result.enabledMask &= static_cast<std::uint16_t>(~bit);
             }
+            ++destination;
         }
     }
     return result;
