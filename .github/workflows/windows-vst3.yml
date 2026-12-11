@@ -38,8 +38,8 @@ on:
       - feature/gbdv-10-footswitches-pedalboard
       - feature/gbdv-catalog-cleanup-full-pedals
       - feature/effect-quality-value-entry
+      - feature/gbdv-interface-polish-stage2-clean
       - feature/gbdv-unified-skins-cosmetic
-      - feature/gbdv-full-ui-all-skins-safe
   workflow_dispatch:
 
 permissions:
