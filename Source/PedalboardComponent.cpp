@@ -1020,7 +1020,7 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
 
 void GBDVPedalboardComponent::setDisplayPage(int direction)
 {
-    displayPage = (displayPage + (direction < 0 ? 4 : 1)) % 5;
+    displayPage = (displayPage + (direction < 0 ? 5 : 1)) % 6;
     updateDisplayText();
     repaint();
 }
@@ -1028,6 +1028,14 @@ void GBDVPedalboardComponent::setDisplayPage(int direction)
 void GBDVPedalboardComponent::stepDisplayPage(int direction)
 {
     setDisplayPage(direction);
+}
+
+void GBDVPedalboardComponent::selectDisplayPage(int page)
+{
+    displayPage = juce::jlimit(0, 5, page);
+    updateDisplayText();
+    resized();
+    repaint();
 }
 
 void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPeak)
@@ -1038,7 +1046,7 @@ void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPe
     };
     displayPeakLeft = juce::jmax(safePeak(leftPeak), displayPeakLeft * 0.84f);
     displayPeakRight = juce::jmax(safePeak(rightPeak), displayPeakRight * 0.84f);
-    if (displayPage == 3)
+    if (displayPage == 4)
         updateDisplayText();
 }
 
@@ -1132,7 +1140,7 @@ void GBDVPedalboardComponent::updateSpectrumTelemetry()
             band *= 0.78f;
     }
 
-    if (displayPage == 4)
+    if (displayPage == 5)
     {
         updateDisplayText();
         repaint();
@@ -1147,6 +1155,9 @@ void GBDVPedalboardComponent::updateDisplayText()
     switch (displayPage)
     {
         case 0:
+            pageText = "PEDALBOARD  /  SIGNAL FLOW";
+            break;
+        case 1:
             if (selectedLibraryNavigationPosition >= 0
                 && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size()))
             {
@@ -1158,13 +1169,13 @@ void GBDVPedalboardComponent::updateDisplayText()
             else
                 pageText = "EFFECT LIBRARY  /  NO MATCHES";
             break;
-        case 1:
+        case 2:
             pageText = "CHAIN SELECT  /  " + effectName(selectedEffect).toUpperCase();
             break;
-        case 2:
+        case 3:
             pageText = "ENGINE STATUS  /  13 DSP MODULES";
             break;
-        case 3:
+        case 4:
             pageText = "VU METER  /  POST-CHAIN L + R";
             break;
         default:
@@ -1782,7 +1793,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 
 void GBDVPedalboardComponent::mouseDown(const juce::MouseEvent& event)
 {
-    if (displayPage != 0 || !oledBounds.contains(event.getPosition())
+    if (displayPage != 1 || !oledBounds.contains(event.getPosition())
         || !libraryActionBounds.contains(event.position))
         return;
 
@@ -1820,7 +1831,7 @@ void GBDVPedalboardComponent::mouseDown(const juce::MouseEvent& event)
 void GBDVPedalboardComponent::mouseWheelMove(
     const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
 {
-    if (displayPage != 0 || !oledBounds.contains(event.getPosition())
+    if (displayPage != 1 || !oledBounds.contains(event.getPosition())
         || std::abs(wheel.deltaY) < 0.001f)
         return;
 
@@ -1833,55 +1844,79 @@ void GBDVPedalboardComponent::resized()
 {
     const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 820.0f);
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
-    auto area = getLocalBounds().reduced(px(14), px(10));
-    auto top = area.removeFromTop(px(25));
-    sectionTitle.setBounds(top.removeFromLeft(px(148)));
+    auto bounds = getLocalBounds().reduced(px(8), px(6));
+    auto header = bounds.removeFromTop(px(25));
+    sectionTitle.setBounds(header.removeFromLeft(px(148)));
     displayPreviousButton.setBounds({});
     displayNextButton.setBounds({});
-    displayLabel.setBounds(top.reduced(px(2), 0));
-    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(88))
-        .expanded(px(3), px(2));
-    area.removeFromTop(px(92));
-    area.removeFromTop(px(5));
-    auto row = area.removeFromTop(juce::jmin(px(148), area.getHeight() / 2));
+    displayLabel.setBounds(header.reduced(px(2), 0));
+
+    // The OLED is the single workspace surface. Every page occupies this same
+    // inset rectangle; the physical pedal tiles are children of the Pedalboard
+    // page only and are hidden on Library, Chain, Engine, VU and Spectrum.
+    oledBounds = getLocalBounds().reduced(px(3), px(2));
+
+    auto content = bounds.reduced(px(5), px(3));
+    auto statusRow = content.removeFromBottom(px(20));
+    libraryStatus.setBounds(statusRow.reduced(px(3), 0));
+    libraryStatus.setVisible(displayPage == 0 || displayPage == 1);
+
+    cabinetBounds = {};
     const auto order = processorRef.getEffectOrder();
     int activeCount = 0;
     for (const int effect : order)
-        if (processorRef.isEffectInChain(effect)) ++activeCount;
-
-    // Pedals keep a consistent physical footprint. One inserted effect stays
-    // compact; ten effects fit in a balanced row without being stretched.
-    cabinetBounds = {};
-    const int gap = px(8);
-    const int availableTileWidth = activeCount > 0
-        ? (row.getWidth() - gap * (activeCount - 1)) / activeCount : 0;
-    const int tileWidth = activeCount > 0
-        ? juce::jmin(px(148), availableTileWidth) : 0;
-    const int totalWidth = tileWidth * activeCount + gap * juce::jmax(0, activeCount - 1);
-    row.removeFromLeft(juce::jmax(0, (row.getWidth() - totalWidth) / 2));
-    int visibleSlot = 0;
-    for (const int effect : order)
-    {
-        auto& tile = tiles[static_cast<std::size_t>(effect)];
         if (processorRef.isEffectInChain(effect))
+            ++activeCount;
+
+    if (displayPage == 0 && activeCount > 0)
+    {
+        constexpr int columns = 5;
+        const int rows = (activeCount + columns - 1) / columns;
+        const int gap = px(10);
+        const int availableWidth = juce::jmax(1, content.getWidth());
+        const int availableHeight = juce::jmax(1, content.getHeight());
+        const int tileSize = juce::jmax(1, juce::jmin(
+            { px(132),
+              (availableWidth - gap * (columns - 1)) / columns,
+              (availableHeight - gap * (rows - 1)) / juce::jmax(1, rows) }));
+        const int usedColumns = juce::jmin(columns, activeCount);
+        const int totalWidth = usedColumns * tileSize + juce::jmax(0, usedColumns - 1) * gap;
+        const int totalHeight = rows * tileSize + juce::jmax(0, rows - 1) * gap;
+        const int originX = content.getCentreX() - totalWidth / 2;
+        const int originY = content.getCentreY() - totalHeight / 2;
+
+        int position = 0;
+        for (const int effect : order)
         {
+            auto& tile = tiles[static_cast<std::size_t>(effect)];
+            if (!processorRef.isEffectInChain(effect))
+            {
+                tile->setVisible(false);
+                tile->setBounds({});
+                continue;
+            }
+
+            const int column = position % columns;
+            const int row = position / columns;
+            tile->setBounds(originX + column * (tileSize + gap),
+                            originY + row * (tileSize + gap),
+                            tileSize, tileSize);
             tile->setVisible(true);
-            const auto tileBounds = juce::Rectangle<int>(0, 0, tileWidth, tileWidth)
-                .withCentre(juce::Point<int>(row.getX() + tileWidth / 2, row.getCentreY()));
-            tile->setBounds(tileBounds.reduced(px(2), px(1)));
-            row.removeFromLeft(tileWidth);
-            ++visibleSlot;
-            if (visibleSlot < activeCount) row.removeFromLeft(gap);
-        }
-        else
-        {
-            tile->setVisible(false);
-            tile->setBounds({});
+            ++position;
         }
     }
-    area.removeFromTop(px(7));
-    auto statusRow = area.removeFromTop(px(24));
-    libraryStatus.setBounds(statusRow.reduced(px(4), 0));
+    else
+    {
+        for (auto& tile : tiles)
+        {
+            if (tile)
+            {
+                tile->setVisible(false);
+                tile->setBounds({});
+            }
+        }
+    }
+
     librarySearch.setBounds({});
     categorySelector.setBounds({});
     librarySelector.setBounds({});
