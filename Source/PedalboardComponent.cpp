@@ -18,40 +18,40 @@ juce::StringArray parameterIds(int index)
     static const juce::StringArray modPrefixes {
         "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
     };
-    if (index == 0) return { "drive", "tone", "level", "mix" };
-    if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel", "fuzzMix" };
-    if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
-    if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
+    if (index == 0) return { "drive", "tone", "level" };
+    if (index == 1) return { "fuzzDrive", "fuzzTone", "fuzzLevel" };
+    if (index == 2) return { "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth" };
+    if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
-        "cabMicBlend", "cabMicPosition", "cabLevel", "cabMix",
+        "cabMicBlend", "cabMicPosition", "cabLevel",
         "cabMicAGain", "cabMicBGain", "cabMicAPosition", "cabMicBPosition",
         "cabMicAEnabled", "cabMicBEnabled" };
     if (index == 11) return { "eqLow", "eqMidGain", "eqMidFrequency", "eqMidQ",
-                              "eqHigh", "eqOutput", "eqMix" };
+                              "eqHigh", "eqOutput" };
     if (index == 12) return { "compThreshold", "compRatio", "compAttack", "compRelease",
-                              "compKnee", "compMakeup", "compMix" };
+                              "compKnee", "compMakeup" };
     if (index >= 4 && index <= 9)
     {
         const auto prefix = modPrefixes[index - 4];
-        return { prefix + "Rate", prefix + "Depth", prefix + "Mix",
-                 prefix + "Feedback", prefix + "Tone", prefix + "Width" };
+        return { prefix + "Rate", prefix + "Depth", prefix + "Feedback",
+                 prefix + "Tone", prefix + "Width" };
     }
     return {};
 }
 juce::StringArray parameterNames(int index)
 {
-    if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL", "MIX" };
-    if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
-    if (index == 3) return { "INPUT", "THRESH", "LEVEL", "MIX" };
+    if (index == 0 || index == 1) return { "DRIVE", "TONE", "LEVEL" };
+    if (index == 2) return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
+    if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
-        "MIC BLEND", "MIC POSITION", "LEVEL", "MIX",
+        "MIC BLEND", "MIC POSITION", "LEVEL",
         "MIC A LVL", "MIC B LVL", "MIC A PAN", "MIC B PAN",
         "MIC A ON", "MIC B ON" };
-    if (index == 11) return { "LOW", "MID", "FREQ", "Q", "HIGH", "OUTPUT", "MIX" };
-    if (index == 12) return { "THRESH", "RATIO", "ATTACK", "RELEASE", "KNEE", "MAKEUP", "MIX" };
-    if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
-    if (index == 9) return { "TIME", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
-    return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
+    if (index == 11) return { "LOW", "MID", "FREQ", "Q", "HIGH", "OUTPUT" };
+    if (index == 12) return { "THRESH", "RATIO", "ATTACK", "RELEASE", "KNEE", "MAKEUP" };
+    if (index == 5) return { "CARRIER", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
+    if (index == 9) return { "TIME", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
+    return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
 }
 void drawSkinGlyph(juce::Graphics& g, juce::Rectangle<float> tile, int skin,
                    juce::Colour accent)
