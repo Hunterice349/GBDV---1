@@ -24,6 +24,7 @@ public:
 
     std::function<void(int)> onApplyFactory;
     void refresh();
+    void setAccentOverride(juce::Colour colour);
     void paint(juce::Graphics&) override;
     void resized() override;
     void visibilityChanged() override;
@@ -34,6 +35,7 @@ private:
     void selectedRowsChanged(int lastRowSelected) override;
     void applySelected();
     void updateVisibleEntries();
+    void updateAccentColours();
     int entryIndexForRow(int row) const noexcept;
     juce::Image getPreviewForEntry(int entryIndex);
 
@@ -64,6 +66,7 @@ private:
     juce::ListBox imageList { "SKINS", this };
     SkinPreviewComponent previewImage;
     juce::Label heading, previewCaption;
+    juce::Colour activeAccent { 0xffff685d };
     juce::Colour selectedAccent { 0xffff685d };
     juce::TextButton applyButton { "APPLY SKIN" };
     juce::TextButton closeButton { "CLOSE" };

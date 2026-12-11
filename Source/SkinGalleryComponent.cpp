@@ -35,8 +35,9 @@ juce::Image makeBuiltInPreview(int skinId, const juce::String& name)
     g.fillEllipse(228.0f, 28.0f, 58.0f, 58.0f);
     g.setColour(accent.withAlpha(0.92f));
     g.drawRoundedRectangle(8.0f, 8.0f, 304.0f, 164.0f, 9.0f, 2.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.94f));
-    g.setFont(juce::Font(juce::FontOptions(18.0f).withStyle("Bold")));
+    const auto neonText = accent.withBrightness(juce::jmax(0.90f, accent.getBrightness()));
+    g.setColour(neonText.withAlpha(0.98f));
+    g.setFont(juce::Font(juce::FontOptions(21.0f).withStyle("Bold")));
     g.drawFittedText(name.toUpperCase(), 18, 68, 284, 44,
                      juce::Justification::centred, 2);
     g.setColour(accent);
@@ -170,7 +171,32 @@ SkinGalleryComponent::SkinGalleryComponent()
     }
     applyButton.onClick = [this] { applySelected(); };
     closeButton.onClick = [this] { setVisible(false); };
+    updateAccentColours();
     refresh();
+}
+
+void SkinGalleryComponent::setAccentOverride(juce::Colour colour)
+{
+    activeAccent = colour.withBrightness(juce::jmax(0.90f, colour.getBrightness()));
+    selectedAccent = activeAccent;
+    updateAccentColours();
+}
+
+void SkinGalleryComponent::updateAccentColours()
+{
+    const auto readableAccent = selectedAccent.withBrightness(
+        juce::jmax(0.90f, selectedAccent.getBrightness()));
+    heading.setColour(juce::Label::textColourId, readableAccent);
+    previewCaption.setColour(juce::Label::textColourId, readableAccent);
+    resultCountLabel.setColour(juce::Label::textColourId, readableAccent);
+    searchEditor.setColour(juce::TextEditor::textColourId, readableAccent);
+    searchEditor.setColour(juce::TextEditor::highlightColourId, selectedAccent.withAlpha(0.45f));
+    searchEditor.setColour(juce::TextEditor::outlineColourId, selectedAccent.withAlpha(0.75f));
+    searchEditor.setColour(juce::TextEditor::focusedOutlineColourId, selectedAccent);
+    searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS OR COLLECTIONS", readableAccent);
+    applyButton.setColour(juce::TextButton::textColourOffId, readableAccent);
+    closeButton.setColour(juce::TextButton::textColourOffId, readableAccent);
+    repaint();
 }
 
 void SkinGalleryComponent::refresh()
@@ -400,7 +426,7 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     const auto thumbnail = getPreviewForEntry(entryIndex);
     const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
     const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
-    const float textScale = juce::jmax(0.80f, uiScale);
+    const float textScale = juce::jmax(0.90f, uiScale);
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
     auto bounds = juce::Rectangle<int>(0, 0, width, height).reduced(px(5));
     const auto accent = entry.accentColour;
@@ -414,14 +440,15 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     if (thumbnail.isValid()) drawSkinArtwork(g, thumbnail, preview);
 
     auto textBounds = bounds.reduced(px(9), px(3));
-    auto titleBounds = textBounds.removeFromTop(px(25));
-    g.setColour(accent.getPerceivedBrightness() > 0.56f ? accent.darker(0.22f) : accent.brighter(0.42f));
-    g.setFont(juce::Font(juce::FontOptions(20.5f * textScale).withStyle("Bold")));
+    auto titleBounds = textBounds.removeFromTop(px(28));
+    const auto neonText = accent.withBrightness(juce::jmax(0.90f, accent.getBrightness()));
+    g.setColour(neonText);
+    g.setFont(juce::Font(juce::FontOptions(22.5f * textScale).withStyle("Bold")));
     g.drawFittedText(entry.name, titleBounds, juce::Justification::centredLeft, 1);
 
     textBounds.removeFromTop(px(1));
-    g.setColour(accent.getPerceivedBrightness() > 0.56f ? accent.darker(0.42f) : accent.brighter(0.25f));
-    g.setFont(juce::Font(juce::FontOptions(14.0f * textScale).withStyle("Bold")));
+    g.setColour(neonText.withAlpha(0.90f));
+    g.setFont(juce::Font(juce::FontOptions(15.5f * textScale).withStyle("Bold")));
     const auto details = entry.identityLabel + "  /  " + entry.categorySummary;
     g.drawFittedText(details, textBounds, juce::Justification::centredLeft, 2);
 }
@@ -436,22 +463,15 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
         previewImage.setImage(getPreviewForEntry(entryIndex));
         const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
         selectedAccent = entry.accentColour;
-        const auto readableAccent = selectedAccent.getPerceivedBrightness() > 0.56f
-            ? selectedAccent.darker(0.38f) : selectedAccent.brighter(0.30f);
-        heading.setColour(juce::Label::textColourId, readableAccent);
-        previewCaption.setColour(juce::Label::textColourId, readableAccent);
-        resultCountLabel.setColour(juce::Label::textColourId, readableAccent);
-        searchEditor.setColour(juce::TextEditor::textColourId, readableAccent);
-        searchEditor.setColour(juce::TextEditor::highlightColourId, selectedAccent.withAlpha(0.45f));
-        searchEditor.setColour(juce::TextEditor::outlineColourId, selectedAccent.withAlpha(0.75f));
-        searchEditor.setColour(juce::TextEditor::focusedOutlineColourId, selectedAccent);
-        searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS OR COLLECTIONS", readableAccent);
-        applyButton.setColour(juce::TextButton::textColourOffId, readableAccent);
-        closeButton.setColour(juce::TextButton::textColourOffId, readableAccent);
+        updateAccentColours();
+        const auto readableAccent = selectedAccent.withBrightness(
+            juce::jmax(0.90f, selectedAccent.getBrightness()));
         previewCaption.setText(entry.identityLabel + "  /  " + entry.name, juce::dontSendNotification);
     }
     else
     {
+        selectedAccent = activeAccent;
+        updateAccentColours();
         previewImage.setImage({});
         previewCaption.setText("SELECT A SKIN TO PREVIEW", juce::dontSendNotification);
     }

@@ -2181,6 +2181,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         ? accentFromImage(customSkinImage) : accentFor(skin, animationPhase);
     materialLookAndFeel.setAccentOverride(accent);
     pedalboard.setAccentOverride(accent);
+    if (skinGallery != nullptr)
+        skinGallery->setAccentOverride(accent);
     // Every label follows the active skin's sampled neon accent. Light
     // chassis finishes use a darker version of the same hue for contrast.
     const auto text = skinLabelColour(accent, backgroundFor(skin));
