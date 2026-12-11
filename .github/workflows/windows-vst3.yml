@@ -151,7 +151,14 @@ jobs:
 
           # Keep the 114-photo library outside the VST3 binary to avoid a 41 MB plug-in.
           $skinSource = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
-          $skinFiles = @(Get-ChildItem -LiteralPath $skinSource -File | Where-Object { $_.Extension -match '^\.(png|jpe?g|gif)          # Measure the installed VST3 bundle itself; ZIP compression is not a size metric.
+          $skinFiles = @(Get-ChildItem -LiteralPath $skinSource -File | Where-Object { $_.Extension -match "^\.(png|jpe?g|gif)$" })
+          if ($skinFiles.Count -ne 114) {
+            throw "Expected all 114 staged photo skins; found $($skinFiles.Count). Refusing to package an incomplete library."
+          }
+          $skinPackage = Join-Path $package "Skins"
+          New-Item -ItemType Directory -Force -Path $skinPackage | Out-Null
+          Copy-Item -LiteralPath $skinFiles.FullName -Destination $skinPackage
+          Copy-Item -LiteralPath "Install-To-D.ps1" -Destination $package
           # 5 MB is the optimization target and 10 MB is the absolute release ceiling.
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
