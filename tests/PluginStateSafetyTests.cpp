@@ -110,6 +110,13 @@ void testAppendAndRemoveKeepSlotsAligned()
             "Remaining MIX values must stay with their effects");
     require(layout.activeMask == 0x11u,
             "Only remaining effects may stay active");
+
+    require(gbdv::state::appendPedal(layout, 12),
+            "An effect outside the currently packed ten must still be addable");
+    require(layout.order[2] == 12 && layout.activeMask == 0x1011u,
+            "A new effect must replace an inactive packed entry without duplicating IDs");
+    require(gbdv::state::removePedal(layout, 12),
+            "A newly added unlisted effect must remain removable");
 }
 
 void testSingleWetMixCombinesLegacyStages()
