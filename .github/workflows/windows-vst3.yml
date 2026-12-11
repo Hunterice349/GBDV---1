@@ -26,6 +26,7 @@ on:
       - feature/gbdv-skin-neon-readable-labels
       - feature/gbdv-slot-mix-switch-alignment
       - test/effect-dsp-hardening
+      - feature/drive-pedal-skin-assets
   pull_request:
     branches:
       - feature/gbdv-foundation-recovery
