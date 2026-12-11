@@ -1387,9 +1387,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 
     // Patch leads connect the physical pedal tiles to the amp/cab endpoint,
     // giving the screen a clear BIAS-style signal-chain reading.
-    const auto order = processorRef.getEffectOrder();
+    const auto cableEffectOrder = processorRef.getEffectOrder();
     juce::Array<juce::Rectangle<float>> activePedals;
-    for (const int effect : order)
+    for (const int effect : cableEffectOrder)
         if (processorRef.isEffectInChain(effect))
             activePedals.add(tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat());
     for (int i = 0; i + 1 < activePedals.size(); ++i)
@@ -1620,11 +1620,11 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     }
     else if (displayPage == 1)
     {
-        const auto order = processorRef.getEffectOrder();
+        const auto pageEffectOrder = processorRef.getEffectOrder();
         std::array<int, 10> activeEffects {};
         int count = 0;
         int selectedPosition = -1;
-        for (const int effect : order)
+        for (const int effect : pageEffectOrder)
             if (processorRef.isEffectInChain(effect) && count < static_cast<int>(activeEffects.size()))
             {
                 if (effect == selectedEffect) selectedPosition = count;

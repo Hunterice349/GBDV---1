@@ -958,7 +958,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
             static_cast<int>(restoredState.getProperty(
                 "activeEffectMask", static_cast<int>(activeEffectMask.load())))) & 0x1fffu;
         const auto restoredSlotMask = static_cast<std::uint16_t>(
-            static_cast<int>(restoredState.getProperty("slotEnabledMask", 0x03ff))) & 0x03ffu;
+            static_cast<unsigned int>(static_cast<int>(
+                restoredState.getProperty("slotEnabledMask", 0x03ff))) & 0x03ffu);
 
         const auto restoredCustomSkinData = restoredState.getProperty("customSkinData").toString();
         juce::String validatedCustomSkinData;

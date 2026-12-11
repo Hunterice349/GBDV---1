@@ -1273,9 +1273,9 @@ void GBDVMaterialLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, 
             {
                 for (int i = 0; i < 5; ++i)
                 {
-                    const float x = cx - r * 0.25f + static_cast<float>(i) * r * 0.12f;
+                    const float markerX = cx - r * 0.25f + static_cast<float>(i) * r * 0.12f;
                     const float hh = r * (0.18f + 0.12f * static_cast<float>((i * 3) % 4));
-                    g.drawLine(x, cy + hh, x, cy - hh, 1.6f);
+                    g.drawLine(markerX, cy + hh, markerX, cy - hh, 1.6f);
                 }
             }
             else if (currentSkin == 20 || currentSkin == 23 || currentSkin == 24)
@@ -1515,13 +1515,6 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         processorRef.setCustomSkinData({});
 
         applySkin();
-    };
-    skinGallery->onDelete = [this](const juce::File& file)
-    {
-        {
-            processorRef.setCustomSkinData({});
-            repaint();
-        }
     };
     addAndMakeVisible(*skinGallery);
     skinGallery->setVisible(false);
