@@ -1643,6 +1643,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(label);
 
         auto& slider = slotMixSliders[index];
+        slider.setLookAndFeel(&materialLookAndFeel);
         slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
         slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 46, 14);
         slider.setNumDecimalPlacesToDisplay(0);
@@ -1732,6 +1733,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     stopTimer();
     removeMouseListener(&scaleContextListener);
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
+    for (auto& slider : slotMixSliders) slider.setLookAndFeel(nullptr);
     for (auto& footswitch : slotFootswitches) footswitch.setLookAndFeel(nullptr);
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
@@ -2009,10 +2011,10 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     }
     for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton })
     {
-        b->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
-        b->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff27232a));
-        b->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
-        b->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
+        b->setColour(juce::TextButton::buttonColourId, panelFor(skin).brighter(0.10f));
+        b->setColour(juce::TextButton::textColourOffId, text);
+        b->setColour(juce::TextButton::textColourOnId, text);
+        b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.48f));
     }
     for (auto* b : { &masterSwitch, &parameterPageButton })
     {
@@ -2079,9 +2081,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     pedalboard.setEnabled(true);
     pedalboard.setAlpha(powered ? 1.0f : 0.42f);
 
-    for (auto* component : { static_cast<juce::Component*>(&modeLabel),
-                             static_cast<juce::Component*>(&modeSelector),
-                             static_cast<juce::Component*>(&skinLabel),
+    for (auto* component : { static_cast<juce::Component*>(&skinLabel),
                              static_cast<juce::Component*>(&skinSelector),
                              static_cast<juce::Component*>(&artworkLabel),
                              static_cast<juce::Component*>(&artworkSelector),
