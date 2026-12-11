@@ -1484,6 +1484,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         processorRef.setUiSkinId(id);
         artworkSelector.setSelectedId(0, juce::dontSendNotification);
         processorRef.setCustomSkinData({});
+        customSkinImage = {};
 
         applySkin();
     };
@@ -1532,6 +1533,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         processorRef.setUiSkinId(id);
         skinSelector.setSelectedId(0, juce::dontSendNotification);
         processorRef.setCustomSkinData({});
+        customSkinImage = {};
         applySkin();
     };
     artworkSelector.setLookAndFeel(&materialLookAndFeel);
@@ -1584,6 +1586,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
             skinSelector.setSelectedId(0, juce::dontSendNotification);
         }
         processorRef.setCustomSkinData({});
+        customSkinImage = {};
 
         applySkin();
     };
