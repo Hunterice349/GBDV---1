@@ -2,13 +2,14 @@
   "schemaVersion": 1,
   "title": "GBDV New Artwork Library",
   "total": 114,
-  "status": "integrated_114_library_pending_visual_review",
+  "status": "integrated_114_library_visually_named",
   "policy": {
     "sourceOfTruth": "assets/skins/inbox/",
     "preserveOriginalArtwork": true,
     "preserveDistinctColorVariants": true,
     "doNotInferArtistFromVisualSimilarity": true,
-    "pluginIntegration": "The 114-entry catalogue is embedded in the Windows VST3 and is the source of truth for the gallery and chassis selector (UI IDs 69-182). Original inbox artwork remains unchanged in the repository; CI optimizes only its temporary build copy. Legacy archive artwork is retained in source control for rollback but is not embedded in the plugin. Entries marked pending_visual_review must remain visibly unclassified until individually reviewed."
+    "pluginIntegration": "The 114-entry catalogue is embedded in the Windows VST3 and is the source of truth for the gallery and chassis selector (UI IDs 69-182). Original inbox artwork remains unchanged in the repository; CI optimizes only its temporary build copy. Legacy archive artwork is retained in source control for rollback but is not embedded in the plugin. Entries marked pending_visual_review must remain visibly unclassified until individually reviewed.",
+    "entriesNaming": "All 114 source images have unique display names. Artist/project names are used only where visually explicit; other titles describe the visible artwork without inventing attribution."
   },
   "filters": [
     "Musicians & Artists",
@@ -353,1178 +354,1126 @@
     {
       "id": 17,
       "source": "inbox/17.jpg",
-      "displayName": "Uncatalogued Artwork 017",
-      "status": "pending_visual_review",
+      "displayName": "Crystal Castles — Underground Collage",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Crystal Castles"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Crystal Castles — Underground Collage"
     },
     {
       "id": 18,
       "source": "inbox/18.jpg",
-      "displayName": "Uncatalogued Artwork 018",
-      "status": "pending_visual_review",
+      "displayName": "Crystal Castles — Haunted Blue",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Crystal Castles"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Crystal Castles — Haunted Blue"
     },
     {
       "id": 19,
       "source": "inbox/19.jpg",
-      "displayName": "Uncatalogued Artwork 019",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Monochrome Gothic Portraits",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Monochrome Gothic Portraits"
     },
     {
       "id": 20,
       "source": "inbox/20.jpg",
-      "displayName": "Uncatalogued Artwork 020",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Sacred Wounds",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Sacred Wounds"
     },
     {
       "id": 21,
       "source": "inbox/21.jpg",
-      "displayName": "Uncatalogued Artwork 021",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Blue Gothic Siren",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Blue Gothic Siren"
     },
     {
       "id": 22,
       "source": "inbox/22.jpg",
-      "displayName": "Uncatalogued Artwork 022",
-      "status": "pending_visual_review",
+      "displayName": "Evanescence — Starfall Collage",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Evanescence"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Evanescence — Starfall Collage"
     },
     {
       "id": 23,
       "source": "inbox/23.jpg",
-      "displayName": "Uncatalogued Artwork 023",
-      "status": "pending_visual_review",
+      "displayName": "Evanescence — Blue Reverie",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Evanescence"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Evanescence — Blue Reverie"
     },
     {
       "id": 24,
       "source": "inbox/24.jpg",
-      "displayName": "Uncatalogued Artwork 024",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Moonlit Gothic Garden",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Moonlit Gothic Garden"
     },
     {
       "id": 25,
       "source": "inbox/25.jpg",
-      "displayName": "Uncatalogued Artwork 025",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Rock Will Never Die",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Rock Will Never Die"
     },
     {
       "id": 26,
       "source": "inbox/26.jpg",
-      "displayName": "Uncatalogued Artwork 026",
-      "status": "pending_visual_review",
+      "displayName": "Marilyn Manson — Black Is Not Sad",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Marilyn Manson"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Marilyn Manson — Black Is Not Sad"
     },
     {
       "id": 27,
       "source": "inbox/27.jpg",
-      "displayName": "Uncatalogued Artwork 027",
-      "status": "pending_visual_review",
+      "displayName": "Marilyn Manson — Antichrist Collage",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Marilyn Manson"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Marilyn Manson — Antichrist Collage"
     },
     {
       "id": 28,
       "source": "inbox/28.jpg",
-      "displayName": "Uncatalogued Artwork 028",
-      "status": "pending_visual_review",
+      "displayName": "Marilyn Manson — Crimson Portraits",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Marilyn Manson"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Marilyn Manson — Crimson Portraits"
     },
     {
       "id": 29,
       "source": "inbox/29.jpg",
-      "displayName": "Uncatalogued Artwork 029",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Occult Logo Archive",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Occult Logo Archive"
     },
     {
       "id": 30,
       "source": "inbox/30.jpg",
-      "displayName": "Uncatalogued Artwork 030",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Neon Violet Prism",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Neon Violet Prism"
     },
     {
       "id": 31,
       "source": "inbox/31.jpg",
-      "displayName": "Uncatalogued Artwork 031",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Pastel Ghost Liminal",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Pastel Ghost Liminal"
     },
     {
       "id": 32,
       "source": "inbox/32.jpg",
-      "displayName": "Uncatalogued Artwork 032",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Violet X-Ray Anatomy",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Violet X-Ray Anatomy"
     },
     {
       "id": 33,
       "source": "inbox/33.jpg",
-      "displayName": "Uncatalogued Artwork 033",
-      "status": "pending_visual_review",
+      "displayName": "Sidewalks and Skeletons",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Sidewalks and Skeletons"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Sidewalks and Skeletons"
     },
     {
       "id": 34,
       "source": "inbox/34.jpg",
-      "displayName": "Uncatalogued Artwork 034",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Nocturne in Crimson",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Nocturne in Crimson"
     },
     {
       "id": 35,
       "source": "inbox/35.jpg",
-      "displayName": "Uncatalogued Artwork 035",
-      "status": "pending_visual_review",
+      "displayName": "Evanescence — Black Archive",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Evanescence"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Evanescence — Black Archive"
     },
     {
       "id": 36,
       "source": "inbox/36.jpg",
-      "displayName": "Uncatalogued Artwork 036",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Gothic Rock Poster Archive",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Gothic Rock Poster Archive"
     },
     {
       "id": 37,
       "source": "inbox/37.jpg",
-      "displayName": "Uncatalogued Artwork 037",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Gothic Metal Emblems",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Gothic Metal Emblems"
     },
     {
       "id": 38,
       "source": "inbox/38.jpg",
-      "displayName": "Uncatalogued Artwork 038",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Darkwave Logo Archive",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Darkwave Logo Archive"
     },
     {
       "id": 39,
       "source": "inbox/39.jpg",
-      "displayName": "Uncatalogued Artwork 039",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Post-Punk Signal Archive",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Post-Punk Signal Archive"
     },
     {
       "id": 40,
       "source": "inbox/40.jpg",
-      "displayName": "Uncatalogued Artwork 040",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Industrial Metal Logos",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Industrial Metal Logos"
     },
     {
       "id": 41,
       "source": "inbox/41.jpg",
-      "displayName": "Uncatalogued Artwork 041",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Analog Machine Graveyard",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Analog Machine Graveyard"
     },
     {
       "id": 42,
       "source": "inbox/42.jpg",
-      "displayName": "Uncatalogued Artwork 042",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Cathedral of Static",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Cathedral of Static"
     },
     {
       "id": 43,
       "source": "inbox/43.jpg",
-      "displayName": "Uncatalogued Artwork 043",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Engraved Bone Reliquary",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Engraved Bone Reliquary"
     },
     {
       "id": 44,
       "source": "inbox/44.jpg",
-      "displayName": "Uncatalogued Artwork 044",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Industrial Noir Collage",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Industrial Noir Collage"
     },
     {
       "id": 45,
       "source": "inbox/45.jpg",
-      "displayName": "Uncatalogued Artwork 045",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Biomechanical Exoskeleton",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Biomechanical Exoskeleton"
     },
     {
       "id": 46,
       "source": "inbox/46.jpg",
-      "displayName": "Uncatalogued Artwork 046",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Distressed Bone Icon",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Distressed Bone Icon"
     },
     {
       "id": 47,
       "source": "inbox/47.jpg",
-      "displayName": "Uncatalogued Artwork 047",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Cybernetic Anatomy",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Cybernetic Anatomy"
     },
     {
       "id": 48,
       "source": "inbox/48.jpg",
-      "displayName": "Uncatalogued Artwork 048",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Circuit Butterfly",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Circuit Butterfly"
     },
     {
       "id": 49,
       "source": "inbox/49.jpg",
-      "displayName": "Uncatalogued Artwork 049",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Anatomical Signal",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Anatomical Signal"
     },
     {
       "id": 50,
       "source": "inbox/50.jpg",
-      "displayName": "Uncatalogued Artwork 050",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Pop-Punk Logo Collage",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Pop-Punk Logo Collage"
     },
     {
       "id": 51,
       "source": "inbox/51.jpg",
-      "displayName": "Uncatalogued Artwork 051",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Emo Scene Scrapbook",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Emo Scene Scrapbook"
     },
     {
       "id": 52,
       "source": "inbox/52.jpg",
-      "displayName": "Uncatalogued Artwork 052",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Alternative Rock Emblems",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Alternative Rock Emblems"
     },
     {
       "id": 53,
       "source": "inbox/53.jpg",
-      "displayName": "Uncatalogued Artwork 053",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Purple Liminal Office",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Purple Liminal Office"
     },
     {
       "id": 54,
       "source": "inbox/54.jpg",
-      "displayName": "Uncatalogued Artwork 054",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Mushroom Television Dream",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Mushroom Television Dream"
     },
     {
       "id": 55,
       "source": "inbox/55.jpg",
-      "displayName": "Uncatalogued Artwork 055",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Dream Stairway",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Dream Stairway"
     },
     {
       "id": 56,
       "source": "inbox/56.jpg",
-      "displayName": "Uncatalogued Artwork 056",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Angel Stairway",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Angel Stairway"
     },
     {
       "id": 57,
       "source": "inbox/57.jpg",
-      "displayName": "Uncatalogued Artwork 057",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Empty Street Cat",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Empty Street Cat"
     },
     {
       "id": 58,
       "source": "inbox/58.jpg",
-      "displayName": "Uncatalogued Artwork 058",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Pastel Dusk Patio",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Pastel Dusk Patio"
     },
     {
       "id": 59,
       "source": "inbox/59.jpg",
-      "displayName": "Uncatalogued Artwork 059",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Prism Forest",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Prism Forest"
     },
     {
       "id": 60,
       "source": "inbox/60.jpg",
-      "displayName": "Uncatalogued Artwork 060",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Rainbow Thermal Pool",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Rainbow Thermal Pool"
     },
     {
       "id": 61,
       "source": "inbox/61.jpg",
-      "displayName": "Uncatalogued Artwork 061",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Cloud Staircase",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Cloud Staircase"
     },
     {
       "id": 62,
       "source": "inbox/62.jpg",
-      "displayName": "Uncatalogued Artwork 062",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Neon Mushroom Pool",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Neon Mushroom Pool"
     },
     {
       "id": 63,
       "source": "inbox/63.jpg",
-      "displayName": "Uncatalogued Artwork 063",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Lunar Mushroom Garden",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Lunar Mushroom Garden"
     },
     {
       "id": 64,
       "source": "inbox/64.jpg",
-      "displayName": "Uncatalogued Artwork 064",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Clockwork Reverie",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Clockwork Reverie"
     },
     {
       "id": 65,
       "source": "inbox/65.jpg",
-      "displayName": "Uncatalogued Artwork 065",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Sadboy Gothic Collage",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Sadboy Gothic Collage"
     },
     {
       "id": 66,
       "source": "inbox/66.jpg",
-      "displayName": "Uncatalogued Artwork 066",
-      "status": "pending_visual_review",
+      "displayName": "Ghostemane — Logo",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Ghostemane"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Ghostemane — Logo"
     },
     {
       "id": 67,
       "source": "inbox/67.jpg",
-      "displayName": "Uncatalogued Artwork 067",
-      "status": "pending_visual_review",
+      "displayName": "Ghostemane — Live Portrait",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Ghostemane"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Ghostemane — Live Portrait"
     },
     {
       "id": 68,
       "source": "inbox/68.jpg",
-      "displayName": "Uncatalogued Artwork 068",
-      "status": "pending_visual_review",
+      "displayName": "Ghostemane — White Ghosts",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Ghostemane"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Ghostemane — White Ghosts"
     },
     {
       "id": 69,
       "source": "inbox/69.jpg",
-      "displayName": "Uncatalogued Artwork 069",
-      "status": "pending_visual_review",
+      "displayName": "Ghostemane — Glitch Signal",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Ghostemane"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Ghostemane — Glitch Signal"
     },
     {
       "id": 70,
       "source": "inbox/70.jpg",
-      "displayName": "Uncatalogued Artwork 070",
-      "status": "pending_visual_review",
+      "displayName": "Ghostemane — Violet Ritual",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Ghostemane"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Ghostemane — Violet Ritual"
     },
     {
       "id": 71,
       "source": "inbox/71.jpg",
-      "displayName": "Uncatalogued Artwork 071",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Emo Doodle Diary",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Emo Doodle Diary"
     },
     {
       "id": 72,
       "source": "inbox/72.jpg",
-      "displayName": "Uncatalogued Artwork 072",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Pink Emo Doodle Diary",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Pink Emo Doodle Diary"
     },
     {
       "id": 73,
       "source": "inbox/73.jpg",
-      "displayName": "Uncatalogued Artwork 073",
-      "status": "pending_visual_review",
+      "displayName": "Lil Peep — Pink Underground",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Lil Peep"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Lil Peep — Pink Underground"
     },
     {
       "id": 74,
       "source": "inbox/74.jpg",
-      "displayName": "Uncatalogued Artwork 074",
-      "status": "pending_visual_review",
+      "displayName": "Lil Peep — Cry Baby",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Lil Peep"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Lil Peep — Cry Baby"
     },
     {
       "id": 75,
       "source": "inbox/75.jpg",
-      "displayName": "Uncatalogued Artwork 075",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Seen This Angel?",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Seen This Angel?"
     },
     {
       "id": 76,
       "source": "inbox/76.jpg",
-      "displayName": "Uncatalogued Artwork 076",
-      "status": "pending_visual_review",
+      "displayName": "Lil Peep — Black Collage",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Lil Peep"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Lil Peep — Black Collage"
     },
     {
       "id": 77,
       "source": "inbox/77.jpg",
-      "displayName": "Uncatalogued Artwork 077",
-      "status": "pending_visual_review",
+      "displayName": "Avril Lavigne — Black Rose",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Avril Lavigne"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Avril Lavigne — Black Rose"
     },
     {
       "id": 78,
       "source": "inbox/78.jpg",
-      "displayName": "Uncatalogued Artwork 078",
-      "status": "pending_visual_review",
+      "displayName": "Avril Lavigne — Pink Pop-Punk",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Avril Lavigne"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Avril Lavigne — Pink Pop-Punk"
     },
     {
       "id": 79,
       "source": "inbox/79.jpg",
-      "displayName": "Uncatalogued Artwork 079",
-      "status": "pending_visual_review",
+      "displayName": "Avril Lavigne — Portrait Archive",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Avril Lavigne"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Avril Lavigne — Portrait Archive"
     },
     {
       "id": 80,
       "source": "inbox/80.jpg",
-      "displayName": "Uncatalogued Artwork 080",
-      "status": "pending_visual_review",
+      "displayName": "Avril Lavigne — Riot Collage",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Avril Lavigne"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Avril Lavigne — Riot Collage"
     },
     {
       "id": 81,
       "source": "inbox/81.jpg",
-      "displayName": "Uncatalogued Artwork 081",
-      "status": "pending_visual_review",
+      "displayName": "Avril Lavigne — The Best Damn Thing",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Avril Lavigne"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Avril Lavigne — The Best Damn Thing"
     },
     {
       "id": 82,
       "source": "inbox/82.jpg",
-      "displayName": "Uncatalogued Artwork 082",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Rock ’n’ Roll Girl",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Rock ’n’ Roll Girl"
     },
     {
       "id": 83,
       "source": "inbox/83.jpg",
-      "displayName": "Uncatalogued Artwork 083",
-      "status": "pending_visual_review",
+      "displayName": "Evanescence — Blue Cemetery",
+      "status": "reviewed",
       "groups": [
-        "Unclassified"
+        "Evanescence"
       ],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Evanescence — Blue Cemetery"
     },
     {
       "id": 84,
       "source": "inbox/84.jpg",
-      "displayName": "Uncatalogued Artwork 084",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Broken Smile",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Broken Smile"
     },
     {
       "id": 85,
       "source": "inbox/85.jpg",
-      "displayName": "Uncatalogued Artwork 085",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Y2K Techno Blue",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Y2K Techno Blue"
     },
     {
       "id": 86,
       "source": "inbox/86.jpg",
-      "displayName": "Uncatalogued Artwork 086",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Vaporwave Glitch Horizon",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Vaporwave Glitch Horizon"
     },
     {
       "id": 87,
       "source": "inbox/87.jpg",
-      "displayName": "Uncatalogued Artwork 087",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Neon Statue — Try Again",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Neon Statue — Try Again"
     },
     {
       "id": 88,
       "source": "inbox/88.jpg",
-      "displayName": "Uncatalogued Artwork 088",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Windows 95 Paradise",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Windows 95 Paradise"
     },
     {
       "id": 89,
       "source": "inbox/89.jpg",
-      "displayName": "Uncatalogued Artwork 089",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Vaporwave Marble Icon",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Vaporwave Marble Icon"
     },
     {
       "id": 90,
       "source": "inbox/90.jpg",
-      "displayName": "Uncatalogued Artwork 090",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Great Wave Glitch",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Great Wave Glitch"
     },
     {
       "id": 91,
       "source": "inbox/91.jpg",
-      "displayName": "Uncatalogued Artwork 091",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Music Television Psychedelia",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Music Television Psychedelia"
     },
     {
       "id": 92,
       "source": "inbox/92.jpg",
-      "displayName": "Uncatalogued Artwork 092",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Opal Flow",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Opal Flow"
     },
     {
       "id": 93,
       "source": "inbox/93.jpg",
-      "displayName": "Uncatalogued Artwork 093",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Deep Cyan Fluid",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Deep Cyan Fluid"
     },
     {
       "id": 94,
       "source": "inbox/94.jpg",
-      "displayName": "Uncatalogued Artwork 094",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Pearl Hologram",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Pearl Hologram"
     },
     {
       "id": 95,
       "source": "inbox/95.jpg",
-      "displayName": "Uncatalogued Artwork 095",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Pastel Liquid Silk",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Pastel Liquid Silk"
     },
     {
       "id": 96,
       "source": "inbox/96.jpg",
-      "displayName": "Uncatalogued Artwork 096",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Midnight Oil Slick",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Midnight Oil Slick"
     },
     {
       "id": 97,
       "source": "inbox/97.jpg",
-      "displayName": "Uncatalogued Artwork 097",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Iridescent Droplets",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Iridescent Droplets"
     },
     {
       "id": 98,
       "source": "inbox/98.jpg",
-      "displayName": "Uncatalogued Artwork 098",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Cellular Veins",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Cellular Veins"
     },
     {
       "id": 99,
       "source": "inbox/99.jpg",
-      "displayName": "Uncatalogued Artwork 099",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Psychedelic Oil Spill",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Psychedelic Oil Spill"
     },
     {
       "id": 100,
       "source": "inbox/100.jpg",
-      "displayName": "Uncatalogued Artwork 100",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Cosmic Liquid Lights",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Cosmic Liquid Lights"
     },
     {
       "id": 101,
       "source": "inbox/101.jpg",
-      "displayName": "Uncatalogued Artwork 101",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Hypercolor Fluid",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Hypercolor Fluid"
     },
     {
       "id": 102,
       "source": "inbox/102.jpg",
-      "displayName": "Uncatalogued Artwork 102",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Ultraviolet Liquid",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Ultraviolet Liquid"
     },
     {
       "id": 103,
       "source": "inbox/103.jpg",
-      "displayName": "Uncatalogued Artwork 103",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Acid Marble",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Acid Marble"
     },
     {
       "id": 104,
       "source": "inbox/104.jpg",
-      "displayName": "Uncatalogued Artwork 104",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Neon City Pulse",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Neon City Pulse"
     },
     {
       "id": 105,
       "source": "inbox/105.jpg",
-      "displayName": "Uncatalogued Artwork 105",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Digital Scanline Storm",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Digital Scanline Storm"
     },
     {
       "id": 106,
       "source": "inbox/106.jpg",
-      "displayName": "Uncatalogued Artwork 106",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Magenta-Cyan Circuit City",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Magenta-Cyan Circuit City"
     },
     {
       "id": 107,
       "source": "inbox/107.jpg",
-      "displayName": "Uncatalogued Artwork 107",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Neon Grid City",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Neon Grid City"
     },
     {
       "id": 108,
       "source": "inbox/108.jpg",
-      "displayName": "Uncatalogued Artwork 108",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Aurora Liquid Wave",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Aurora Liquid Wave"
     },
     {
       "id": 109,
       "source": "inbox/109.jpg",
-      "displayName": "Uncatalogued Artwork 109",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Rainbow Void Current",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Rainbow Void Current"
     },
     {
       "id": 110,
       "source": "inbox/110.jpg",
-      "displayName": "Uncatalogued Artwork 110",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Terminal Ghost Code",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Terminal Ghost Code"
     },
     {
       "id": 111,
       "source": "inbox/111.jpg",
-      "displayName": "Uncatalogued Artwork 111",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Electric Chains",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Electric Chains"
     },
     {
       "id": 112,
       "source": "inbox/112.jpg",
-      "displayName": "Uncatalogued Artwork 112",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Glitch Butterfly",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Glitch Butterfly"
     },
     {
       "id": 113,
       "source": "inbox/113.jpg",
-      "displayName": "Uncatalogued Artwork 113",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Neon Fracture",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Neon Fracture"
     },
     {
       "id": 114,
       "source": "inbox/114.jpg",
-      "displayName": "Uncatalogued Artwork 114",
-      "status": "pending_visual_review",
-      "groups": [
-        "Unclassified"
-      ],
+      "displayName": "Crimson-Cyan Fracture",
+      "status": "reviewed",
+      "groups": [],
       "genres": [],
       "mood": [],
-      "notes": "Не назначать музыканта или жанр до визуальной проверки."
+      "notes": "Название назначено после визуальной проверки исходного изображения.",
+      "name": "Crimson-Cyan Fracture"
     }
   ]
 }
