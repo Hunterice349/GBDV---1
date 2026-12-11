@@ -48,6 +48,8 @@ private:
         juce::String genreTags;
         juce::String moodTags;
         bool reviewed = false;
+        juce::String identityLabel;
+        juce::Colour accentColour { 0xffff685d };
     };
     struct PreviewCacheEntry
     {
@@ -62,6 +64,7 @@ private:
     juce::ListBox imageList { "SKINS", this };
     SkinPreviewComponent previewImage;
     juce::Label heading, previewCaption;
+    juce::Colour selectedAccent { 0xffff685d };
     juce::TextButton applyButton { "APPLY SKIN" };
     juce::TextButton closeButton { "CLOSE" };
 
