@@ -251,7 +251,9 @@ juce::Colour backgroundFor(int skin)
         case 26: return juce::Colour(0xff15132a); // Dreamcore
         case 27: return juce::Colour(0xff0d1226); // Vaporwave
         case 28: return juce::Colour(0xff121313); // Industrial Archive
-        default: return juce::Colour(0xff120b0e);
+        default: return (skin >= 29 && skin <= 182)
+            ? accentFromArtwork(skin).withSaturation(0.34f).withBrightness(0.065f)
+            : juce::Colour(0xff120b0e);
     }
 }
 juce::Colour panelFor(int skin)
@@ -286,7 +288,9 @@ juce::Colour panelFor(int skin)
         case 26: return juce::Colour(0xff29234a);
         case 27: return juce::Colour(0xff1c2450);
         case 28: return juce::Colour(0xff292e30);
-        default: return juce::Colour(0xff30191e);
+        default: return (skin >= 29 && skin <= 182)
+            ? accentFromArtwork(skin).withSaturation(0.38f).withBrightness(0.17f)
+            : juce::Colour(0xff30191e);
     }
 }
 juce::Colour accentFor(int skin, float phase)
@@ -989,8 +993,14 @@ juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int but
 
 void GBDVMaterialLookAndFeel::setMaterial(int skin, float phase) noexcept
 {
-    currentSkin = juce::jlimit(1, 28, skin);
+    currentSkin = juce::jlimit(1, 182, skin);
     animationPhase = phase;
+}
+
+juce::Colour GBDVMaterialLookAndFeel::currentAccent() const noexcept
+{
+    return accentOverride.isTransparent()
+        ? currentAccent() : accentOverride;
 }
 
 juce::Label* GBDVMaterialLookAndFeel::createSliderTextBox(juce::Slider& slider)
@@ -2200,6 +2210,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     }
     const auto accent = customSkinImage.isValid()
         ? accentFromImage(customSkinImage) : accentFor(skin, animationPhase);
+    materialLookAndFeel.setAccentOverride(accent);
     pedalboard.setAccentOverride(accent);
     const auto text = skin == 10 ? juce::Colour(0xff20262b) : juce::Colour(0xfff2edf0);
     materialLookAndFeel.setMaterial(skin, animationPhase);
