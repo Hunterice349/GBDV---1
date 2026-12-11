@@ -3,6 +3,7 @@
 #include <BinaryData.h>
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace
 {
