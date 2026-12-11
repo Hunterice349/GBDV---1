@@ -2575,11 +2575,13 @@ void UniversalFXEngineAudioProcessorEditor::resized()
                 .withCentre(switchArea.getCentre()));
     }
 
-    auto navigationFooter = area.removeFromBottom(footerHeight);
+    auto navigationFooter = area.removeFromBottom(footerHeight)
+        .withSizeKeepingCentre(contentWidth, footerHeight);
     auto selectorFooter = navigationFooter.removeFromLeft(cellWidth * 2 + px(4));
     parameterPageButton.setBounds(selectorFooter.withSizeKeepingCentre(px(132), px(22)));
 
     auto footer = getLocalBounds().reduced(px(30), px(8)).removeFromBottom(px(20));
+    footer = footer.withSizeKeepingCentre(contentWidth, footer.getHeight());
     statusLabel.setBounds(footer.removeFromRight(px(250)));
     if (skinGallery != nullptr)
         skinGallery->setBounds(getLocalBounds());
