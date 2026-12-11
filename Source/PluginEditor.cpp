@@ -876,12 +876,12 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
-    return juce::Font(juce::FontOptions(12.0f * uiScale).withStyle("Bold"));
+    return juce::Font(juce::FontOptions(13.5f * uiScale).withStyle("Bold"));
 }
 
 juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
 {
-    const float size = juce::jmin(14.0f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
+    const float size = juce::jmin(15.5f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
     return juce::Font(juce::FontOptions(juce::jmax(6.0f, size)).withStyle("Bold"));
 }
 
@@ -1694,7 +1694,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         auto& slider = slotMixSliders[index];
         slider.setLookAndFeel(&materialLookAndFeel);
         slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 46, 14);
+        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 54, 18);
         slider.setNumDecimalPlacesToDisplay(0);
         slider.setRange(0.0, 100.0, 0.1);
         slider.setValue(100.0, juce::dontSendNotification);
@@ -2389,12 +2389,12 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
-    auto hardware = area.removeFromTop(px(158)).reduced(px(4), 0);
+    auto hardware = area.removeFromTop(px(166)).reduced(px(4), 0);
     const auto hardwareBounds = hardware;
     const int cellWidth = hardware.getWidth() / 8;
-    const int labelHeight = px(18);
-    const int knobSize = px(72);
-    const int selectorKnobSize = px(78);
+    const int labelHeight = px(19);
+    const int knobSize = px(76);
+    const int selectorKnobSize = px(84);
     const int groupTop = hardware.getY();
     const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
 
@@ -2442,19 +2442,19 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     screenNextButton.setBounds(utilityRow.reduced(px(2), px(1)));
 
     area.removeFromTop(px(5));
-    auto mixArea = area.removeFromTop(px(132)).reduced(px(2), 0);
+    auto mixArea = area.removeFromTop(px(140)).reduced(px(2), 0);
     const int mixCellWidth = mixArea.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
         auto cell = i == 9 ? mixArea : mixArea.removeFromLeft(mixCellWidth);
-        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(13)));
-        auto knobArea = cell.removeFromTop(px(68));
-        const int mixKnobSize = juce::jmin(px(68), knobArea.getWidth() - px(6));
+        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(16)));
+        auto knobArea = cell.removeFromTop(px(76));
+        const int mixKnobSize = juce::jmin(px(76), knobArea.getWidth() - px(4));
         slotMixSliders[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, mixKnobSize, mixKnobSize)
                 .withCentre(juce::Point<int>(knobArea.getCentreX(), knobArea.getCentreY())));
-        auto switchArea = cell.removeFromTop(px(40));
-        const int switchSize = juce::jmin(px(40), switchArea.getWidth() - px(6));
+        auto switchArea = cell.removeFromTop(px(44));
+        const int switchSize = juce::jmin(px(44), switchArea.getWidth() - px(4));
         slotFootswitches[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, switchSize, switchSize)
                 .withCentre(switchArea.getCentre()));
