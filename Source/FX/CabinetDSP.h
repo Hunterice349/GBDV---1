@@ -16,6 +16,12 @@ public:
         float levelDb = 0.0f;
         float mix = 1.0f;
         bool enabled = false;
+        float micAGainDb = 0.0f;
+        float micBGainDb = 0.0f;
+        float micAPosition = 0.35f;
+        float micBPosition = 0.65f;
+        bool micAEnabled = true;
+        bool micBEnabled = true;
     };
 
     void prepare(double sampleRate, int maximumChannels) noexcept;
@@ -38,6 +44,7 @@ private:
     int channelLimit = 2;
     int rampSamples = 882;
     SmoothedValue driveGain, lowCut, highCut, presence, micBlend, micPosition, outputGain, wetMix;
+    SmoothedValue micAGain, micBGain, micAPan, micBPan, micAOn, micBOn;
     float previousA[2] {}, previousB[2] {};
     float highPassA[2] {}, highPassB[2] {};
     float lowPassA[2] {}, lowPassB[2] {};
