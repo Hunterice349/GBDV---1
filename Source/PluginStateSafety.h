@@ -121,9 +121,14 @@ inline constexpr bool appendPedal(PedalChainLayout& layout, int effect) noexcept
 
     std::size_t found = layout.activeCount;
     while (found < layout.order.size() && layout.order[found] != effect) ++found;
-    if (found == layout.order.size()) return false;
 
-    std::swap(layout.order[layout.activeCount], layout.order[found]);
+    // The packed order stores ten of the thirteen available effects. When a
+    // newly added effect is not currently represented, replace the first
+    // inactive entry; this keeps the ten-slot permutation valid.
+    if (found < layout.order.size())
+        std::swap(layout.order[layout.activeCount], layout.order[found]);
+    else
+        layout.order[layout.activeCount] = effect;
     layout.mixValues[layout.activeCount] = 100.0f;
     layout.enabledMask |= static_cast<std::uint16_t>(1u << layout.activeCount);
     layout.activeMask |= static_cast<std::uint32_t>(1u << effect);
