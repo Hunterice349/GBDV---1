@@ -53,13 +53,13 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     : skinDirectory(std::move(directory))
 {
     setOpaque(false);
-    heading.setText("ONE SKIN LIBRARY  /  FACTORY + IMPORTED", juce::dontSendNotification);
+    heading.setText("SKINS", juce::dontSendNotification);
     heading.setJustificationType(juce::Justification::centred);
     heading.setColour(juce::Label::textColourId, juce::Colours::white);
     heading.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
     addAndMakeVisible(heading);
 
-    searchEditor.setTextToShowWhenEmpty("SEARCH NAME, COLLECTION, GENRE OR MOOD",
+    searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS, PRESETS OR COLLECTIONS",
                                          juce::Colour(0xff9d929a));
     searchEditor.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff100e13));
     searchEditor.setColour(juce::TextEditor::textColourId, juce::Colours::white);
@@ -69,18 +69,6 @@ SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
     searchEditor.setInputRestrictions(96);
     searchEditor.onTextChange = [this] { updateVisibleEntries(); };
     addAndMakeVisible(searchEditor);
-
-    categorySelector.addItem("ALL SKINS", 1);
-    categorySelector.addItem("FACTORY  /  114", 2);
-    categorySelector.addItem("IMPORTED", 3);
-    categorySelector.addItem("COLLECTIONS & PROJECTS", 4);
-    categorySelector.addItem("GENRES", 5);
-    categorySelector.addItem("MOOD", 6);
-    categorySelector.addItem("REVIEWED", 7);
-    categorySelector.addItem("AWAITING REVIEW", 8);
-    categorySelector.setSelectedId(1, juce::dontSendNotification);
-    categorySelector.onChange = [this] { updateVisibleEntries(); };
-    addAndMakeVisible(categorySelector);
 
     resultCountLabel.setJustificationType(juce::Justification::centredRight);
     resultCountLabel.setColour(juce::Label::textColourId, juce::Colour(0xffd5a5b2));
@@ -122,7 +110,16 @@ void SkinGalleryComponent::refresh()
     entries.clear();
     previewCache.clear();
 
-    // The embedded JSON is the single source of truth for all factory artwork.
+    // Built-in finishes and photo artwork share one browser and one selection flow.
+    static constexpr const char* builtInNames[] {
+        "IRONWORKS", "NEON EMBER", "AURORA", "CYBER PULSE", "GOTHIC STREET",
+        "PUNK RIOT", "SKATE UNDERGROUND", "DOOM RITUAL", "BLACK ELECTRON", "PORCELAIN STUDIO"
+    };
+    for (int i = 0; i < 10; ++i)
+        entries.push_back({ builtInNames[i], {}, i + 1, nullptr, 0,
+                            "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
+
+    // The embedded JSON is the single source of truth for all 114 factory artworks.
     const char* catalogueData = nullptr;
     int catalogueSize = 0;
     for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
