@@ -158,7 +158,7 @@ jobs:
         run: |
           cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release "-DPython3_EXECUTABLE=$env:GBDV_PYTHON_EXECUTABLE"
 
-      - name: Build VST3 and DSP tests
+      - name: Build VST3 and Germanium-Silicon Fuzz DSP tests
         run: cmake --build build --config Release --parallel 2
 
       - name: Run DSP tests
