@@ -469,7 +469,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.setColour(juce::Colour(0xffe6e0d9).withAlpha(0.86f));
         g.fillRoundedRectangle(sticker, 2.0f);
         g.setColour(juce::Colour(0xff17151a));
-        g.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
+        g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
         g.drawFittedText(mark, sticker.toNearestInt().reduced(1), juce::Justification::centred, 1);
     }
 
@@ -657,7 +657,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
 
     colourLabel.setText("MODULE FINISH", juce::dontSendNotification);
     colourLabel.setColour(juce::Label::textColourId, juce::Colour(0xffe6dce0));
-    colourLabel.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
+    colourLabel.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
     addAndMakeVisible(colourLabel);
     colourLabel.setVisible(false); // legacy per-pedal colour picker is intentionally hidden
     const juce::StringArray names { "Crimson", "Amber", "Ocean", "Emerald", "Violet", "Sand", "Graphite", "Pearl" };
@@ -1478,7 +1478,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                           diameter * 0.24f, diameter * 0.24f);
         }
         g.setColour(juce::Colours::white.withAlpha(0.78f));
-        g.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
+        g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
         g.drawFittedText("AMP / CAB", cab.toNearestInt().withTrimmedTop(
             juce::jmax(0, juce::roundToInt(cab.getHeight() - 13.0f))), juce::Justification::centred, 1);
     }
@@ -1503,15 +1503,15 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     content.setBottom(juce::jmin(content.getBottom(), screen.getBottom() - 7.0f));
     const auto textColour = screenAccent.withBrightness(juce::jmax(0.88f, screenAccent.getBrightness()));
     const auto mutedColour = textColour.withAlpha(0.76f);
-    const auto smallBold = juce::Font(juce::FontOptions(11.5f).withStyle("Bold"));
-    const auto normalFont = juce::Font(juce::FontOptions(12.5f).withStyle("Bold"));
+    const auto smallBold = juce::Font(juce::FontOptions(12.2f).withStyle("Bold"));
+    const auto normalFont = juce::Font(juce::FontOptions(13.5f).withStyle("Bold"));
 
     if (displayPage == 0)
     {
         libraryActionBounds = {};
         const int installedCount = getChainEffectCount();
         g.setColour(textColour);
-        g.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
+        g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
         g.drawText(installedCount == 0 ? "EMPTY PEDALBOARD  /  ADD EFFECTS FROM THE LIBRARY"
             : "SIGNAL FLOW  /  " + juce::String(installedCount) + " ACTIVE PEDALS",
             content.removeFromTop(15.0f).toNearestInt(), juce::Justification::centred, false);
@@ -1558,7 +1558,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 auto face = pedalBounds.reduced(7.0f, 5.0f);
                 auto titleStrip = face.removeFromTop(13.0f);
                 g.setColour(textColour);
-                g.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
+                g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
                 g.drawFittedText(name.toUpperCase(), titleStrip.toNearestInt(),
                     juce::Justification::centred, 1);
 
@@ -1613,17 +1613,17 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 g.fillRoundedRectangle(action, 3.0f);
                 g.setColour(textColour.withAlpha(available ? 0.98f : 0.68f));
                 g.drawRoundedRectangle(action, 3.0f, 0.8f);
-                g.setFont(juce::Font(juce::FontOptions(10.4f).withStyle("Bold")));
+                g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
                 g.drawFittedText(actionText, action.toNearestInt().reduced(3, 1),
                     juce::Justification::centred, 1);
 
                 details.removeFromRight(5.0f);
                 g.setColour(textColour);
-                g.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
+                g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
                 g.drawText(category, details.removeFromTop(14.0f).toNearestInt(),
                     juce::Justification::centredLeft, false);
                 g.setColour(textColour);
-                g.setFont(juce::Font(juce::FontOptions(12.4f).withStyle("Bold")));
+                g.setFont(juce::Font(juce::FontOptions(13.5f).withStyle("Bold")));
                 g.drawFittedText(name, details.removeFromTop(20.0f).toNearestInt(),
                     juce::Justification::centredLeft, 1);
                 g.setColour(mutedColour);
@@ -1631,7 +1631,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 g.drawFittedText(description, details.toNearestInt(),
                     juce::Justification::centredLeft, 2);
                 g.setColour(available ? textColour : screenAccent.withBrightness(0.92f));
-                g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+                g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
                 auto statusArea = details.toNearestInt();
                 statusArea = statusArea.removeFromBottom(14);
                 g.drawFittedText(!available ? "PLANNED / DSP NOT AVAILABLE"
@@ -1652,7 +1652,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             g.drawFittedText("CATEGORY  /  " + heading, categoryCard.toNearestInt().reduced(8, 2),
                 juce::Justification::centred, 1);
             g.setColour(mutedColour);
-            g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+            g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
             auto hintArea = categoryCard.toNearestInt().reduced(8);
             hintArea = hintArea.removeFromBottom(14);
             g.drawFittedText("TURN ALL CATEGORIES TO BROWSE PEDALS IN THIS SECTION",
@@ -1695,7 +1695,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 g.setColour(selected ? accent : mutedColour.withAlpha(0.7f));
                 g.drawRoundedRectangle(node, 2.5f, selected ? 1.2f : 0.6f);
                 g.setColour(textColour);
-                g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+                g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
                 g.drawFittedText(effectName(effect).toUpperCase(),
                     node.toNearestInt().reduced(2, 1), juce::Justification::centred, 1);
             }
