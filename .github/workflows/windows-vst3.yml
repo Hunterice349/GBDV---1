@@ -34,8 +34,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  attestations: write
 
 jobs:
   build-windows:
@@ -215,7 +213,7 @@ jobs:
           SECURITY NOTES
           - The build is scanned with Microsoft Defender in GitHub Actions before packaging.
           - SHA256SUMS.txt contains hashes for the files in this package.
-          - GitHub build provenance is attached to the package by the workflow.
+          - SHA256SUMS.txt allows every packaged file to be integrity-checked.
           - The plug-in is not Authenticode-signed. A clean antivirus scan does not guarantee
             that Windows SmartScreen or every browser will suppress reputation warnings.
           - Never disable antivirus or SmartScreen to install this plug-in.
@@ -283,7 +281,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip
