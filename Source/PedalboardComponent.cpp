@@ -9,12 +9,15 @@ namespace
 juce::Image loadExternalFuzzPedalArtwork()
 {
     // External sidecar: artwork is deliberately not compiled into the VST3.
-    static const juce::Image image = []
+    // Retry while the sidecar is absent: users can install the artwork after
+    // opening the plugin, without needing a new plugin build.
+    static juce::Image image;
+    if (!image.isValid())
     {
         const auto file = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
             .getChildFile("Hunterice Audio/PedalsSkins/Fuzz/Fuzz.png");
-        return SkinImageSafety::loadFromFile(file);
-    }();
+        image = SkinImageSafety::loadFromFile(file);
+    }
     return image;
 }
 
@@ -2029,7 +2032,7 @@ void GBDVPedalboardComponent::resized()
         const int availableWidth = juce::jmax(1, content.getWidth());
         content.removeFromTop(px(16));
         const int availableHeight = juce::jmax(1, content.getHeight());
-        const int tileSize = juce::jmax(1, juce::jmin(px(132), juce::jmin(
+        const int tileSize = juce::jmax(1, juce::jmin(px(190), juce::jmin(
             (availableWidth - gap * (columns - 1)) / columns,
             (availableHeight - gap * (rows - 1)) / juce::jmax(1, rows))));
         const int totalHeight = rows * tileSize + juce::jmax(0, rows - 1) * gap;
