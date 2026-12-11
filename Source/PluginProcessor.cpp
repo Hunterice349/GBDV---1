@@ -1165,8 +1165,8 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         parameters.state.setProperty("customSkinData", validatedCustomSkinData, nullptr);
         parameters.state.setProperty("effectOrderCode",
             static_cast<juce::int64>(effectOrderCode.load(std::memory_order_relaxed)), nullptr);
-        parameters.state.setProperty("activeEffectMask", static_cast<int>(restoredMask), nullptr);
-        parameters.state.setProperty("slotEnabledMask", static_cast<int>(restoredSlotMask), nullptr);
+        parameters.state.setProperty("activeEffectMask", static_cast<int>(activeEffectMask.load(std::memory_order_relaxed)), nullptr);
+        parameters.state.setProperty("slotEnabledMask", static_cast<int>(slotEnabledMask.load(std::memory_order_relaxed)), nullptr);
 
         for (int i = 0; i < 9; ++i)
         {
