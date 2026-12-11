@@ -50,6 +50,10 @@ juce::Colour accentForPreview(const juce::Image& image, int skinId)
         0xffc3cbd3, 0xffff685d, 0xffc77cff, 0xff70e5ac, 0xffff3658,
         0xffffd34e, 0xff49d8e8, 0xffd6a56c, 0xff9d66ff, 0xffa66a32
     }};
+    if (skinId == 3)
+        return juce::Colour::fromHSV(0.765f, 0.78f, 1.0f, 1.0f);
+    if (skinId == 9)
+        return juce::Colour::fromHSV(0.79f, 0.92f, 1.0f, 1.0f);
     if (skinId >= 1 && skinId <= 10)
         return juce::Colour(builtInAccents[static_cast<std::size_t>(skinId - 1)]);
     if (!image.isValid())
