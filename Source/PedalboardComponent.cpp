@@ -555,7 +555,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
 
     displayLabel.setJustificationType(juce::Justification::centred);
     displayLabel.setColour(juce::Label::textColourId, juce::Colour(0xffffbd72));
-    displayLabel.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+    displayLabel.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
     addAndMakeVisible(displayLabel);
 
     for (auto* button : { &displayPreviousButton, &displayNextButton })
@@ -1472,8 +1472,8 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     content.setBottom(juce::jmin(content.getBottom(), screen.getBottom() - 7.0f));
     const auto textColour = juce::Colour(0xffe7e9f2);
     const auto mutedColour = juce::Colour(0xff8e95a8);
-    const auto smallBold = juce::Font(juce::FontOptions(8.0f).withStyle("Bold"));
-    const auto normalFont = juce::Font(juce::FontOptions(9.0f).withStyle("Bold"));
+    const auto smallBold = juce::Font(juce::FontOptions(9.0f).withStyle("Bold"));
+    const auto normalFont = juce::Font(juce::FontOptions(10.0f).withStyle("Bold"));
 
     if (displayPage == 0)
     {
@@ -1827,9 +1827,9 @@ void GBDVPedalboardComponent::resized()
     displayPreviousButton.setBounds(top.removeFromLeft(px(24)).reduced(px(1), px(2)));
     displayNextButton.setBounds(top.removeFromRight(px(24)).reduced(px(1), px(2)));
     displayLabel.setBounds(top.reduced(px(2), 0));
-    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(72))
+    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(112))
         .expanded(px(3), px(2));
-    area.removeFromTop(px(74));
+    area.removeFromTop(px(116));
     area.removeFromTop(px(5));
     auto row = area.removeFromTop(juce::jmin(px(70), area.getHeight() / 2));
     const auto order = processorRef.getEffectOrder();
