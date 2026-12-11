@@ -969,7 +969,8 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
     }
 
     const bool hardwareKey = text == "ADD FX" || text == "DELETE"
-        || text == "MOVE LEFT" || text == "MOVE RIGHT";
+        || text == "MOVE LEFT" || text == "MOVE RIGHT"
+        || text == "PAGE PREV" || text == "PAGE NEXT";
     if (!hardwareKey)
     {
         juce::LookAndFeel_V4::drawButtonBackground(g, button, backgroundColour, highlighted, down);
@@ -1689,10 +1690,14 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     configureHardwareKey(removeFxButton, "Delete the effect selected by CHAIN SELECT from the active chain");
     configureHardwareKey(moveLeftButton, "Move the selected effect one place earlier in the chain");
     configureHardwareKey(moveRightButton, "Move the selected effect one place later in the chain");
+    configureHardwareKey(screenPreviousButton, "Show the previous main display page");
+    configureHardwareKey(screenNextButton, "Show the next main display page");
     addFxButton.onClick = [this] { pedalboard.addSelectedLibraryEffect(); refreshHardwareControls(); };
     removeFxButton.onClick = [this] { pedalboard.removeSelectedEffectFromChain(); refreshHardwareControls(); };
     moveLeftButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(-1); refreshHardwareControls(); };
     moveRightButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(1); refreshHardwareControls(); };
+    screenPreviousButton.onClick = [this] { pedalboard.stepDisplayPage(-1); };
+    screenNextButton.onClick = [this] { pedalboard.stepDisplayPage(1); };
 
     masterSwitch.setName("master-footswitch");
     masterSwitch.setButtonText(juce::String());
@@ -1740,7 +1745,8 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
     chainKnob.setLookAndFeel(nullptr);
-    for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton, &masterSwitch, &skinGalleryButton })
+    for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton,
+                          &screenPreviousButton, &screenNextButton, &masterSwitch, &skinGalleryButton })
         button->setLookAndFeel(nullptr);
 }
 
@@ -2009,7 +2015,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b.setColour(juce::TextButton::textColourOffId, text.withAlpha(0.82f));
         b.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
-    for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton })
+    for (auto* b : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton,
+                     &screenPreviousButton, &screenNextButton })
     {
         b->setColour(juce::TextButton::buttonColourId, panelFor(skin).brighter(0.10f));
         b->setColour(juce::TextButton::textColourOffId, text);
@@ -2095,7 +2102,9 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
                              static_cast<juce::Component*>(&addFxButton),
                              static_cast<juce::Component*>(&removeFxButton),
                              static_cast<juce::Component*>(&moveLeftButton),
-                             static_cast<juce::Component*>(&moveRightButton) })
+                             static_cast<juce::Component*>(&moveRightButton),
+                             static_cast<juce::Component*>(&screenPreviousButton),
+                             static_cast<juce::Component*>(&screenNextButton) })
         component->setVisible(true);
 
     if (!powered && skinGallery != nullptr)
@@ -2259,21 +2268,12 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
-    auto actionRow = area.removeFromTop(px(34));
-    const int actionWidth = actionRow.getWidth() / 4;
-    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(2), px(1)));
-    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(2), px(1)));
-    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(2), px(1)));
-    moveRightButton.setBounds(actionRow.reduced(px(2), px(1)));
-
-    area.removeFromTop(px(5));
-    auto hardware = area.reduced(px(4), 0);
+    auto hardware = area.removeFromTop(px(166)).reduced(px(4), 0);
     const int cellWidth = hardware.getWidth() / 8;
-    const int labelHeight = px(16);
-    const int knobSize = px(66);
-    const int selectorKnobSize = px(82);
-    const int groupHeight = labelHeight + selectorKnobSize;
-    const int groupTop = hardware.getY() + juce::jmax(0, (hardware.getHeight() - groupHeight) / 2);
+    const int labelHeight = px(15);
+    const int knobSize = px(58);
+    const int selectorKnobSize = px(70);
+    const int groupTop = hardware.getY();
     const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
 
     for (int i = 0; i < 8; ++i)
@@ -2302,9 +2302,22 @@ void UniversalFXEngineAudioProcessorEditor::resized()
             auto& knob = encoders[slot];
             knob.setBounds(knobBounds);
             const int valueBoxWidth = juce::jmax(px(34), juce::jmin(px(56), col.getWidth() - px(4)));
-            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(15));
+            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(14));
         }
     }
+
+    auto utilityArea = juce::Rectangle<int>(hardware.getX(),
+        hardware.getY() + labelHeight + selectorKnobSize + px(2),
+        cellWidth * 2, px(66));
+    auto utilityRow = utilityArea.removeFromTop(px(21));
+    addFxButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
+    removeFxButton.setBounds(utilityRow.reduced(px(2), px(1)));
+    utilityRow = utilityArea.removeFromTop(px(21));
+    moveLeftButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
+    moveRightButton.setBounds(utilityRow.reduced(px(2), px(1)));
+    utilityRow = utilityArea.removeFromTop(px(22));
+    screenPreviousButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
+    screenNextButton.setBounds(utilityRow.reduced(px(2), px(1)));
 
     area.removeFromTop(px(5));
     auto mixArea = area.removeFromTop(px(136)).reduced(px(2), 0);
