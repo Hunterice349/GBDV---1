@@ -73,8 +73,8 @@ private:
     void applyKnobStyle(GBDVKnobSlider& knob, int styleIndex);
     void applyKnobStyleToAll(int styleIndex);
     int getKnobStyleIndex(const GBDVKnobSlider& knob) const noexcept;
-    static constexpr int baseWidth = 1160;
-    static constexpr int baseHeight = 760;
+    static constexpr int baseWidth = 1320;
+    static constexpr int baseHeight = 900;
     static constexpr std::array<int, 6> scaleValues { 50, 60, 70, 80, 90, 100 };
 
     UniversalFXEngineAudioProcessor& processorRef;
@@ -103,6 +103,7 @@ private:
     std::array<juce::Label, 6> encoderLabels;
     std::array<juce::Slider, 10> slotMixSliders;
     std::array<juce::Label, 10> slotMixLabels;
+    std::array<juce::TextButton, 10> slotFootswitches;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 10> slotMixAttachments;
     juce::TextButton parameterPageButton { "PARAMS 1/1" };
     int lastSelectedEffect = -1;
