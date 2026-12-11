@@ -26,6 +26,7 @@ public:
     void selectNextEffect(int direction);
     void selectEffectByIndex(int index);
     void setDisplayMode(bool modularRack);
+    void stepDisplayPage(int direction);
     int getLibraryNavigationCount() const noexcept;
     int getLibraryNavigationPosition() const noexcept;
     juce::String getLibraryNavigationLabel() const;
