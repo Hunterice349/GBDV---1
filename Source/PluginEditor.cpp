@@ -1614,6 +1614,23 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     chainKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(2));
     chainKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
+    screenLabel.setText("SCREEN", juce::dontSendNotification);
+    screenLabel.setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(screenLabel);
+    screenKnob.setName("screen-page-selector");
+    screenKnob.setLookAndFeel(&materialLookAndFeel);
+    screenKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    screenKnob.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    screenKnob.setRange(0, 5, 1);
+    screenKnob.setValue(pedalboard.getDisplayPageIndex(), juce::dontSendNotification);
+    screenKnob.setTooltip("Turn to switch the single display: Pedalboard, Library, Chain, Engine, VU and Spectrum");
+    screenKnob.onValueChange = [this]
+    {
+        pedalboard.selectDisplayPage(juce::roundToInt(screenKnob.getValue()));
+        refreshHardwareControls();
+    };
+    addAndMakeVisible(screenKnob);
+
     for (int i = 0; i < 6; ++i)
     {
         auto& label = encoderLabels[static_cast<std::size_t>(i)];
@@ -1746,6 +1763,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
     categoryKnob.setLookAndFeel(nullptr);
     chainKnob.setLookAndFeel(nullptr);
+    screenKnob.setLookAndFeel(nullptr);
     for (auto* button : { &addFxButton, &removeFxButton, &moveLeftButton, &moveRightButton,
                           &screenPreviousButton, &screenNextButton, &masterSwitch, &skinGalleryButton })
         button->setLookAndFeel(nullptr);
@@ -1870,6 +1888,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     const int pageCount = juce::jmax(1, (parameterCount + 5) / 6);
     parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
     parameterPageButton.setVisible(pageCount > 1);
+    screenKnob.setValue(pedalboard.getDisplayPageIndex(), juce::dontSendNotification);
     parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
@@ -2057,6 +2076,10 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     }
     chainKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.12f));
     chainKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
+    screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
+    screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
+    screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
+    screenLabel.setFont(juce::Font(juce::FontOptions(8.0f * scaleFactor).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -2099,6 +2122,8 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
                              static_cast<juce::Component*>(&categoryKnob),
                              static_cast<juce::Component*>(&chainLabel),
                              static_cast<juce::Component*>(&chainKnob),
+                             static_cast<juce::Component*>(&screenLabel),
+                             static_cast<juce::Component*>(&screenKnob),
                              static_cast<juce::Component*>(&statusLabel),
                              static_cast<juce::Component*>(&addFxButton),
                              static_cast<juce::Component*>(&removeFxButton),
@@ -2256,6 +2281,9 @@ void UniversalFXEngineAudioProcessorEditor::resized()
 
     // One visible SKINS entry opens the unified preset and artwork browser.
     skinGalleryButton.setBounds(header.removeFromRight(px(112)).reduced(px(2)));
+    auto screenControl = header.removeFromRight(px(58));
+    screenLabel.setBounds(screenControl.removeFromTop(px(13)));
+    screenKnob.setBounds(screenControl.withSizeKeepingCentre(px(38), px(38)));
     modeSelector.setBounds({});
     modeLabel.setBounds({});
 
@@ -2268,7 +2296,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto screenArea = area.removeFromTop(px(320));
     // Keep the single display visually inset so the selected skin remains
     // visible around it instead of letting the screen dominate the chassis.
-    const int displayWidth = juce::jmin(screenArea.getWidth() - px(36), px(900));
+    const int displayWidth = juce::jmax(px(1), juce::jmin(screenArea.getWidth() - px(36), px(900)));
     screenArea = screenArea.withSizeKeepingCentre(displayWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
