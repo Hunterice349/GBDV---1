@@ -1525,8 +1525,16 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGallery->onApplyFactory = [this](int skinId)
     {
         processorRef.setUiSkinId(skinId);
-        artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
-        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        if (skinId >= 1 && skinId <= 10)
+        {
+            skinSelector.setSelectedId(skinId, juce::dontSendNotification);
+            artworkSelector.setSelectedId(0, juce::dontSendNotification);
+        }
+        else if (skinId >= 29 && skinId <= 68)
+        {
+            artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
+            skinSelector.setSelectedId(0, juce::dontSendNotification);
+        }
         customSkinFile = {};
         customSkinImage = {};
         processorRef.setCustomSkinData({});
@@ -2067,24 +2075,25 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             g.fillRect(outer.toNearestInt());
         }
     }
-    // User artwork is rendered as a removable chassis decal in the reserved
-    // left-side bay. It never overlaps the display or interactive controls.
+    // Imported artwork uses the same full-chassis treatment as factory photo skins.
+    // Child controls are clipped out so the image never blocks interaction.
     if (customSkinImage.isValid())
     {
-        auto decal = juce::Rectangle<float>(outer.getX() + 20.0f * scaleFactor,
-            outer.getY() + 112.0f * scaleFactor, 112.0f * scaleFactor, 142.0f * scaleFactor);
-        g.setColour(juce::Colours::black.withAlpha(0.62f));
-        g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor, 4.0f * scaleFactor), 5.0f);
-        g.setColour(juce::Colour(0xffded8d2));
-        g.fillRoundedRectangle(decal, 5.0f);
-        g.drawImageWithin(customSkinImage,
-            juce::roundToInt(decal.getX() + 4.0f * scaleFactor),
-            juce::roundToInt(decal.getY() + 4.0f * scaleFactor),
-            juce::roundToInt(decal.getWidth() - 8.0f * scaleFactor),
-            juce::roundToInt(decal.getHeight() - 8.0f * scaleFactor),
-            juce::RectanglePlacement::centred, false);
-        g.setColour(juce::Colours::white.withAlpha(0.62f));
-        g.drawRoundedRectangle(decal, 5.0f, 1.0f);
+        juce::Graphics::ScopedSaveState customArtworkState(g);
+        juce::Path customClip;
+        customClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
+        g.reduceClipRegion(customClip);
+        for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
+        {
+            if (const auto* child = getChildComponent(childIndex))
+                g.excludeClipRegion(child->getBounds());
+        }
+        const auto panelBounds = outer.toNearestInt();
+        g.drawImageWithin(customSkinImage, panelBounds.getX(), panelBounds.getY(),
+            panelBounds.getWidth(), panelBounds.getHeight(),
+            juce::RectanglePlacement::fillDestination, false);
+        g.setColour(juce::Colours::black.withAlpha(0.08f));
+        g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
     }
 
     g.setColour(juce::Colours::black.withAlpha(0.55f));
