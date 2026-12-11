@@ -1347,6 +1347,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 27 ? juce::Colour(0xff57dbe6)
         : skin == 28 ? juce::Colour(0xffd17c54)
         : juce::Colour(0xffff786e);
+    const auto screenAccent = accentOverride.isTransparent() ? accent : accentOverride;
     const auto top = modularRack ? juce::Colour(0xff252333)
         : skin == 9 ? juce::Colour(0xff090514)
         : skin == 10 ? juce::Colour(0xff303941)
@@ -1406,7 +1407,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.fillRoundedRectangle(b, modularRack ? 7.0f : 13.0f);
     g.setColour(juce::Colours::white.withAlpha(0.12f));
     g.drawRoundedRectangle(b.reduced(1.0f), modularRack ? 6.0f : 12.0f, 1.0f);
-    g.setColour(accent.withAlpha(0.68f));
+    g.setColour(screenAccent.withAlpha(0.68f));
     g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
 
     // Patch leads connect the physical pedal tiles to the amp/cab endpoint,
@@ -1428,7 +1429,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         g.setColour(juce::Colours::black.withAlpha(0.92f));
         g.strokePath(cable, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved,
                                                   juce::PathStrokeType::rounded));
-        g.setColour(accent.withAlpha(0.82f));
+        g.setColour(screenAccent.withAlpha(0.82f));
         g.strokePath(cable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
                                                   juce::PathStrokeType::rounded));
     }
@@ -1444,7 +1445,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         g.setColour(juce::Colours::black.withAlpha(0.92f));
         g.strokePath(outputCable, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved,
                                                         juce::PathStrokeType::rounded));
-        g.setColour(accent.withAlpha(0.82f));
+        g.setColour(screenAccent.withAlpha(0.82f));
         g.strokePath(outputCable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
                                                         juce::PathStrokeType::rounded));
     }
@@ -1455,7 +1456,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         g.setGradientFill(juce::ColourGradient(juce::Colour(0xff343b48),
             cab.getTopLeft(), juce::Colour(0xff090b12), cab.getBottomRight(), false));
         g.fillRoundedRectangle(cab, 7.0f);
-        g.setColour(accent.withAlpha(0.70f));
+        g.setColour(screenAccent.withAlpha(0.70f));
         g.drawRoundedRectangle(cab, 7.0f, 1.1f);
         for (int speaker = 0; speaker < 2; ++speaker)
         {
@@ -1464,7 +1465,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             const float y = cab.getY() + 9.0f + speaker * (diameter + 5.0f);
             g.setColour(juce::Colours::black.withAlpha(0.86f));
             g.fillEllipse(x, y, diameter, diameter);
-            g.setColour(accent.withAlpha(0.35f));
+            g.setColour(screenAccent.withAlpha(0.35f));
             g.drawEllipse(x + 2.0f, y + 2.0f, diameter - 4.0f, diameter - 4.0f, 1.0f);
             g.setColour(juce::Colours::white.withAlpha(0.16f));
             g.fillEllipse(x + diameter * 0.38f, y + diameter * 0.38f,
@@ -1484,10 +1485,10 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         screen = displayLabel.getBounds().toFloat().expanded(3.0f, 2.0f);
     g.setColour(juce::Colours::black.withAlpha(0.78f));
     g.fillRoundedRectangle(screen.translated(0.0f, 2.0f), 5.0f);
-    g.setGradientFill(juce::ColourGradient(accent.withAlpha(0.19f), screen.getTopLeft(),
+    g.setGradientFill(juce::ColourGradient(screenAccent.withAlpha(0.19f), screen.getTopLeft(),
         juce::Colour(0xff03050a), screen.getBottomRight(), false));
     g.fillRoundedRectangle(screen, 5.0f);
-    g.setColour(accent.withAlpha(0.72f));
+    g.setColour(screenAccent.withAlpha(0.72f));
     g.drawRoundedRectangle(screen, 5.0f, 1.1f);
 
     auto content = screen.withTrimmedTop(
@@ -1611,7 +1612,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                     juce::Justification::centred, 1);
 
                 details.removeFromRight(5.0f);
-                g.setColour(accent.withAlpha(0.9f));
+                g.setColour(screenAccent.withAlpha(0.9f));
                 g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
                 g.drawText(category, details.removeFromTop(9.0f).toNearestInt(),
                     juce::Justification::centredLeft, false);
@@ -1635,10 +1636,10 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         else
         {
             const auto heading = item != nullptr ? item->label.toUpperCase() : "NO LIBRARY ITEMS";
-            g.setColour(accent.withAlpha(0.20f));
+            g.setColour(screenAccent.withAlpha(0.20f));
             auto categoryCard = content.reduced(8.0f, 3.0f);
             g.fillRoundedRectangle(categoryCard, 4.0f);
-            g.setColour(accent.withAlpha(0.9f));
+            g.setColour(screenAccent.withAlpha(0.9f));
             g.drawRoundedRectangle(categoryCard, 4.0f, 1.0f);
             g.setColour(textColour);
             g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
@@ -1775,7 +1776,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             auto bar = juce::Rectangle<float>(
                 content.getX() + static_cast<float>(i) * (barWidth + gap),
                 content.getBottom() - height, barWidth, height);
-            g.setColour(accent.withAlpha(0.28f + 0.72f * level));
+            g.setColour(screenAccent.withAlpha(0.28f + 0.72f * level));
             g.fillRoundedRectangle(bar, 1.0f);
         }
         g.setColour(mutedColour);
