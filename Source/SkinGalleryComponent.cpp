@@ -2,6 +2,7 @@
 #include "SkinImageSafety.h"
 #include <BinaryData.h>
 #include <algorithm>
+#include <array>
 
 namespace
 {
