@@ -208,11 +208,13 @@ jobs:
           if ($null -eq $pluginBytes) { $pluginBytes = 0 }
           $pluginMiB = [math]::Round($pluginBytes / 1MB, 2)
           Write-Host "Uncompressed VST3 bundle size: $pluginBytes bytes ($pluginMiB MiB; hard limit: 5 MiB)."
-          Write-Host "Largest files in the installed bundle:"
+          Write-Host "Largest files in the installed bundle (exact byte counts):"
           $bundleFiles |
             Sort-Object Length -Descending |
-            Select-Object -First 12 FullName, Length |
-            Format-Table -AutoSize | Out-String | Write-Host
+            Select-Object -First 12 |
+            ForEach-Object {
+              Write-Host ("{0,12} bytes  {1}" -f $_.Length, $_.FullName)
+            }
           if ($pluginBytes -gt 5MB) {
             throw "VST3 bundle exceeds the strict 5 MiB plug-in size limit."
           }

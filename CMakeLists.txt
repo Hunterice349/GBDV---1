@@ -69,7 +69,21 @@ target_link_libraries(HuntericeRecordsGBDV1
 )
 
 if(MSVC)
-    target_compile_options(HuntericeRecordsGBDV1 PRIVATE /W4 /permissive-)
+    target_compile_options(HuntericeRecordsGBDV1
+        PRIVATE
+            /W4
+            /permissive-
+            # Enable function/data COMDAT sections so the linker can discard
+            # unreachable code and constants in the final Release VST3.
+            $<$<CONFIG:Release>:/Gy>
+            $<$<CONFIG:Release>:/Gw>
+    )
+    target_link_options(HuntericeRecordsGBDV1
+        PUBLIC
+            # Apply to the final JUCE VST3 wrapper link, not only the shared-code target.
+            $<$<CONFIG:Release>:/OPT:REF>
+            $<$<CONFIG:Release>:/OPT:ICF>
+    )
 else()
     target_compile_options(HuntericeRecordsGBDV1 PRIVATE -Wall -Wextra -Wpedantic)
 endif()

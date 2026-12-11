@@ -8,7 +8,7 @@
     "preserveOriginalArtwork": true,
     "preserveDistinctColorVariants": true,
     "doNotInferArtistFromVisualSimilarity": true,
-    "pluginIntegration": "The 114-entry catalogue and original artwork are shipped in a separate external skin library installed at %APPDATA%/Hunterice Audio/GBDV-1/Skins. The VST3 loads only the selected artwork and a small bounded thumbnail cache; UI IDs remain 69-182. Original inbox artwork remains unchanged in the repository and release package. Entries marked pending_visual_review must remain visibly unclassified until individually reviewed.",
+    "pluginIntegration": "The 114-entry catalogue is embedded in the Windows VST3 and is the source of truth for the gallery and chassis selector (UI IDs 69-182). Original inbox artwork remains unchanged in the repository; CI optimizes only its temporary build copy. Legacy archive artwork is retained in source control for rollback but is not embedded in the plugin. Entries marked pending_visual_review must remain visibly unclassified until individually reviewed.",
     "entriesNaming": "All 114 source images have unique display names. Artist/project names are used only where visually explicit; other titles describe the visible artwork without inventing attribution."
   },
   "filters": [
