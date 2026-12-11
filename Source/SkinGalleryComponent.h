@@ -5,6 +5,16 @@
 #include <memory>
 #include <vector>
 
+class SkinPreviewComponent final : public juce::Component
+{
+public:
+    void setImage(const juce::Image& image) { imageToDraw = image; repaint(); }
+    void paint(juce::Graphics& g) override;
+
+private:
+    juce::Image imageToDraw;
+};
+
 class SkinGalleryComponent final : public juce::Component,
                                    private juce::ListBoxModel
 {
@@ -50,7 +60,7 @@ private:
     juce::TextEditor searchEditor;
     juce::Label resultCountLabel;
     juce::ListBox imageList { "SKINS", this };
-    juce::ImageComponent previewImage;
+    SkinPreviewComponent previewImage;
     juce::Label heading, previewCaption;
     juce::TextButton applyButton { "APPLY SKIN" };
     juce::TextButton closeButton { "CLOSE" };

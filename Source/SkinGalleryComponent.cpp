@@ -42,6 +42,32 @@ juce::Image makeBuiltInPreview(int skinId, const juce::String& name)
     g.fillEllipse(151.0f, 135.0f, 18.0f, 18.0f);
     return preview;
 }
+
+void drawSkinArtwork(juce::Graphics& g, const juce::Image& image,
+                     juce::Rectangle<int> destination)
+{
+    if (!image.isValid() || destination.isEmpty())
+        return;
+
+    juce::Graphics::ScopedSaveState state(g);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+
+    // A restrained full-bleed layer fills the panel; the complete original image
+    // is then drawn above it, contained at full opacity and never cropped.
+    g.setOpacity(0.34f);
+    g.drawImageWithin(image, destination.getX(), destination.getY(),
+                      destination.getWidth(), destination.getHeight(),
+                      juce::RectanglePlacement::fillDestination, false);
+    g.setOpacity(1.0f);
+    g.drawImageWithin(image, destination.getX(), destination.getY(),
+                      destination.getWidth(), destination.getHeight(),
+                      juce::RectanglePlacement::centred, false);
+}
+}
+
+void SkinPreviewComponent::paint(juce::Graphics& g)
+{
+    drawSkinArtwork(g, imageToDraw, getLocalBounds());
 }
 
 SkinGalleryComponent::SkinGalleryComponent()
@@ -49,8 +75,8 @@ SkinGalleryComponent::SkinGalleryComponent()
     setOpaque(false);
     heading.setText("SKINS", juce::dontSendNotification);
     heading.setJustificationType(juce::Justification::centred);
-    heading.setColour(juce::Label::textColourId, juce::Colours::white);
-    heading.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
+    heading.setColour(juce::Label::textColourId, juce::Colour(0xffe0e4e9));
+    heading.setFont(juce::Font(juce::FontOptions(22.0f).withStyle("Bold")));
     addAndMakeVisible(heading);
 
     searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS, PRESETS OR COLLECTIONS",
@@ -59,36 +85,35 @@ SkinGalleryComponent::SkinGalleryComponent()
     searchEditor.setColour(juce::TextEditor::textColourId, juce::Colours::white);
     searchEditor.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff67404e));
     searchEditor.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colour(0xffc36a83));
-    searchEditor.setFont(juce::Font(juce::FontOptions(13.0f)));
+    searchEditor.setFont(juce::Font(juce::FontOptions(15.0f)));
     searchEditor.setInputRestrictions(96);
     searchEditor.onTextChange = [this] { updateVisibleEntries(); };
     addAndMakeVisible(searchEditor);
 
     resultCountLabel.setJustificationType(juce::Justification::centredRight);
-    resultCountLabel.setColour(juce::Label::textColourId, juce::Colour(0xffd5a5b2));
-    resultCountLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    resultCountLabel.setColour(juce::Label::textColourId, juce::Colour(0xffcbd1d9));
+    resultCountLabel.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(resultCountLabel);
 
-    imageList.setRowHeight(88);
+    imageList.setRowHeight(96);
     imageList.setColour(juce::ListBox::backgroundColourId, juce::Colour(0xff101015));
     imageList.setColour(juce::ListBox::outlineColourId, juce::Colour(0xff51434b));
     imageList.setOutlineThickness(1);
     addAndMakeVisible(imageList);
 
-    previewImage.setImagePlacement(juce::RectanglePlacement::centred);
     addAndMakeVisible(previewImage);
     previewCaption.setJustificationType(juce::Justification::centred);
-    previewCaption.setColour(juce::Label::textColourId, juce::Colour(0xffffd6dc));
-    previewCaption.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    previewCaption.setColour(juce::Label::textColourId, juce::Colour(0xffd9dee5));
+    previewCaption.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     previewCaption.setText("SELECT SKIN TO PREVIEW", juce::dontSendNotification);
     addAndMakeVisible(previewCaption);
 
     for (auto* button : { &applyButton, &closeButton })
     {
-        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xfff2f0f1));
-        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffffdfe5));
-        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff29252b));
-        button->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff302a33));
+        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff713b50));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffe0e4e9));
+        button->setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffffff));
         addAndMakeVisible(button);
     }
     applyButton.onClick = [this] { applySelected(); };
@@ -109,6 +134,114 @@ void SkinGalleryComponent::refresh()
     for (int i = 0; i < 10; ++i)
         entries.push_back({ builtInNames[i], i + 1, nullptr, 0,
                             "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
+
+    // Preserve the original 40 factory photos and their stable UI IDs (29..68).
+    static constexpr std::array<const char*, 40> legacyFileNames {{
+        "08a820fc79158054746f1126e5e61c6c.jpg",
+        "0cd44c88aec7a54237a2d8db14fb6207.jpg",
+        "0ff4ae6b71b4974c4d99f2e39942544b.jpg",
+        "10f63a9b42612201c588e736003883ed.jpg",
+        "1364b4049517aa1f927f74786593a616.jpg",
+        "19bbee7d8524a2f9ff71b7febfc66006.jpg",
+        "200b5993857bfd700872acc40171624f.jpg",
+        "2c5ec09337235e3ab07aac7e4514f2eb.jpg",
+        "312aef71d722d085349ae6d37c02ea75.jpg",
+        "3cca208286e6af663a973c5d8b116a94.jpg",
+        "3d1510c86574ab238bee223436e38a62.jpg",
+        "3d39d80a46d36fbab066dd5b5d895fb2.jpg",
+        "3ed39890c50493ef41660ea8fe2ccb76.jpg",
+        "52700343d80f64f92e3bb0ef14732a1e.jpg",
+        "532e9df350e4a048b3463551e3d78dc7.jpg",
+        "6a4c495661d6041d3e8719b7bf965802.jpg",
+        "6b30cef178658f831a8550603206e75a.jpg",
+        "73715aab40b5db6910a26f16e44cafba.jpg",
+        "7de2432e60623f6c4e9795a869259723.jpg",
+        "7eb837b4cc3b5626521c3b763cde8abd.jpg",
+        "80dc44bd930febe4474161fd0af6a909.jpg",
+        "8a4addf89d6629d22bd6314284c5cac7.jpg",
+        "9dbdf7d6aa56b8dc987b7cfe1d38af16.jpg",
+        "9e90b5d8f8799d8166bdff8215ed9763.jpg",
+        "a4de25b2c11b26762a793951f81c4f1d.jpg",
+        "a9d01a78be0bd1cfd0e8a00ec7840186.jpg",
+        "aade6bb2ec10a595994a0802953ae21c.jpg",
+        "ad4c82f134465ddefcbc4c2ab2ca963a.jpg",
+        "b25c4fd0bce33a827183f94f94976cdd.jpg",
+        "b27012f6cc56394d7fa2bbb8dffd21ec.jpg",
+        "b322396ddf7094ee0c5ad4127c3372f2.jpg",
+        "c2626abc280936aa6072a743353bd6e6.jpg",
+        "d142abab1082b92b23bc9b6b075efb2f.jpg",
+        "d4da317814bb24824b22df08e6b2bf14.jpg",
+        "d6520215b83965483a2cd3820f88a123.jpg",
+        "d66b08121c1f6343931c29767e09b0a9.jpg",
+        "d7e88b6050414d117a1168a0d4af97dc.jpg",
+        "dbc9be59f2308b64f6eedfeb7a88d7d2.jpg",
+        "e8ca7c6f51eb137988299f663bf36b1a.jpg",
+        "f8e777ed2de4a28e9487e64bd67a3768.jpg"
+    }};
+    static constexpr std::array<const char*, 40> legacyDisplayNames {{
+        "WITCH HOUSE / UNDERGROUND",
+        "CRYSTAL CASTLES / X-RAY",
+        "POP-PUNK / EMO LOGOS",
+        "EMO SKETCH / ALT",
+        "INDUSTRIAL / CYBER",
+        "GOTHIC METAL / LOGOS",
+        "DARK SYNTH / SKULL",
+        "GOTH / POST-PUNK ARCHIVE",
+        "MARILYN MANSON / PORTRAITS",
+        "WITCH HOUSE / GLITCH",
+        "MARILYN MANSON / HOLY WOOD",
+        "PUNK / INDUSTRIAL STREET",
+        "INDUSTRIAL / GAS MASK",
+        "GOTHIC TV / RITUAL",
+        "VIOLET / MEDICAL DREAMCORE",
+        "ALT ROCK / POP-PUNK LOGOS",
+        "PASTEL GOTH / WITCH HOUSE",
+        "EVANESCENCE / BLUE",
+        "EVANESCENCE / STARS",
+        "EVANESCENCE / GOTHIC",
+        "EVANESCENCE / DARK BLUE",
+        "BIOMECH / INDUSTRIAL",
+        "MARILYN MANSON / GREEN",
+        "INDUSTRIAL / HARDWARE",
+        "INDUSTRIAL / BAND LOGOS",
+        "DARK ROMANTIC / CLASSICAL",
+        "DARK GOTHIC PORTRAIT",
+        "DARKWAVE / POST-PUNK LOGOS",
+        "GOTH / BUTTERFLY",
+        "WITCH HOUSE / DREAMCORE",
+        "DREAMCORE / LIMINAL",
+        "CRYSTAL CASTLES / ARCHIVE",
+        "EVANESCENCE / GOTHIC ARCHIVE",
+        "ROCK / GRUNGE",
+        "CRYSTAL CASTLES / BLUE",
+        "DARK GOTHIC / MOON",
+        "SISTERS OF MERCY / GOTHIC",
+        "GOTHIC SKELETON / ETCHING",
+        "POST-HARDCORE / EMO",
+        "GOTHIC / OCCULT GREEN"
+    }};
+    for (std::size_t i = 0; i < legacyFileNames.size(); ++i)
+    {
+        const char* data = nullptr;
+        int dataSize = 0;
+        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        {
+            const auto* original = BinaryData::originalFilenames[resource];
+            if (original != nullptr
+                && juce::File(original).getFileName().equalsIgnoreCase(legacyFileNames[i]))
+            {
+                data = BinaryData::getNamedResource(BinaryData::namedResourceList[resource], dataSize);
+                break;
+            }
+        }
+        if (data != nullptr && dataSize > 0)
+        {
+            const auto name = juce::String(legacyDisplayNames[i]);
+            entries.push_back({ name, 29 + static_cast<int>(i), data, dataSize,
+                juce::String("LEGACY FACTORY PHOTO  /  ") + name,
+                "LEGACY FACTORY", {}, {}, true });
+        }
+    }
 
     // The embedded JSON is the single source of truth for all 114 factory artworks.
     const char* catalogueData = nullptr;
@@ -315,6 +448,7 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     if (entryIndex < 0) return;
     const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
     const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
+    const float textScale = juce::jmax(0.68f, uiScale);
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
     auto bounds = juce::Rectangle<int>(0, 0, width, height).reduced(px(5));
     g.setColour(selected ? juce::Colour(0xff4a2635) : juce::Colour(0xff1a171d));
@@ -322,14 +456,13 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     auto preview = bounds.removeFromLeft(px(76)).reduced(px(3));
     const auto thumbnail = getPreviewForEntry(entryIndex);
     if (thumbnail.isValid())
-        g.drawImageWithin(thumbnail, preview.getX(), preview.getY(), preview.getWidth(),
-                          preview.getHeight(), juce::RectanglePlacement::centred, false);
-    g.setColour(juce::Colours::white.withAlpha(0.92f));
-    g.setFont(juce::Font(juce::FontOptions(13.0f * uiScale).withStyle("Bold")));
+        drawSkinArtwork(g, thumbnail, preview);
+    g.setColour(juce::Colour(0xffe0e4e9));
+    g.setFont(juce::Font(juce::FontOptions(15.0f * textScale).withStyle("Bold")));
     g.drawText(entry.name, bounds.reduced(px(8), 0).withTrimmedBottom(px(28)),
                juce::Justification::centredLeft, true);
-    g.setColour(juce::Colour(0xffb9aab2));
-    g.setFont(juce::Font(juce::FontOptions(10.0f * uiScale)));
+    g.setColour(juce::Colour(0xffc1c7d0));
+    g.setFont(juce::Font(juce::FontOptions(12.0f * textScale)));
     const auto detail = entry.factorySkinId >= 1 && entry.factorySkinId <= 10
         ? juce::String("BUILT-IN FACTORY FINISH") : entry.categorySummary;
     g.drawText(detail, bounds.reduced(px(8), 0).withTrimmedTop(px(43)),
@@ -415,7 +548,7 @@ void SkinGalleryComponent::resized()
     auto previewArea = panel.removeFromRight(juce::jmax(px(220), panel.getWidth() * 2 / 5));
     panel.removeFromRight(px(16));
     imageList.setBounds(panel);
-    imageList.setRowHeight(px(88));
+    imageList.setRowHeight(px(96));
     auto previewContent = previewArea.reduced(px(14));
     previewCaption.setBounds(previewContent.removeFromBottom(px(42)));
     previewContent.removeFromBottom(px(6));
