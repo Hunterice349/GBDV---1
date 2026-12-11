@@ -77,10 +77,18 @@ private:
         PedalTile(GBDVPedalboardComponent& owner, int effectIndex);
         void paint(juce::Graphics&) override;
         void mouseDown(const juce::MouseEvent&) override;
+        void mouseDrag(const juce::MouseEvent&) override;
+        void mouseUp(const juce::MouseEvent&) override;
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
         void refresh();
     private:
+        juce::RangedAudioParameter* getFuzzParameter(int index) const noexcept;
+        juce::Rectangle<float> getFuzzKnobBounds(int index) const noexcept;
+        juce::Rectangle<float> getFuzzFootswitchBounds() const noexcept;
         GBDVPedalboardComponent& owner;
         int effectIndex;
+        int draggedFuzzParameter=-1;
+        float dragStartY=0.0f,dragStartNormalised=0.0f;
     };
 
     void selectEffect(int effectIndex);

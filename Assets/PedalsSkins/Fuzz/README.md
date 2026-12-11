@@ -1,12 +1,16 @@
-# Fuzz pedal — first reference
+# Fuzz pedal reference
 
-Place the first Fuzz pedal image in this folder.
+`Fuzz.png` is a development reference only. It is intentionally not listed in
+`CMakeLists.txt`, not passed to `juce_add_binary_data`, and not loaded by the
+plugin at runtime.
 
-The initial control layout described by the user:
-- `FUZZ` — distortion amount / character control.
-- `VOLUME` — output level.
-- One footswitch — effect on/off.
+The Fuzz pedal face is drawn procedurally with JUCE graphics. The visible
+controls are FUZZ (transistor-stage saturation), VOLUME (output level), and
+the footswitch (the existing Fuzz enable parameter).
 
-The image will be inspected before implementation. We will identify the likely pedal/model where possible, then audit the existing plugin's parameter, slot, bypass, state, and DSP architecture before deciding what must change. Do not assume the reference image alone proves the circuit topology.
+The legacy `fuzzTone` APVTS parameter remains for older saved sessions and
+automation, but is no longer shown as a third physical control.
 
-Suggested filename: `Fuzz_reference.png` (or keep your already chosen filename).
+The DSP is a lightweight sample-rate-aware two-stage transistor-style model
+inspired by the Fuzz Face topology. It is an approximation, not a claim of
+measured hardware equivalence.

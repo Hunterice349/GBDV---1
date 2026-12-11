@@ -448,13 +448,13 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::ParameterID { "enabled", 1 }, "Overdrive Enabled", true));
 
     layout.add(std::make_unique<FloatParameter>(
-        juce::ParameterID { "fuzzDrive", 1 }, "Fuzz Drive",
+        juce::ParameterID { "fuzzDrive", 1 }, "Fuzz",
         juce::NormalisableRange<float>(0.0f, 48.0f, 0.01f), 24.0f));
     layout.add(std::make_unique<FloatParameter>(
-        juce::ParameterID { "fuzzTone", 1 }, "Fuzz Tone",
+        juce::ParameterID { "fuzzTone", 1 }, "Fuzz Tone (legacy)",
         juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.55f));
     layout.add(std::make_unique<FloatParameter>(
-        juce::ParameterID { "fuzzLevel", 1 }, "Fuzz Level",
+        juce::ParameterID { "fuzzLevel", 1 }, "Volume",
         juce::NormalisableRange<float>(-24.0f, 12.0f, 0.01f), 0.0f));
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "fuzzMix", 1 },

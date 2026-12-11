@@ -107,6 +107,22 @@ void testStereoChannelsRemainIndependent()
         require(std::abs(sample) < 1.0e-7f, "Fuzz must not leak left channel into right channel");
 }
 
+void testFuzzAndVolumeControlsChangeTheSignal()
+{
+    constexpr int n=8192;std::vector<float> a(n),b(n);
+    for(int i=0;i<n;++i){const float v=.28f*std::sin(6.28318530717958647692f*440.0f*i/48000.0f);a[i]=b[i]=v;}
+    ufx::FuzzDSP low,high;low.prepare(48000,1);high.prepare(48000,1);
+    low.setParameters({6,.55f,0,1,true});high.setParameters({42,.55f,0,1,true});
+    float* ap[]={a.data()};float* bp[]={b.data()};low.processBlock(ap,1,n);high.processBlock(bp,1,n);
+    double diff=0;for(int i=1024;i<n;++i)diff+=std::abs(static_cast<double>(a[i]-b[i]));
+    require(diff>1.0,"FUZZ control must change transistor-stage saturation");
+    std::vector<float> q(n),l(n);
+    for(int i=0;i<n;++i){const float v=.25f*std::sin(6.28318530717958647692f*330.0f*i/48000.0f);q[i]=l[i]=v;}
+    ufx::FuzzDSP quiet,loud;quiet.prepare(48000,1);loud.prepare(48000,1);
+    quiet.setParameters({30,.55f,-12,1,true});loud.setParameters({30,.55f,6,1,true});
+    float* qp[]={q.data()};float* lp[]={l.data()};quiet.processBlock(qp,1,n);loud.processBlock(lp,1,n);
+    require(std::abs(l.back())>std::abs(q.back())*2.0f,"VOLUME control must change output level");
+}
 void testSilenceRemainsSilent()
 {
     ufx::FuzzDSP dsp;
@@ -148,6 +164,7 @@ int main()
     testFuzzChangesSignalAndRemainsFinite();
     testInvalidValuesCannotPropagateNan();
     testStereoChannelsRemainIndependent();
+    testFuzzAndVolumeControlsChangeTheSignal();
     testSilenceRemainsSilent();
 
     std::cout << "All Fuzz DSP tests passed.\n";
