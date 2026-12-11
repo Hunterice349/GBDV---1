@@ -97,6 +97,14 @@ void SkinGalleryComponent::refresh()
         "GOTHIC SKELETON / ETCHING", "POST-HARDCORE / EMO", "GOTHIC / OCCULT GREEN"
     }};
 
+    // Chassis finishes are part of the same library as photographic artwork.
+    static constexpr std::array<const char*, 10> chassisNames {{
+        "IRONWORKS", "NEON EMBER", "AURORA", "CYBER PULSE", "GOTHIC STREET",
+        "PUNK RIOT", "SKATE UNDERGROUND", "DOOM RITUAL", "BLACK ELECTRON", "PORCELAIN STUDIO"
+    }};
+    for (int i = 0; i < static_cast<int>(chassisNames.size()); ++i)
+        entries.push_back({ chassisNames[static_cast<std::size_t>(i)], {}, i + 1, nullptr, 0 });
+
     // Factory skins are previewable and selectable, but never deletable.
     for (std::size_t skin = 0; skin < factoryNames.size(); ++skin)
     {
@@ -160,7 +168,23 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
 
     const auto& entry = entries[static_cast<std::size_t>(row)];
     juce::Image image;
-    if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
+    if (entry.factorySkinId >= 1 && entry.factorySkinId <= 10
+        && entry.embeddedData == nullptr && !entry.file.existsAsFile())
+    {
+        static constexpr std::array<juce::uint32, 10> swatchColours {{
+            0xff39424b, 0xff30191e, 0xff182b35, 0xff162b35, 0xff2b2029,
+            0xff34232a, 0xff292a30, 0xff211d24, 0xff11151b, 0xffe6e1dc
+        }};
+        image = juce::Image(juce::Image::RGB, 320, 180, true);
+        juce::Graphics swatch(image);
+        const auto base = juce::Colour(swatchColours[static_cast<std::size_t>(entry.factorySkinId - 1)]);
+        swatch.setGradientFill(juce::ColourGradient(base.brighter(0.25f), 0.0f, 0.0f,
+            base.darker(0.35f), 320.0f, 180.0f, false));
+        swatch.fillAll();
+        swatch.setColour(juce::Colours::white.withAlpha(0.22f));
+        swatch.drawRoundedRectangle(juce::Rectangle<float>(8.0f, 8.0f, 304.0f, 164.0f), 12.0f, 2.0f);
+    }
+    else if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
     {
         image = juce::ImageFileFormat::loadFrom(
             entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));

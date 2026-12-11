@@ -9,7 +9,7 @@ juce::String effectName(int index)
 {
     static const juce::StringArray names {
         "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
-        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ"
+        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ", "COMPRESSOR"
     };
     return names[juce::jlimit(0, names.size() - 1, index)];
 }
@@ -26,6 +26,8 @@ juce::StringArray parameterIds(int index)
                                   "cabMicBlend", "cabMicPosition", "cabLevel", "cabMix" };
     if (index == 11) return { "eqLow", "eqMidGain", "eqMidFrequency", "eqMidQ",
                               "eqHigh", "eqOutput", "eqMix" };
+    if (index == 12) return { "compThreshold", "compRatio", "compAttack", "compRelease",
+                              "compKnee", "compMakeup", "compMix" };
     if (index >= 4 && index <= 9)
     {
         const auto prefix = modPrefixes[index - 4];
@@ -42,6 +44,7 @@ juce::StringArray parameterNames(int index)
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
                                 "MIC BLEND", "MIC POSITION", "LEVEL", "MIX" };
     if (index == 11) return { "LOW", "MID", "FREQ", "Q", "HIGH", "OUTPUT", "MIX" };
+    if (index == 12) return { "THRESH", "RATIO", "ATTACK", "RELEASE", "KNEE", "MAKEUP", "MIX" };
     if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 9) return { "TIME", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
@@ -550,10 +553,25 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     sectionTitle.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(sectionTitle);
 
-    displayLabel.setJustificationType(juce::Justification::centredRight);
+    displayLabel.setJustificationType(juce::Justification::centred);
     displayLabel.setColour(juce::Label::textColourId, juce::Colour(0xffffbd72));
-    displayLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    displayLabel.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
     addAndMakeVisible(displayLabel);
+
+    for (auto* button : { &displayPreviousButton, &displayNextButton })
+    {
+        button->setClickingTogglesState(false);
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff30242d));
+        button->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff75404d));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffffc0ad));
+        button->setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        button->setTooltip("Switch OLED display page");
+        addAndMakeVisible(*button);
+    }
+    displayPreviousButton.setTooltip("Previous OLED page: Library, Chain, Engine, VU Meter or Spectrum");
+    displayNextButton.setTooltip("Next OLED page: Library, Chain, Engine, VU Meter or Spectrum");
+    displayPreviousButton.onClick = [this] { setDisplayPage(-1); };
+    displayNextButton.onClick = [this] { setDisplayPage(1); };
 
     librarySearch.setTextToShowWhenEmpty("SEARCH EFFECTS  /  e.g. fuzz, delay, space", juce::Colour(0xff8d8798));
     librarySearch.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff11101a));
@@ -643,7 +661,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     addAndMakeVisible(colourSelector);
     colourSelector.setVisible(false);
 
-    for (int i = 0; i < 12; ++i)
+    for (int i = 0; i < 13; ++i)
     {
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
@@ -695,15 +713,14 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     if (effectId == "fx.time.delay") return 9;
     if (effectId == "fx.amp.cabinet") return 10;
     if (effectId == "fx.eq.parametric") return 11;
+    if (effectId == "fx.dynamics.compressor") return 12;
     return -1;
 }
 
 void GBDVPedalboardComponent::selectEffect(int index)
 {
-    selectedEffect = juce::jlimit(0, 11, index);
-    displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
-        + categorySelector.getText().toUpperCase() + "  >  "
-        + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
+    selectedEffect = juce::jlimit(0, 12, index);
+    updateDisplayText();
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
     refreshTiles();
 }
@@ -848,7 +865,7 @@ void GBDVPedalboardComponent::selectChainEffectPosition(int requestedPosition)
     if (count == 0)
     {
         selectedEffect = 0;
-        displayLabel.setText("PEDALBOARD  /  CHAIN EMPTY", juce::dontSendNotification);
+        updateDisplayText();
         refreshTiles();
         return;
     }
@@ -914,7 +931,7 @@ void GBDVPedalboardComponent::removeSelectedEffectFromChain()
     else
     {
         selectedEffect = 0;
-        displayLabel.setText("PEDALBOARD  /  CHAIN EMPTY", juce::dontSendNotification);
+        updateDisplayText();
         refreshTiles();
     }
 }
@@ -988,12 +1005,162 @@ void GBDVPedalboardComponent::setDisplayMode(bool rack)
     sectionTitle.setText(modularRack ? "MODULAR RACK  /  PATCH BAY"
                                      : "PEDALBOARD  /  SIGNAL FLOW",
                          juce::dontSendNotification);
-    displayLabel.setText((modularRack ? "RACK  /  " : "PEDALBOARD  /  ")
-        + categorySelector.getText().toUpperCase() + "  >  "
-        + effectName(selectedEffect) + "  /  EDIT MODULE", juce::dontSendNotification);
+    updateDisplayText();
     repaint();
     for (auto& tile : tiles) if (tile) tile->repaint();
     refreshTiles();
+}
+
+void GBDVPedalboardComponent::setDisplayPage(int direction)
+{
+    displayPage = (displayPage + (direction < 0 ? 4 : 1)) % 5;
+    updateDisplayText();
+    repaint();
+}
+
+void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPeak)
+{
+    const auto safePeak = [](float value) noexcept
+    {
+        return std::isfinite(value) ? juce::jlimit(0.0f, 4.0f, value) : 0.0f;
+    };
+    displayPeakLeft = juce::jmax(safePeak(leftPeak), displayPeakLeft * 0.84f);
+    displayPeakRight = juce::jmax(safePeak(rightPeak), displayPeakRight * 0.84f);
+    if (displayPage == 3)
+        updateDisplayText();
+}
+
+void GBDVPedalboardComponent::updateSpectrumTelemetry()
+{
+    constexpr int fftSize = spectrumFftSize;
+    const bool hasSamples = processorRef.copyLatestSpectrumSamples(
+        spectrumInput.data(), fftSize);
+
+    if (hasSamples)
+    {
+        for (int i = 0; i < fftSize; ++i)
+        {
+            const float phase = static_cast<float>(i)
+                / static_cast<float>(fftSize - 1);
+            const float window = 0.5f - 0.5f
+                * std::cos(juce::MathConstants<float>::twoPi * phase);
+            spectrumFftData[static_cast<std::size_t>(i)] = std::complex<float>(
+                spectrumInput[static_cast<std::size_t>(i)] * window, 0.0f);
+        }
+
+        // Compact in-place radix-2 FFT keeps the real spectrum analysis small
+        // without pulling the full JUCE FFT implementation into the VST3.
+        for (unsigned int i = 1, j = 0; i < static_cast<unsigned int>(fftSize); ++i)
+        {
+            unsigned int bit = static_cast<unsigned int>(fftSize) >> 1;
+            for (; (j & bit) != 0; bit >>= 1)
+                j ^= bit;
+            j ^= bit;
+            if (i < j)
+                std::swap(spectrumFftData[i], spectrumFftData[j]);
+        }
+
+        for (unsigned int length = 2; length <= static_cast<unsigned int>(fftSize); length <<= 1)
+        {
+            const float angle = -juce::MathConstants<float>::twoPi
+                / static_cast<float>(length);
+            const std::complex<float> step(std::cos(angle), std::sin(angle));
+            const unsigned int halfLength = length >> 1;
+            for (unsigned int offset = 0; offset < static_cast<unsigned int>(fftSize); offset += length)
+            {
+                std::complex<float> rotation(1.0f, 0.0f);
+                for (unsigned int j = 0; j < halfLength; ++j)
+                {
+                    const auto even = spectrumFftData[offset + j];
+                    const auto odd = spectrumFftData[offset + j + halfLength] * rotation;
+                    spectrumFftData[offset + j] = even + odd;
+                    spectrumFftData[offset + j + halfLength] = even - odd;
+                    rotation *= step;
+                }
+            }
+        }
+
+        const double sampleRate = processorRef.getSampleRate() > 0.0
+            ? processorRef.getSampleRate() : 44100.0;
+        const double minFrequency = 35.0;
+        const double maxFrequency = juce::jmax(
+            minFrequency * 1.1, juce::jmin(18000.0, sampleRate * 0.48));
+        for (std::size_t band = 0; band < spectrumBands.size(); ++band)
+        {
+            const double lowerRatio = static_cast<double>(band)
+                / static_cast<double>(spectrumBands.size());
+            const double upperRatio = static_cast<double>(band + 1)
+                / static_cast<double>(spectrumBands.size());
+            const double lowFrequency = minFrequency
+                * std::pow(maxFrequency / minFrequency, lowerRatio);
+            const double highFrequency = minFrequency
+                * std::pow(maxFrequency / minFrequency, upperRatio);
+            const int firstBin = juce::jlimit(1, fftSize / 2 - 1,
+                static_cast<int>(std::floor(lowFrequency * fftSize / sampleRate)));
+            const int lastBin = juce::jlimit(firstBin + 1, fftSize / 2,
+                static_cast<int>(std::ceil(highFrequency * fftSize / sampleRate)));
+
+            float magnitude = 0.0f;
+            for (int bin = firstBin; bin < lastBin; ++bin)
+                magnitude = juce::jmax(magnitude,
+                    std::abs(spectrumFftData[static_cast<std::size_t>(bin)]));
+
+            const float amplitude = magnitude * (4.0f / static_cast<float>(fftSize));
+            const float decibels = amplitude > 1.0e-6f
+                ? 20.0f * std::log10(amplitude) : -120.0f;
+            const float level = juce::jlimit(0.0f, 1.0f,
+                (decibels + 72.0f) / 72.0f);
+            auto& smoothed = spectrumBands[band];
+            smoothed = juce::jmax(level, smoothed * 0.78f);
+        }
+    }
+    else
+    {
+        for (auto& band : spectrumBands)
+            band *= 0.78f;
+    }
+
+    if (displayPage == 4)
+    {
+        updateDisplayText();
+        repaint();
+    }
+}
+
+void GBDVPedalboardComponent::updateDisplayText()
+{
+    const juce::String workspace = modularRack ? "MODULAR RACK" : "PEDALBOARD";
+    juce::String pageText;
+
+    switch (displayPage)
+    {
+        case 0:
+            if (selectedLibraryNavigationPosition >= 0
+                && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size()))
+            {
+                const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
+                pageText = item.isCategory
+                    ? "EFFECT LIBRARY  /  CATEGORY  /  " + item.label.toUpperCase()
+                    : "EFFECT LIBRARY  /  " + item.label.toUpperCase();
+            }
+            else
+                pageText = "EFFECT LIBRARY  /  NO MATCHES";
+            break;
+        case 1:
+            pageText = "CHAIN SELECT  /  " + effectName(selectedEffect).toUpperCase();
+            break;
+        case 2:
+            pageText = "ENGINE STATUS  /  13 DSP MODULES";
+            break;
+        case 3:
+            pageText = "VU METER  /  POST-CHAIN L + R";
+            break;
+        default:
+            pageText = "SPECTRUM  /  REAL-TIME FFT";
+            break;
+    }
+
+    displayLabel.setText(workspace + "  •  " + pageText, juce::dontSendNotification);
 }
 
 void GBDVPedalboardComponent::rebuildLibrary()
@@ -1058,6 +1225,7 @@ void GBDVPedalboardComponent::updateLibraryStatus()
         || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
     {
         libraryStatus.setText("NO MATCHES  /  TRY ANOTHER SEARCH", juce::dontSendNotification);
+        updateDisplayText();
         return;
     }
 
@@ -1073,6 +1241,8 @@ void GBDVPedalboardComponent::updateLibraryStatus()
     else
         libraryStatus.setText("COMING SOON  /  " + selectedName
             + "  /  DSP NOT AVAILABLE", juce::dontSendNotification);
+
+    updateDisplayText();
 }
 
 void GBDVPedalboardComponent::refreshTiles()
@@ -1100,7 +1270,7 @@ void GBDVPedalboardComponent::refreshTiles()
         && selectedActivePosition + 1 < activeEffectCount);
     static const juce::StringArray shortNames {
         "OD", "FUZZ", "CHORUS", "CLIP", "PHASER",
-        "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB", "EQ"
+        "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB", "EQ", "COMP"
     };
     for (int slot = 0; slot < 10; ++slot)
     {
@@ -1109,7 +1279,7 @@ void GBDVPedalboardComponent::refreshTiles()
         const bool occupied = processorRef.isEffectInChain(effect);
         button.setEnabled(occupied);
         button.setButtonText("S" + juce::String(slot + 1) + " "
-            + (occupied ? shortNames[juce::jlimit(0, 11, effect)] : juce::String("EMPTY")));
+            + (occupied ? shortNames[juce::jlimit(0, 12, effect)] : juce::String("EMPTY")));
         button.setTooltip(occupied
             ? "Slot " + juce::String(slot + 1) + " / " + effectName(effect)
                 + " — toggle this chain position"
@@ -1282,40 +1452,369 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             juce::jmax(0, juce::roundToInt(cab.getHeight() - 13.0f))), juce::Justification::centred, 1);
     }
 
-    // The existing signal-chain strip doubles as a compact glass status
-    // display: high-contrast frame, fine grid and a quiet animated trace.
-    auto screen = displayLabel.getBounds().toFloat().expanded(3.0f, 2.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.72f));
+    // Five real OLED pages share one framed display. VU and Spectrum draw
+    // measured post-chain telemetry; the other pages expose library, chain and
+    // engine state without changing the audio graph.
+    auto screen = oledBounds.toFloat();
+    if (screen.isEmpty())
+        screen = displayLabel.getBounds().toFloat().expanded(3.0f, 2.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.78f));
     g.fillRoundedRectangle(screen.translated(0.0f, 2.0f), 5.0f);
-    g.setGradientFill(juce::ColourGradient(accent.withAlpha(0.15f), screen.getTopLeft(),
-        juce::Colour(0xff05070d), screen.getBottomRight(), false));
+    g.setGradientFill(juce::ColourGradient(accent.withAlpha(0.19f), screen.getTopLeft(),
+        juce::Colour(0xff03050a), screen.getBottomRight(), false));
     g.fillRoundedRectangle(screen, 5.0f);
-    g.setColour(accent.withAlpha(0.62f));
-    g.drawRoundedRectangle(screen, 5.0f, 1.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.08f));
-    for (int i = 1; i < 8; ++i)
+    g.setColour(accent.withAlpha(0.72f));
+    g.drawRoundedRectangle(screen, 5.0f, 1.1f);
+
+    auto content = screen.withTrimmedTop(
+        juce::jmax(0.0f, static_cast<float>(displayLabel.getBottom()) - screen.getY() + 2.0f))
+        .reduced(8.0f, 2.0f);
+    content.setBottom(juce::jmin(content.getBottom(), screen.getBottom() - 7.0f));
+    const auto textColour = juce::Colour(0xffe7e9f2);
+    const auto mutedColour = juce::Colour(0xff8e95a8);
+    const auto smallBold = juce::Font(juce::FontOptions(8.0f).withStyle("Bold"));
+    const auto normalFont = juce::Font(juce::FontOptions(9.0f).withStyle("Bold"));
+
+    if (displayPage == 0)
     {
-        const float x = screen.getX() + screen.getWidth() * static_cast<float>(i) / 8.0f;
-        g.drawLine(x, screen.getY() + 3.0f, x, screen.getBottom() - 3.0f, 0.55f);
+        libraryActionBounds = {};
+        const bool hasSelection = selectedLibraryNavigationPosition >= 0
+            && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size());
+        const LibraryNavigationItem* item = hasSelection
+            ? &libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)] : nullptr;
+
+        if (item != nullptr && !item->isCategory && item->catalogueId > 0)
+        {
+            const auto catalogue = ufx::getEffectCatalogue();
+            const auto catalogueIndex = static_cast<std::size_t>(item->catalogueId - 1);
+            if (catalogueIndex < catalogue.size())
+            {
+                const auto& descriptor = catalogue[catalogueIndex];
+                const int effectIndex = getLibraryNavigationEffectIndex();
+                const bool available = ufx::isEffectAvailable(descriptor);
+                const bool inserted = effectIndex >= 0 && processorRef.isEffectInChain(effectIndex);
+                const auto category = juce::String(descriptor.category.data(),
+                    static_cast<int>(descriptor.category.size())).toUpperCase();
+                const auto name = juce::String(descriptor.name.data(),
+                    static_cast<int>(descriptor.name.size()));
+                const auto description = juce::String(descriptor.description.data(),
+                    static_cast<int>(descriptor.description.size()));
+
+                auto pedalBounds = content.removeFromLeft(
+                    juce::jlimit(112.0f, 148.0f, content.getWidth() * 0.24f)).reduced(2.0f, 1.0f);
+                const auto pedalAccent = pedalColour((item->catalogueId - 1) % 8 + 1);
+                g.setColour(juce::Colours::black.withAlpha(0.55f));
+                g.fillRoundedRectangle(pedalBounds.translated(0.0f, 2.0f), 4.0f);
+                g.setGradientFill(juce::ColourGradient(pedalAccent.brighter(0.55f),
+                    pedalBounds.getTopLeft(), pedalAccent.darker(0.82f),
+                    pedalBounds.getBottomRight(), false));
+                g.fillRoundedRectangle(pedalBounds, 4.0f);
+                g.setColour(juce::Colours::white.withAlpha(0.25f));
+                g.drawRoundedRectangle(pedalBounds.reduced(1.0f), 3.0f, 0.9f);
+                g.setColour(juce::Colours::black.withAlpha(0.42f));
+                g.fillRoundedRectangle(pedalBounds.reduced(4.0f, 3.0f), 2.5f);
+
+                auto face = pedalBounds.reduced(7.0f, 5.0f);
+                auto titleStrip = face.removeFromTop(10.0f);
+                g.setColour(juce::Colours::white.withAlpha(0.94f));
+                g.setFont(juce::Font(juce::FontOptions(7.2f).withStyle("Bold")));
+                g.drawFittedText(name.toUpperCase(), titleStrip.toNearestInt(),
+                    juce::Justification::centred, 1);
+
+                const int controlCount = 1 + ((item->catalogueId + 1) % 3);
+                const float controlAreaWidth = face.getWidth();
+                for (int control = 0; control < controlCount; ++control)
+                {
+                    const float diameter = juce::jmin(13.0f,
+                        (controlAreaWidth - 8.0f) / static_cast<float>(controlCount));
+                    const float x = face.getX() + 4.0f
+                        + static_cast<float>(control) * (controlAreaWidth / static_cast<float>(controlCount))
+                        + (controlAreaWidth / static_cast<float>(controlCount) - diameter) * 0.5f;
+                    const float y = face.getY() + 2.0f;
+                    g.setColour(juce::Colours::black.withAlpha(0.76f));
+                    g.fillEllipse(x - 0.8f, y + 1.2f, diameter + 1.6f, diameter + 1.6f);
+                    g.setGradientFill(juce::ColourGradient(juce::Colour(0xffc7c9d0),
+                        x, y, juce::Colour(0xff22232b), x + diameter, y + diameter, false));
+                    g.fillEllipse(x, y, diameter, diameter);
+                    g.setColour(juce::Colours::white.withAlpha(0.55f));
+                    g.drawEllipse(x + 0.6f, y + 0.6f, diameter - 1.2f, diameter - 1.2f, 0.7f);
+                    const float angle = -1.0f + 0.48f * static_cast<float>((item->catalogueId + control) % 5);
+                    g.setColour(juce::Colours::black.withAlpha(0.9f));
+                    g.drawLine(x + diameter * 0.5f, y + diameter * 0.5f,
+                        x + diameter * 0.5f + std::sin(angle) * diameter * 0.30f,
+                        y + diameter * 0.5f - std::cos(angle) * diameter * 0.30f, 1.0f);
+                }
+
+                const float ledSize = 4.0f;
+                g.setColour(available ? juce::Colour(0xff8dffbd) : juce::Colour(0xffffb36b));
+                g.fillEllipse(pedalBounds.getRight() - 10.0f, pedalBounds.getY() + 6.0f,
+                              ledSize, ledSize);
+                const float footSize = juce::jmin(13.0f, pedalBounds.getHeight() * 0.24f);
+                const float footX = pedalBounds.getCentreX() - footSize * 0.5f;
+                const float footY = pedalBounds.getBottom() - footSize - 5.0f;
+                g.setColour(juce::Colours::black.withAlpha(0.86f));
+                g.fillEllipse(footX - 1.0f, footY + 1.0f, footSize + 2.0f, footSize + 2.0f);
+                g.setGradientFill(juce::ColourGradient(juce::Colour(0xffc5c7ce),
+                    footX, footY, juce::Colour(0xff3a3b43),
+                    footX + footSize, footY + footSize, false));
+                g.fillEllipse(footX, footY, footSize, footSize);
+
+                content.removeFromLeft(7.0f);
+                auto details = content;
+                auto action = details.removeFromRight(juce::jmin(112.0f, details.getWidth() * 0.27f));
+                action = action.withHeight(juce::jmin(22.0f, action.getHeight()))
+                    .withY(details.getCentreY() - juce::jmin(22.0f, details.getHeight()) * 0.5f);
+                libraryActionBounds = action;
+                const auto actionText = !available ? "COMING SOON"
+                    : inserted ? "REMOVE  −" : "ADD  +";
+                g.setColour(!available ? juce::Colour(0xff4a4145)
+                    : inserted ? juce::Colour(0xff743a48) : juce::Colour(0xff356b55));
+                g.fillRoundedRectangle(action, 3.0f);
+                g.setColour(juce::Colours::white.withAlpha(available ? 0.94f : 0.50f));
+                g.drawRoundedRectangle(action, 3.0f, 0.8f);
+                g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
+                g.drawFittedText(actionText, action.toNearestInt().reduced(3, 1),
+                    juce::Justification::centred, 1);
+
+                details.removeFromRight(5.0f);
+                g.setColour(accent.withAlpha(0.9f));
+                g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
+                g.drawText(category, details.removeFromTop(9.0f).toNearestInt(),
+                    juce::Justification::centredLeft, false);
+                g.setColour(textColour);
+                g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+                g.drawFittedText(name, details.removeFromTop(13.0f).toNearestInt(),
+                    juce::Justification::centredLeft, 1);
+                g.setColour(mutedColour);
+                g.setFont(juce::Font(juce::FontOptions(7.0f)));
+                g.drawFittedText(description, details.toNearestInt(),
+                    juce::Justification::centredLeft, 2);
+                g.setColour(available ? juce::Colour(0xff8dffbd) : juce::Colour(0xffffb36b));
+                g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
+                auto statusArea = details.toNearestInt();
+                statusArea = statusArea.removeFromBottom(9);
+                g.drawFittedText(!available ? "PLANNED / DSP NOT AVAILABLE"
+                    : inserted ? "INSTALLED IN SIGNAL CHAIN" : "READY TO ADD",
+                    statusArea, juce::Justification::centredLeft, 1);
+            }
+        }
+        else
+        {
+            const auto heading = item != nullptr ? item->label.toUpperCase() : "NO LIBRARY ITEMS";
+            g.setColour(accent.withAlpha(0.20f));
+            auto categoryCard = content.reduced(8.0f, 3.0f);
+            g.fillRoundedRectangle(categoryCard, 4.0f);
+            g.setColour(accent.withAlpha(0.9f));
+            g.drawRoundedRectangle(categoryCard, 4.0f, 1.0f);
+            g.setColour(textColour);
+            g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
+            g.drawFittedText("CATEGORY  /  " + heading, categoryCard.toNearestInt().reduced(8, 2),
+                juce::Justification::centred, 1);
+            g.setColour(mutedColour);
+            g.setFont(juce::Font(juce::FontOptions(7.5f)));
+            auto hintArea = categoryCard.toNearestInt().reduced(8);
+            hintArea = hintArea.removeFromBottom(14);
+            g.drawFittedText("TURN ALL CATEGORIES TO BROWSE PEDALS IN THIS SECTION",
+                hintArea, juce::Justification::centred, 1);
+        }
     }
-    juce::Path trace;
-    const float midY = screen.getCentreY();
-    trace.startNewSubPath(screen.getX() + 8.0f, midY);
-    for (int i = 1; i <= 36; ++i)
+    else if (displayPage == 1)
     {
-        const float x = screen.getX() + 8.0f + (screen.getWidth() - 16.0f) * static_cast<float>(i) / 36.0f;
-        const float envelope = std::sin(static_cast<float>(i) * 0.73f + 0.35f) * 2.5f
-            + std::sin(static_cast<float>(i) * 1.91f) * 0.8f;
-        trace.lineTo(x, midY + envelope);
+        const auto order = processorRef.getEffectOrder();
+        std::array<int, 10> activeEffects {};
+        int count = 0;
+        int selectedPosition = -1;
+        for (const int effect : order)
+            if (processorRef.isEffectInChain(effect) && count < static_cast<int>(activeEffects.size()))
+            {
+                if (effect == selectedEffect) selectedPosition = count;
+                activeEffects[static_cast<std::size_t>(count++)] = effect;
+            }
+
+        g.setFont(smallBold);
+        g.setColour(mutedColour);
+        g.drawText(count == 0 ? "NO EFFECTS INSTALLED" :
+            "SIGNAL ORDER  /  " + juce::String(count) + " ACTIVE MODULES",
+            content.removeFromTop(10.0f).toNearestInt(), juce::Justification::centredLeft, false);
+        if (count > 0)
+        {
+            const float gap = 3.0f;
+            const float nodeWidth = (content.getWidth() - gap * static_cast<float>(count - 1))
+                / static_cast<float>(count);
+            for (int i = 0; i < count; ++i)
+            {
+                auto node = juce::Rectangle<float>(content.getX()
+                    + static_cast<float>(i) * (nodeWidth + gap), content.getY() + 12.0f,
+                    nodeWidth, juce::jmax(12.0f, content.getHeight() - 12.0f));
+                const bool selected = i == selectedPosition;
+                const int effect = activeEffects[static_cast<std::size_t>(i)];
+                g.setColour(selected ? accent.withAlpha(0.36f)
+                                     : juce::Colours::white.withAlpha(0.07f));
+                g.fillRoundedRectangle(node, 2.5f);
+                g.setColour(selected ? accent : mutedColour.withAlpha(0.7f));
+                g.drawRoundedRectangle(node, 2.5f, selected ? 1.2f : 0.6f);
+                g.setColour(textColour);
+                g.setFont(juce::Font(juce::FontOptions(7.2f).withStyle("Bold")));
+                g.drawFittedText(effectName(effect).toUpperCase(),
+                    node.toNearestInt().reduced(2, 1), juce::Justification::centred, 1);
+            }
+        }
     }
-    g.setColour(accent.withAlpha(0.20f));
-    g.strokePath(trace, juce::PathStrokeType(3.0f));
-    g.setColour(accent.withAlpha(0.88f));
-    g.strokePath(trace, juce::PathStrokeType(0.9f));
+    else if (displayPage == 2)
+    {
+        static constexpr std::array<const char*, 13> moduleNames {
+            "OD", "FUZZ", "CHORUS", "CLIP", "PHASER", "RING", "FLANGE",
+            "TREM", "VIBE", "DELAY", "CAB", "EQ", "COMP"
+        };
+        const float gap = 3.0f;
+        const float cellWidth = (content.getWidth() - gap * 6.0f) / 7.0f;
+        const float cellHeight = (content.getHeight() - gap) * 0.5f;
+        for (int i = 0; i < 13; ++i)
+        {
+            const int column = i % 7;
+            const int row = i / 7;
+            auto cell = juce::Rectangle<float>(
+                content.getX() + static_cast<float>(column) * (cellWidth + gap),
+                content.getY() + static_cast<float>(row) * (cellHeight + gap),
+                cellWidth, cellHeight);
+            const bool installed = processorRef.isEffectInChain(i);
+            const auto cellColour = installed ? accent : mutedColour;
+            g.setColour(installed ? accent.withAlpha(0.19f)
+                                  : juce::Colours::white.withAlpha(0.045f));
+            g.fillRoundedRectangle(cell, 2.0f);
+            g.setColour(cellColour.withAlpha(installed ? 0.95f : 0.38f));
+            g.drawRoundedRectangle(cell, 2.0f, 0.7f);
+            g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
+            g.drawFittedText(moduleNames[static_cast<std::size_t>(i)], cell.toNearestInt(),
+                             juce::Justification::centred, 1);
+        }
+    }
+    else if (displayPage == 3)
+    {
+        const auto toDb = [](float peak)
+        {
+            return peak > 1.0e-6f ? 20.0f * std::log10(peak) : -120.0f;
+        };
+        const float labelWidth = 18.0f;
+        const float valueWidth = 48.0f;
+        const float barHeight = juce::jmax(7.0f, (content.getHeight() - 4.0f) * 0.42f);
+        for (int channel = 0; channel < 2; ++channel)
+        {
+            const float y = content.getY() + static_cast<float>(channel) * (barHeight + 4.0f);
+            const float peak = channel == 0 ? displayPeakLeft : displayPeakRight;
+            const float level = juce::jlimit(0.0f, 1.0f, peak);
+            g.setColour(textColour);
+            g.setFont(smallBold);
+            g.drawText(channel == 0 ? "L" : "R",
+                juce::Rectangle<float>(content.getX(), y, labelWidth, barHeight).toNearestInt(),
+                juce::Justification::centredLeft, false);
+            auto bar = juce::Rectangle<float>(content.getX() + labelWidth + 4.0f, y,
+                juce::jmax(20.0f, content.getWidth() - labelWidth - valueWidth - 12.0f),
+                barHeight);
+            g.setColour(juce::Colours::white.withAlpha(0.10f));
+            g.fillRoundedRectangle(bar, 2.0f);
+            auto fill = bar.withWidth(bar.getWidth() * level);
+            g.setColour(level > 0.92f ? juce::Colour(0xffff655e) : accent);
+            if (!fill.isEmpty()) g.fillRoundedRectangle(fill, 2.0f);
+            g.setColour(textColour);
+            g.setFont(smallBold);
+            g.drawText(juce::String(toDb(peak), 1) + " dB",
+                juce::Rectangle<float>(bar.getRight() + 5.0f, y, valueWidth, barHeight).toNearestInt(),
+                juce::Justification::centredRight, false);
+        }
+    }
+    else
+    {
+        const float gap = 1.5f;
+        const float barWidth = (content.getWidth() - gap * 31.0f) / 32.0f;
+        for (int line = 1; line <= 2; ++line)
+        {
+            const float y = content.getY() + content.getHeight()
+                * static_cast<float>(line) / 3.0f;
+            g.setColour(juce::Colours::white.withAlpha(0.09f));
+            g.drawLine(content.getX(), y, content.getRight(), y, 0.55f);
+        }
+        for (std::size_t i = 0; i < spectrumBands.size(); ++i)
+        {
+            const float level = juce::jlimit(0.0f, 1.0f, spectrumBands[i]);
+            const float height = juce::jmax(1.0f, content.getHeight() * level);
+            auto bar = juce::Rectangle<float>(
+                content.getX() + static_cast<float>(i) * (barWidth + gap),
+                content.getBottom() - height, barWidth, height);
+            g.setColour(accent.withAlpha(0.28f + 0.72f * level));
+            g.fillRoundedRectangle(bar, 1.0f);
+        }
+        g.setColour(mutedColour);
+        g.setFont(juce::Font(juce::FontOptions(6.5f)));
+        g.drawText("35 Hz", juce::Rectangle<float>(content.getX(), content.getBottom() - 7.0f,
+            35.0f, 7.0f).toNearestInt(), juce::Justification::centredLeft, false);
+        g.drawText("18 kHz", juce::Rectangle<float>(content.getRight() - 42.0f,
+            content.getBottom() - 7.0f, 42.0f, 7.0f).toNearestInt(),
+            juce::Justification::centredRight, false);
+    }
+
+    const float markerY = screen.getBottom() - 3.0f;
+    const float markerWidth = 3.0f;
+    for (int page = 0; page < 5; ++page)
+    {
+        const float x = screen.getCentreX() + (static_cast<float>(page) - 2.0f) * 7.0f;
+        g.setColour(page == displayPage ? accent.withAlpha(0.98f)
+                                        : juce::Colours::white.withAlpha(0.25f));
+        g.fillRoundedRectangle(x - markerWidth * 0.5f, markerY, markerWidth, 1.6f, 0.8f);
+    }
 
     g.setColour(juce::Colours::white.withAlpha(0.025f));
     for (float y = b.getY() + 4; y < b.getBottom(); y += 5)
         g.drawLine(b.getX() + 4, y, b.getRight() - 4, y, 0.5f);
+}
+
+void GBDVPedalboardComponent::mouseDown(const juce::MouseEvent& event)
+{
+    if (displayPage != 0 || !oledBounds.contains(event.getPosition())
+        || !libraryActionBounds.contains(event.position))
+        return;
+
+    const int effect = getLibraryNavigationEffectIndex();
+    if (effect < 0)
+        return;
+
+    if (processorRef.isEffectInChain(effect))
+    {
+        processorRef.setEffectInChain(effect, false);
+        if (selectedEffect == effect)
+        {
+            const auto order = processorRef.getEffectOrder();
+            const auto next = std::find_if(order.begin(), order.end(),
+                [this](int candidate) { return processorRef.isEffectInChain(candidate); });
+            if (next != order.end())
+                selectEffect(*next);
+            else
+            {
+                selectedEffect = 0;
+                updateDisplayText();
+                refreshTiles();
+            }
+        }
+        else
+            refreshTiles();
+    }
+    else
+        addSelectedLibraryEffect();
+
+    updateLibraryStatus();
+    repaint();
+}
+
+void GBDVPedalboardComponent::mouseWheelMove(
+    const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+{
+    if (displayPage != 0 || !oledBounds.contains(event.getPosition())
+        || std::abs(wheel.deltaY) < 0.001f)
+        return;
+
+    const int direction = wheel.deltaY > 0.0f ? -1 : 1;
+    selectLibraryNavigationPosition(selectedLibraryNavigationPosition + direction);
+    repaint();
 }
 
 void GBDVPedalboardComponent::resized()
@@ -1324,10 +1823,15 @@ void GBDVPedalboardComponent::resized()
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
     auto area = getLocalBounds().reduced(px(14), px(10));
     auto top = area.removeFromTop(px(25));
-    sectionTitle.setBounds(top.removeFromLeft(px(190)));
-    displayLabel.setBounds(top);
+    sectionTitle.setBounds(top.removeFromLeft(px(148)));
+    displayPreviousButton.setBounds(top.removeFromLeft(px(24)).reduced(px(1), px(2)));
+    displayNextButton.setBounds(top.removeFromRight(px(24)).reduced(px(1), px(2)));
+    displayLabel.setBounds(top.reduced(px(2), 0));
+    oledBounds = displayLabel.getBounds().withHeight(displayLabel.getHeight() + px(72))
+        .expanded(px(3), px(2));
+    area.removeFromTop(px(74));
     area.removeFromTop(px(5));
-    auto row = area.removeFromTop(juce::jmin(px(92), area.getHeight() / 2));
+    auto row = area.removeFromTop(juce::jmin(px(70), area.getHeight() / 2));
     const auto order = processorRef.getEffectOrder();
     int activeCount = 0;
     for (const int effect : order)
@@ -1353,7 +1857,7 @@ void GBDVPedalboardComponent::resized()
         }
     }
     area.removeFromTop(px(7));
-    auto searchRow = area.removeFromTop(px(27));
+    auto searchRow = area.removeFromTop(px(24));
     librarySearch.setBounds(searchRow.removeFromLeft(juce::jmin(px(300), searchRow.getWidth() / 2)).reduced(px(2)));
     libraryStatus.setBounds(searchRow.reduced(px(4), 0));
     categorySelector.setBounds({});
@@ -1365,13 +1869,15 @@ void GBDVPedalboardComponent::resized()
     colourLabel.setBounds({});
     colourSelector.setBounds({});
     area.removeFromTop(px(8));
-    auto switchRow = area.removeFromTop(px(34));
+    auto switchRow = area.removeFromTop(px(38));
     const int switchGap = px(4);
     const int switchWidth = (switchRow.getWidth() - switchGap * 9) / 10;
     for (int i = 0; i < static_cast<int>(footswitches.size()); ++i)
     {
         auto& footswitch = footswitches[static_cast<std::size_t>(i)];
         footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(px(1), px(1)));
+        footswitch.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffd8d2df));
+        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
         switchRow.removeFromLeft(switchGap);
         footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }

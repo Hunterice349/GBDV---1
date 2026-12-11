@@ -31,7 +31,7 @@ void testDefaultOrderRoundTrip()
 
 void testReorderedChainRoundTrip()
 {
-    constexpr std::array<int, 10> order { 11, 4, 2, 9, 0, 8, 6, 3, 10, 1 };
+    constexpr std::array<int, 10> order { 12, 4, 2, 9, 0, 8, 6, 3, 10, 1 };
     std::uint64_t encoded = 0;
     require(gbdv::state::encodePedalOrder(order, encoded), "Valid reordered chain must encode");
     require(gbdv::state::isValidPedalOrderCode(encoded), "Encoded order must validate");
@@ -45,7 +45,7 @@ void testInvalidOrdersAreRejected()
                 std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 8 }, encoded),
             "Duplicate IDs must be rejected");
     require(!gbdv::state::encodePedalOrder(
-                std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, encoded),
+                std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 13 }, encoded),
             "Out-of-range IDs must be rejected");
     require(!gbdv::state::encodePedalOrder(
                 std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, -1 }, encoded),
@@ -56,7 +56,7 @@ void testInvalidOrdersAreRejected()
 void testMalformedCodesFallBack()
 {
     constexpr std::uint64_t duplicate = 0x9876542380ULL;
-    constexpr std::uint64_t outOfRange = 0x98765423c0ULL;
+    constexpr std::uint64_t outOfRange = 0x98765423d0ULL;
     constexpr std::uint64_t tooWide = 0x1009876542310ULL;
     require(!gbdv::state::isValidPedalOrderCode(duplicate), "Packed duplicates must be rejected");
     require(!gbdv::state::isValidPedalOrderCode(outOfRange), "Out-of-range nibbles must be rejected");

@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <complex>
 #include <vector>
 #include "PluginProcessor.h"
 
@@ -11,6 +12,10 @@ public:
     explicit GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& processor);
     void paint(juce::Graphics&) override;
     void resized() override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void updateMeterTelemetry(float leftPeak, float rightPeak);
+    void updateSpectrumTelemetry();
 
     int getSelectedEffectIndex() const noexcept { return selectedEffect; }
     juce::RangedAudioParameter* getSelectedParameter(int index, int page = 0) const noexcept;
@@ -59,17 +64,20 @@ private:
     void refreshTiles();
     void rebuildLibrary();
     void updateLibraryStatus();
+    void updateDisplayText();
+    void setDisplayPage(int direction);
     static int effectIndexForCatalogueId(int catalogueId) noexcept;
     static juce::Colour pedalColour(int colourId) noexcept;
 
     UniversalFXEngineAudioProcessor& processorRef;
     juce::Label sectionTitle, displayLabel, colourLabel, libraryStatus;
+    juce::TextButton displayPreviousButton { "‹" }, displayNextButton { "›" };
     juce::TextEditor librarySearch;
     juce::ComboBox categorySelector, librarySelector, colourSelector;
     juce::TextButton addButton { "ADD FX  +" }, removeButton { "REMOVE" };
     juce::TextButton moveEarlierButton { "MOVE  ←" }, moveLaterButton { "MOVE  →" };
     std::array<juce::TextButton, 10> footswitches;
-    std::array<std::unique_ptr<PedalTile>, 12> tiles;
+    std::array<std::unique_ptr<PedalTile>, 13> tiles;
     int selectedEffect = 0;
     // Stable catalogue-index mapping: the rotary position is never inferred from ComboBox internals.
     std::vector<int> libraryEffectIds;
@@ -78,6 +86,15 @@ private:
     std::vector<LibraryNavigationItem> libraryNavigation;
     int selectedLibraryNavigationPosition = -1;
     juce::Rectangle<int> cabinetBounds;
+    juce::Rectangle<int> oledBounds;
+    juce::Rectangle<float> libraryActionBounds;
+    int displayPage = 0; // 0 = Skin Library, 1 = Chain, 2 = Engine, 3 = VU, 4 = Spectrum
+    float displayPeakLeft = 0.0f;
+    float displayPeakRight = 0.0f;
+    static constexpr int spectrumFftSize = 2048;
+    std::array<float, spectrumFftSize> spectrumInput {};
+    std::array<std::complex<float>, spectrumFftSize> spectrumFftData {};
+    std::array<float, 32> spectrumBands {};
     bool modularRack = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GBDVPedalboardComponent)

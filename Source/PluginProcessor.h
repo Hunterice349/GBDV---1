@@ -13,6 +13,7 @@
 #include "FX/PedalModDSP.h"
 #include "FX/CabinetDSP.h"
 #include "FX/ParametricEQDSP.h"
+#include "FX/CompressorDSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -44,12 +45,17 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState& getParameterState() noexcept { return parameters; }
+    float consumeOutputPeakLeft() noexcept { return outputPeakLeft.exchange(0.0f, std::memory_order_relaxed); }
+    float consumeOutputPeakRight() noexcept { return outputPeakRight.exchange(0.0f, std::memory_order_relaxed); }
+    bool copyLatestSpectrumSamples(float* destination, int numSamples) const noexcept;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     int getUiSkinId() const noexcept { return uiSkinId.load(std::memory_order_relaxed); }
     int getUiScalePercent() const noexcept { return uiScalePercent.load(std::memory_order_relaxed); }
+    bool isOledFrameVisible() const noexcept { return oledFrameVisible.load(std::memory_order_relaxed); }
     int getWorkspaceMode() const noexcept { return workspaceMode.load(std::memory_order_relaxed); }
     void setWorkspaceMode(int mode);
+    void setOledFrameVisible(bool visible);
     void setUiSkinId(int skinId);
     void setUiScalePercent(int scalePercent);
     void setCustomSkinData(const juce::String& base64Data);
@@ -77,13 +83,23 @@ private:
     std::atomic<int> workspaceMode { 1 };
     std::atomic<int> uiSkinId { 2 };
     std::atomic<int> uiScalePercent { 100 };
+    std::atomic<bool> oledFrameVisible { true };
+    // Lock-free audio-to-UI peak handoff; the editor consumes the maximum
+    // observed block peak at its own timer rate.
+    std::atomic<float> outputPeakLeft { 0.0f };
+    std::atomic<float> outputPeakRight { 0.0f };
+    // Atomic circular history keeps the audio thread lock-free and lets the UI
+    // analyse a recent mono fold-down without touching the live audio buffer.
+    static constexpr std::size_t spectrumBufferSize = 32768;
+    std::array<std::atomic<float>, spectrumBufferSize> spectrumSamples {};
+    std::atomic<std::uint64_t> spectrumWriteCounter { 0 };
     std::array<std::atomic<int>, 9> knobStyleIds {};
     std::atomic<std::uint64_t> effectOrderCode { 0x9876542310ULL }; // ten 4-bit effect indices
     std::atomic<std::uint32_t> activeEffectMask { 0x07 };
     // Bypass is stored per chain position, not per effect identity. Reordering
     // effects therefore leaves each physical footswitch attached to its slot.
     std::atomic<std::uint16_t> slotEnabledMask { 0x03ffu };
-    std::array<std::atomic<int>, 12> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5 };
+    std::array<std::atomic<int>, 13> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5, 4 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -120,8 +136,10 @@ private:
     std::array<std::array<std::atomic<float>*, 7>, 6> pedalModParameters {};
     std::array<std::atomic<float>*, 9> cabinetParameters {};
     std::array<std::atomic<float>*, 8> eqParameters {};
+    std::array<std::atomic<float>*, 8> compressorParameters {};
     ufx::CabinetDSP cabinet;
     ufx::ParametricEQDSP parametricEQ;
+    ufx::CompressorDSP compressor;
     std::array<ufx::PedalModDSP, 6> pedalModEffects {
         ufx::PedalModDSP(ufx::PedalModDSP::Mode::phaser),
         ufx::PedalModDSP(ufx::PedalModDSP::Mode::ringModulator),

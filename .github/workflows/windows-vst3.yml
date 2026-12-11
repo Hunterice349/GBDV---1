@@ -14,10 +14,12 @@ on:
       - feature/gbdv-catalog-cleanup-full-pedals
       - feature/effect-quality-value-entry
       - feature/gbdv-control-deck-rebuild-safe
+      - feature/gbdv-foundation-recovery
       - feature/gbdv-20-slot-premium-upgrade
       - test/effect-dsp-hardening
   pull_request:
     branches:
+      - feature/gbdv-control-deck-rebuild-safe
       - main
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
@@ -32,8 +34,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  attestations: write
 
 jobs:
   build-windows:
@@ -47,10 +47,10 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          $skinDirectory = Join-Path $env:GITHUB_WORKSPACE "assets/skins/archive"
           $images = @(Get-ChildItem -LiteralPath $skinDirectory -File -Filter "*.jpg")
           if ($images.Count -ne 40) {
-            throw "Expected all 40 skin images; found $($images.Count). Refusing to build an incomplete skin library."
+            throw "Expected all 40 archived factory skin images; found $($images.Count). Refusing to build an incomplete skin library."
           }
 
           $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
@@ -147,6 +147,17 @@ jobs:
           New-Item -ItemType Directory -Force -Path $package | Out-Null
           Copy-Item -Path "build/HuntericeRecordsGBDV1_artefacts/Release/VST3/*" -Destination $package -Recurse
 
+          # Ship all 114 photographs beside the VST3 bundle, never embedded in the plug-in binary.
+          $skinSource = Join-Path $env:GITHUB_WORKSPACE "assets/skins/inbox"
+          $skinFiles = @(Get-ChildItem -LiteralPath $skinSource -File | Where-Object { $_.Extension -in @(".png", ".jpg", ".jpeg", ".gif") })
+          if ($skinFiles.Count -ne 114) {
+            throw "Expected all 114 staged photo skins; found $($skinFiles.Count). Refusing to package an incomplete library."
+          }
+          $skinPackage = Join-Path $package "Skins"
+          New-Item -ItemType Directory -Force -Path $skinPackage | Out-Null
+          Copy-Item -LiteralPath $skinFiles.FullName -Destination $skinPackage
+          Copy-Item -LiteralPath "Install-To-D.ps1" -Destination $package
+
           # Measure the installed VST3 bundle itself; ZIP compression is not a size metric.
           # 5 MB is the optimization target and 10 MB is the absolute release ceiling.
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
@@ -176,8 +187,17 @@ jobs:
           HUNTERICE RECORDS - GBDV-1
           Windows x64 VST3 package
 
-          This package contains the compiled VST3 plug-in and installation instructions.
-          No installer executable, PowerShell installer, or auto-run script is included.
+          This package contains the compiled VST3 plug-in, the separate 114-image Skins folder,
+          and a PowerShell installer script. The photo library stays outside the VST3 binary
+          so the plug-in itself remains within its 10 MB hard size limit.
+
+          To install the plug-in and copy the photo skins into your user library, run PowerShell
+          as Administrator from this extracted package folder:
+          .\Install-To-D.ps1 -PluginBundlePath ".\Hunterice Records - GBDV-1.vst3"
+
+          The editable skin folder is:
+          %APPDATA%\Hunterice Audio\GBDV-1\Skins
+          Add PNG, JPG, JPEG or GIF images there to use your own skins.
 
           INSTALLATION
           1. Close FL Studio.
@@ -193,7 +213,7 @@ jobs:
           SECURITY NOTES
           - The build is scanned with Microsoft Defender in GitHub Actions before packaging.
           - SHA256SUMS.txt contains hashes for the files in this package.
-          - GitHub build provenance is attached to the package by the workflow.
+          - SHA256SUMS.txt allows every packaged file to be integrity-checked.
           - The plug-in is not Authenticode-signed. A clean antivirus scan does not guarantee
             that Windows SmartScreen or every browser will suppress reputation warnings.
           - Never disable antivirus or SmartScreen to install this plug-in.
@@ -261,7 +281,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: Hunterice-Records-GBDV-1-Windows-x64-VST3-Safe-Package.zip

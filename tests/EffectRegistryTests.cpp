@@ -39,6 +39,10 @@ void testLookupAndSearch()
     require(ufx::isEffectAvailable(*chorus), "Implemented Chorus must be available");
     const auto* cabinet = ufx::findEffectById("fx.amp.cabinet");
     require(cabinet != nullptr && ufx::isEffectAvailable(*cabinet), "Amp & Cabinet must be available");
+    const auto* compressor = ufx::findEffectById("fx.dynamics.compressor");
+    require(compressor != nullptr && compressor->status == ufx::EffectStatus::implemented
+                && ufx::isEffectAvailable(*compressor),
+            "Compressor must be an available catalogue module");
 
     std::array<const ufx::EffectDescriptor*, 20> results {};
     require(ufx::searchEffects("FUZZ shoegaze", results) == 1,
@@ -56,12 +60,12 @@ void testStatusFilteringAndCapacity()
     std::array<const ufx::EffectDescriptor*, 20> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
             "Only Overdrive and Fuzz remain user-tested");
-    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 10,
-            "All ten currently implemented DSP effects must be returned");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 11,
+            "All eleven implemented DSP effects must be returned");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
             "No integrated pedal DSP module should remain in development");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 8,
-            "Unimplemented catalogue entries must remain planned");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 7,
+            "Seven remaining catalogue entries must stay planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
     require(ufx::searchEffects("", small) == small.size(),

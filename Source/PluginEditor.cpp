@@ -1490,9 +1490,22 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         }
     }
 
-    const auto customSkinDirectory = juce::File::getSpecialLocation(
+    const auto skinRootDirectory = juce::File::getSpecialLocation(
         juce::File::userApplicationDataDirectory)
-        .getChildFile("Hunterice Audio").getChildFile("GBDV-1").getChildFile("CustomSkins");
+        .getChildFile("Hunterice Audio").getChildFile("GBDV-1");
+    const auto customSkinDirectory = skinRootDirectory.getChildFile("Skins");
+    customSkinDirectory.createDirectory();
+
+    // Migrate user images from the previous folder without deleting originals.
+    const auto legacySkinDirectory = skinRootDirectory.getChildFile("CustomSkins");
+    if (legacySkinDirectory.isDirectory())
+    {
+        for (const auto& oldSkin : legacySkinDirectory.findChildFiles(juce::File::findFiles, false))
+        {
+            if (oldSkin.existsAsFile() && !customSkinDirectory.getChildFile(oldSkin.getFileName()).existsAsFile())
+                oldSkin.copyFileTo(customSkinDirectory.getChildFile(oldSkin.getFileName()));
+        }
+    }
     skinGallery = std::make_unique<SkinGalleryComponent>(customSkinDirectory);
     skinGallery->onApply = [this](const juce::File& file)
     {
@@ -1512,8 +1525,16 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     skinGallery->onApplyFactory = [this](int skinId)
     {
         processorRef.setUiSkinId(skinId);
-        artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
-        skinSelector.setSelectedId(0, juce::dontSendNotification);
+        if (skinId >= 1 && skinId <= 10)
+        {
+            skinSelector.setSelectedId(skinId, juce::dontSendNotification);
+            artworkSelector.setSelectedId(0, juce::dontSendNotification);
+        }
+        else if (skinId >= 29 && skinId <= 68)
+        {
+            artworkSelector.setSelectedId(skinId, juce::dontSendNotification);
+            skinSelector.setSelectedId(0, juce::dontSendNotification);
+        }
         customSkinFile = {};
         customSkinImage = {};
         processorRef.setCustomSkinData({});
@@ -1675,6 +1696,9 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 void UniversalFXEngineAudioProcessorEditor::showScaleContextMenu(const juce::MouseEvent& event)
 {
     juce::PopupMenu menu;
+    menu.addSectionHeader("OLED DISPLAY");
+    menu.addItem(100, "SHOW OLED FRAME", true, processorRef.isOledFrameVisible());
+    menu.addSeparator();
     menu.addSectionHeader("INTERFACE SCALE");
     const int currentScale = processorRef.getUiScalePercent();
     for (std::size_t i = 0; i < scaleValues.size(); ++i)
@@ -1688,8 +1712,16 @@ void UniversalFXEngineAudioProcessorEditor::showScaleContextMenu(const juce::Mou
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target),
         [safeEditor](int result)
         {
-            if (safeEditor == nullptr || result < 1
-                || result > static_cast<int>(scaleValues.size()))
+            if (safeEditor == nullptr || result == 0)
+                return;
+            if (result == 100)
+            {
+                safeEditor->processorRef.setOledFrameVisible(
+                    !safeEditor->processorRef.isOledFrameVisible());
+                safeEditor->repaint();
+                return;
+            }
+            if (result < 1 || result > static_cast<int>(scaleValues.size()))
                 return;
             safeEditor->processorRef.setUiScalePercent(
                 scaleValues[static_cast<std::size_t>(result - 1)]);
@@ -1928,7 +1960,10 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
-        label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
+    {
+        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+        label.setMinimumHorizontalScale(0.82f);
+    }
     chainKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.12f));
     chainKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
@@ -1942,6 +1977,9 @@ void UniversalFXEngineAudioProcessorEditor::timerCallback()
     animationPhase += 0.022f;
     if (animationPhase > 6.2831853f) animationPhase -= 6.2831853f;
     materialLookAndFeel.setMaterial(processorRef.getUiSkinId(), animationPhase);
+    pedalboard.updateMeterTelemetry(processorRef.consumeOutputPeakLeft(),
+                                    processorRef.consumeOutputPeakRight());
+    pedalboard.updateSpectrumTelemetry();
     refreshHardwareControls();
     refreshPowerState();
     repaint();
@@ -2019,42 +2057,34 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             juce::Path chassisClip;
             chassisClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
             g.reduceClipRegion(chassisClip);
-            for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
-            {
-                if (const auto* child = getChildComponent(childIndex))
-                    g.excludeClipRegion(child->getBounds());
-            }
 
+            // Contain the complete source image inside the chassis. Preserve
+            // its aspect ratio: never crop the edges or stretch the artwork.
+            // Child controls are painted later by JUCE, so keep the artwork
+            // continuous beneath their bounds instead of cutting holes in it.
             const auto panelBounds = outer.toNearestInt();
             g.drawImageWithin(panelArtwork,
                 panelBounds.getX(), panelBounds.getY(),
                 panelBounds.getWidth(), panelBounds.getHeight(),
-                juce::RectanglePlacement::fillDestination, false);
-
-            // A restrained print-on-enamel tint keeps the artwork integrated
-            // with the chassis while preserving its original colour character.
-            g.setColour(juce::Colours::black.withAlpha(0.10f));
-            g.fillRect(outer.toNearestInt());
+                juce::RectanglePlacement::centred, false);
         }
     }
-    // User artwork is rendered as a removable chassis decal in the reserved
-    // left-side bay. It never overlaps the display or interactive controls.
+    // Imported artwork uses the same full-chassis treatment as factory photo skins.
+    // Child controls are clipped out so the image never blocks interaction.
     if (customSkinImage.isValid())
     {
-        auto decal = juce::Rectangle<float>(outer.getX() + 20.0f * scaleFactor,
-            outer.getY() + 112.0f * scaleFactor, 112.0f * scaleFactor, 142.0f * scaleFactor);
-        g.setColour(juce::Colours::black.withAlpha(0.62f));
-        g.fillRoundedRectangle(decal.translated(3.0f * scaleFactor, 4.0f * scaleFactor), 5.0f);
-        g.setColour(juce::Colour(0xffded8d2));
-        g.fillRoundedRectangle(decal, 5.0f);
-        g.drawImageWithin(customSkinImage,
-            juce::roundToInt(decal.getX() + 4.0f * scaleFactor),
-            juce::roundToInt(decal.getY() + 4.0f * scaleFactor),
-            juce::roundToInt(decal.getWidth() - 8.0f * scaleFactor),
-            juce::roundToInt(decal.getHeight() - 8.0f * scaleFactor),
+        juce::Graphics::ScopedSaveState customArtworkState(g);
+        juce::Path customClip;
+        customClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
+        g.reduceClipRegion(customClip);
+
+        // Imported photos follow exactly the same fit-within-panel rule as
+        // factory skins. No edge crop, no aspect distortion, no faded overlay,
+        // and no cut-outs beneath controls.
+        const auto panelBounds = outer.toNearestInt();
+        g.drawImageWithin(customSkinImage, panelBounds.getX(), panelBounds.getY(),
+            panelBounds.getWidth(), panelBounds.getHeight(),
             juce::RectanglePlacement::centred, false);
-        g.setColour(juce::Colours::white.withAlpha(0.62f));
-        g.drawRoundedRectangle(decal, 5.0f, 1.0f);
     }
 
     g.setColour(juce::Colours::black.withAlpha(0.55f));
@@ -2075,16 +2105,19 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         g.drawLine(point.x - 2.0f, point.y - 1.5f, point.x + 2.0f, point.y + 1.5f, 0.8f);
     }
 
-    auto display = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
-    g.setColour(juce::Colours::black.withAlpha(0.65f));
-    g.fillRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor);
-    g.setColour(accent.withAlpha(0.08f));
-    g.fillRoundedRectangle(display.expanded(9.0f * scaleFactor), 20.0f * scaleFactor);
-    g.setColour(accent.withAlpha(0.32f));
-    g.drawRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor, 2.0f * scaleFactor);
-    g.setColour(juce::Colours::white.withAlpha(0.12f));
-    g.drawLine(display.getX() + 14.0f, display.getY() + 2.0f,
-               display.getRight() - 14.0f, display.getY() + 2.0f, 1.0f);
+    if (processorRef.isOledFrameVisible())
+    {
+        auto display = pedalboard.getBounds().toFloat().expanded(7.0f * scaleFactor);
+        g.setColour(juce::Colours::black.withAlpha(0.65f));
+        g.fillRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor);
+        g.setColour(accent.withAlpha(0.08f));
+        g.fillRoundedRectangle(display.expanded(9.0f * scaleFactor), 20.0f * scaleFactor);
+        g.setColour(accent.withAlpha(0.32f));
+        g.drawRoundedRectangle(display.expanded(5.0f * scaleFactor), 17.0f * scaleFactor, 2.0f * scaleFactor);
+        g.setColour(juce::Colours::white.withAlpha(0.12f));
+        g.drawLine(display.getX() + 14.0f, display.getY() + 2.0f,
+                   display.getRight() - 14.0f, display.getY() + 2.0f, 1.0f);
+    }
 
     // Recessed hardware-control deck and engraved legends.
     auto deck = juce::Rectangle<float>(outer.getX() + 28.0f * scaleFactor,
@@ -2149,7 +2182,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
 
     area.removeFromTop(px(7));
-    auto screenArea = area.removeFromTop(px(252));
+    auto screenArea = area.removeFromTop(px(262));
     // Keep a visible chassis margin on both sides for artwork/decal placement.
     const int screenWidth = juce::jmax(px(480), juce::jmin(area.getWidth() - px(260), px(820)));
     screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
@@ -2164,34 +2197,53 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     moveRightButton.setBounds(actionRow.reduced(px(3), px(2)));
 
     area.removeFromTop(px(8));
-    auto hardware = area;
-    auto left = hardware.removeFromLeft(px(340));
-    auto selectorRow = left.removeFromTop(px(166));
-    const int selectorColumnWidth = selectorRow.getWidth() / 2;
+    // Put both navigation selectors and all six parameter encoders on one
+    // shared hardware axis. Equal cells keep every rotary centre aligned at
+    // every supported UI scale instead of splitting the controls into rows.
+    auto hardware = area.reduced(px(4), 0);
+    const int cellWidth = hardware.getWidth() / 8;
+    const int labelHeight = px(20);
+    const int knobSize = px(82);
+    const int selectorKnobSize = px(104);
+    const int groupHeight = labelHeight + selectorKnobSize;
+    const int groupTop = hardware.getY() + juce::jmax(0, (hardware.getHeight() - groupHeight) / 2);
+    // Slightly lower the rotary bank while keeping all eight centres aligned.
+    const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2 + px(7);
 
-    auto libraryArea = selectorRow.removeFromLeft(selectorColumnWidth);
-    categoryLabel.setBounds(libraryArea.removeFromTop(px(20)));
-    categoryKnob.setBounds(libraryArea.withSizeKeepingCentre(px(112), px(118)));
-
-    auto chainArea = selectorRow;
-    chainLabel.setBounds(chainArea.removeFromTop(px(20)));
-    chainKnob.setBounds(chainArea.withSizeKeepingCentre(px(112), px(118)));
-    parameterPageButton.setBounds(left.withSizeKeepingCentre(px(132), px(22)));
-
-    auto right = hardware.reduced(px(10), 0);
-    right.removeFromRight(px(8));
-    const int colWidth = right.getWidth() / 6;
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 8; ++i)
     {
-        auto col = right.removeFromLeft(colWidth);
-        encoderLabels[static_cast<std::size_t>(i)].setBounds(col.removeFromTop(px(17)));
-        auto knobBounds = juce::Rectangle<int>(0, 0, px(82), px(82))
-            .withCentre(col.getCentre());
-        auto& knob = encoders[static_cast<std::size_t>(i)];
-        knob.setBounds(knobBounds);
-        const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
+        auto col = (i == 7) ? hardware : hardware.removeFromLeft(cellWidth);
+        const auto labelBounds = col.removeFromTop(labelHeight);
+
+        if (i == 0)
+        {
+            categoryLabel.setBounds(labelBounds);
+            categoryKnob.setBounds(juce::Rectangle<int>(0, 0, selectorKnobSize, selectorKnobSize)
+                .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY)));
+        }
+        else if (i == 1)
+        {
+            chainLabel.setBounds(labelBounds);
+            chainKnob.setBounds(juce::Rectangle<int>(0, 0, selectorKnobSize, selectorKnobSize)
+                .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY)));
+        }
+        else
+        {
+            const auto slot = static_cast<std::size_t>(i - 2);
+            encoderLabels[slot].setBounds(labelBounds);
+            auto knobBounds = juce::Rectangle<int>(0, 0, knobSize, knobSize)
+                .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY));
+            auto& knob = encoders[slot];
+            knob.setBounds(knobBounds);
+            const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
+            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
+        }
     }
+
+    // Keep parameter-page navigation below the aligned rotary bank.
+    auto navigationFooter = getLocalBounds().reduced(px(28), px(8)).removeFromBottom(px(28));
+    auto selectorFooter = navigationFooter.removeFromLeft(cellWidth * 2 + px(4));
+    parameterPageButton.setBounds(selectorFooter.withSizeKeepingCentre(px(132), px(22)));
 
     auto footer = getLocalBounds().reduced(px(30), px(8)).removeFromBottom(px(20));
     statusLabel.setBounds(footer.removeFromRight(px(250)));
