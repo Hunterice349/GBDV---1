@@ -2389,7 +2389,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
-    auto hardware = area.removeFromTop(px(166)).reduced(px(4), 0);
+    auto hardware = area.removeFromTop(px(176)).reduced(px(4), 0);
     const auto hardwareBounds = hardware;
     const int cellWidth = hardware.getWidth() / 8;
     const int labelHeight = px(19);
@@ -2430,7 +2430,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
 
     auto utilityArea = juce::Rectangle<int>(hardwareBounds.getX(),
         hardwareBounds.getY() + labelHeight + selectorKnobSize + px(2),
-        cellWidth * 2, px(66));
+        cellWidth * 2, px(72));
     auto utilityRow = utilityArea.removeFromTop(px(23));
     addFxButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     removeFxButton.setBounds(utilityRow.reduced(px(2), px(1)));
