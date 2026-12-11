@@ -2062,17 +2062,30 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     moveRightButton.setEnabled(selectedChainPosition >= 0
         && selectedChainPosition + 1 < activeChainCount);
 
+    static const juce::StringArray slotNames {
+        "OD", "FUZZ", "CHO", "CLIP", "PHA", "RING", "FLG",
+        "TRM", "VIB", "DLY", "CAB", "EQ", "CMP"
+    };
     const auto physicalOrder = processorRef.getEffectOrder();
     for (int i = 0; i < 10; ++i)
     {
         const int effect = physicalOrder[static_cast<std::size_t>(i)];
         const bool occupied = processorRef.isEffectInChain(effect);
-        slotMixSliders[static_cast<std::size_t>(i)].setEnabled(occupied);
-        auto& footswitch = slotFootswitches[static_cast<std::size_t>(i)];
+        const auto slot = static_cast<std::size_t>(i);
+        slotMixSliders[slot].setEnabled(occupied);
+        slotMixLabels[slot].setText(occupied
+            ? slotNames[juce::jlimit(0, slotNames.size() - 1, effect)] + " MIX"
+            : "EMPTY SLOT", juce::dontSendNotification);
+
+        auto& footswitch = slotFootswitches[slot];
         footswitch.setEnabled(occupied);
         footswitch.setToggleState(occupied && processorRef.isSlotEnabled(i),
                                   juce::dontSendNotification);
         footswitch.setButtonText(juce::String(i + 1));
+        footswitch.setTooltip(occupied
+            ? "Slot " + juce::String(i + 1) + " / " + slotNames[juce::jlimit(0, slotNames.size() - 1, effect)]
+                + " — enable or bypass this effect"
+            : "Empty slot — add an effect from the library");
     }
 
     for (int i = 0; i < 6; ++i)
@@ -2475,15 +2488,16 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
 
     area.removeFromTop(px(7));
+    // One shared content width keeps the OLED, hardware deck and ten slot
+    // controls on the same vertical guides at every supported UI scale.
+    const int contentWidth = juce::jmax(px(1), juce::jmin(area.getWidth(), px(900)));
     auto screenArea = area.removeFromTop(px(320));
-    // Keep the single display visually inset so the selected skin remains
-    // visible around it instead of letting the screen dominate the chassis.
-    const int displayWidth = juce::jmax(px(1), juce::jmin(screenArea.getWidth() - px(36), px(900)));
-    screenArea = screenArea.withSizeKeepingCentre(displayWidth, screenArea.getHeight());
+    screenArea = screenArea.withSizeKeepingCentre(contentWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
     auto hardware = area.removeFromTop(px(176)).reduced(px(4), 0);
+    hardware = hardware.withSizeKeepingCentre(contentWidth, hardware.getHeight());
     const auto hardwareBounds = hardware;
     const int cellWidth = hardware.getWidth() / 8;
     const int labelHeight = px(19);
@@ -2517,8 +2531,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
                 .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY));
             auto& knob = encoders[slot];
             knob.setBounds(knobBounds);
-            const int valueBoxWidth = juce::jmax(px(34), juce::jmin(px(56), col.getWidth() - px(4)));
-            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(14));
+            const int valueBoxWidth = juce::jmax(px(32), juce::jmin(px(56), col.getWidth() - px(4)));
+            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, juce::jmax(14, px(18)));
         }
     }
 
@@ -2536,29 +2550,38 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     screenNextButton.setBounds(utilityRow.reduced(px(2), px(1)));
 
     area.removeFromTop(px(5));
-    auto mixArea = area.removeFromTop(px(140)).reduced(px(2), 0);
-    const int mixCellWidth = mixArea.getWidth() / 10;
+    const int footerHeight = px(26);
+    const int mixHeight = juce::jmax(px(150), area.getHeight() - footerHeight);
+    auto mixArea = area.removeFromTop(mixHeight)
+        .withSizeKeepingCentre(contentWidth, mixHeight).reduced(px(2), 0);
+    // Keep the ten MIX/SWITCH groups vertically centred in the available
+    // lower deck instead of leaving an uneven empty strip beneath them.
+    auto mixContent = mixArea.withSizeKeepingCentre(contentWidth,
+        juce::jmin(mixArea.getHeight(), juce::jmax(110, px(150))));
+    const int mixCellWidth = mixContent.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
-        auto cell = i == 9 ? mixArea : mixArea.removeFromLeft(mixCellWidth);
-        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(16)));
-        auto knobArea = cell.removeFromTop(px(76));
-        const int mixKnobSize = juce::jmin(px(76), knobArea.getWidth() - px(4));
+        auto cell = i == 9 ? mixContent : mixContent.removeFromLeft(mixCellWidth);
+        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(juce::jmax(16, px(18))));
+        auto knobArea = cell.removeFromTop(px(82));
+        const int mixKnobSize = juce::jmin(px(78), knobArea.getWidth() - px(6));
         slotMixSliders[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, mixKnobSize, mixKnobSize)
                 .withCentre(juce::Point<int>(knobArea.getCentreX(), knobArea.getCentreY())));
-        auto switchArea = cell.removeFromTop(px(44));
-        const int switchSize = juce::jmin(px(44), switchArea.getWidth() - px(4));
+        auto switchArea = cell.removeFromTop(px(48));
+        const int switchSize = juce::jmin(px(44), switchArea.getWidth() - px(6));
         slotFootswitches[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, switchSize, switchSize)
                 .withCentre(switchArea.getCentre()));
     }
 
-    auto navigationFooter = area.removeFromBottom(px(26));
+    auto navigationFooter = area.removeFromBottom(footerHeight)
+        .withSizeKeepingCentre(contentWidth, footerHeight);
     auto selectorFooter = navigationFooter.removeFromLeft(cellWidth * 2 + px(4));
     parameterPageButton.setBounds(selectorFooter.withSizeKeepingCentre(px(132), px(22)));
 
     auto footer = getLocalBounds().reduced(px(30), px(8)).removeFromBottom(px(20));
+    footer = footer.withSizeKeepingCentre(contentWidth, footer.getHeight());
     statusLabel.setBounds(footer.removeFromRight(px(250)));
     if (skinGallery != nullptr)
         skinGallery->setBounds(getLocalBounds());
