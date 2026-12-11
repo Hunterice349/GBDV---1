@@ -73,8 +73,8 @@ private:
     void applyKnobStyle(GBDVKnobSlider& knob, int styleIndex);
     void applyKnobStyleToAll(int styleIndex);
     int getKnobStyleIndex(const GBDVKnobSlider& knob) const noexcept;
-    static constexpr int baseWidth = 1320;
-    static constexpr int baseHeight = 900;
+    static constexpr int baseWidth = 1160;
+    static constexpr int baseHeight = 840;
     static constexpr std::array<int, 6> scaleValues { 50, 60, 70, 80, 90, 100 };
 
     UniversalFXEngineAudioProcessor& processorRef;
