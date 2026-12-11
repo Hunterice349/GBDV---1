@@ -2074,7 +2074,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         const auto slot = static_cast<std::size_t>(i);
         slotMixSliders[slot].setEnabled(occupied);
         slotMixLabels[slot].setText(occupied
-            ? slotNames[juce::jlimit(0, slotNames.size() - 1, effect)] + "  /  MIX"
+            ? slotNames[juce::jlimit(0, slotNames.size() - 1, effect)] + " MIX"
             : "EMPTY SLOT", juce::dontSendNotification);
 
         auto& footswitch = slotFootswitches[slot];
@@ -2531,8 +2531,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
                 .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY));
             auto& knob = encoders[slot];
             knob.setBounds(knobBounds);
-            const int valueBoxWidth = juce::jmax(px(34), juce::jmin(px(56), col.getWidth() - px(4)));
-            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(14));
+            const int valueBoxWidth = juce::jmax(px(32), juce::jmin(px(56), col.getWidth() - px(4)));
+            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, juce::jmax(14, px(18)));
         }
     }
 
@@ -2557,12 +2557,12 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     // Keep the ten MIX/SWITCH groups vertically centred in the available
     // lower deck instead of leaving an uneven empty strip beneath them.
     auto mixContent = mixArea.withSizeKeepingCentre(contentWidth,
-        juce::jmin(mixArea.getHeight(), px(150)));
+        juce::jmin(mixArea.getHeight(), juce::jmax(85, px(150))));
     const int mixCellWidth = mixContent.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
         auto cell = i == 9 ? mixContent : mixContent.removeFromLeft(mixCellWidth);
-        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(18)));
+        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(juce::jmax(16, px(18))));
         auto knobArea = cell.removeFromTop(px(82));
         const int mixKnobSize = juce::jmin(px(78), knobArea.getWidth() - px(6));
         slotMixSliders[static_cast<std::size_t>(i)].setBounds(
