@@ -23,7 +23,9 @@ juce::StringArray parameterIds(int index)
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusMix", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel", "clipMix" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
-                                  "cabMicBlend", "cabMicPosition", "cabLevel", "cabMix" };
+        "cabMicBlend", "cabMicPosition", "cabLevel", "cabMix",
+        "cabMicAGain", "cabMicBGain", "cabMicAPosition", "cabMicBPosition",
+        "cabMicAEnabled", "cabMicBEnabled" };
     if (index == 11) return { "eqLow", "eqMidGain", "eqMidFrequency", "eqMidQ",
                               "eqHigh", "eqOutput", "eqMix" };
     if (index == 12) return { "compThreshold", "compRatio", "compAttack", "compRelease",
@@ -42,7 +44,9 @@ juce::StringArray parameterNames(int index)
     if (index == 2) return { "RATE", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL", "MIX" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
-                                "MIC BLEND", "MIC POSITION", "LEVEL", "MIX" };
+        "MIC BLEND", "MIC POSITION", "LEVEL", "MIX",
+        "MIC A LVL", "MIC B LVL", "MIC A PAN", "MIC B PAN",
+        "MIC A ON", "MIC B ON" };
     if (index == 11) return { "LOW", "MID", "FREQ", "Q", "HIGH", "OUTPUT", "MIX" };
     if (index == 12) return { "THRESH", "RATIO", "ATTACK", "RELEASE", "KNEE", "MAKEUP", "MIX" };
     if (index == 5) return { "CARRIER", "DEPTH", "MIX", "FEEDBACK", "TONE", "WIDTH" };
