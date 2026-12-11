@@ -53,6 +53,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate preserved 40 legacy embedded skins
+        shell: pwsh
+        run: |
+          $legacyPath = Join-Path $env:GITHUB_WORKSPACE "assets/skins/legacy"
+          if (-not (Test-Path -LiteralPath $legacyPath -PathType Container)) {
+            throw "The legacy embedded skin directory is missing."
+          }
+          $legacyImages = @(Get-ChildItem -LiteralPath $legacyPath -File -Filter "*.jpg")
+          if ($legacyImages.Count -ne 40) {
+            throw "Expected all 40 preserved legacy photo skins; found $($legacyImages.Count)."
+          }
+          Write-Host "Validated all 40 preserved legacy photo skins."
+
       - name: Validate staged 114-skin catalogue and source files
         shell: pwsh
         run: |

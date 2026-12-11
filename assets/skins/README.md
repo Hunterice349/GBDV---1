@@ -3,7 +3,7 @@
 The plugin exposes one unified **SKINS** browser containing exactly:
 
 - **10 built-in factory finishes** (including Aurora, Cyber Pulse and Black Electron).
-- **114 curated photo skins**, with descriptive display names and catalogue metadata.
+- **154 built-in photo skins (40 legacy + 114 new) curated photo skins**, with descriptive display names and catalogue metadata.
 
 The 114 original source images are embedded directly in the Windows VST3. The build preserves their original pixels and file quality; it does not downscale or recompress the artwork. Gallery previews are downsampled only for display.
 
