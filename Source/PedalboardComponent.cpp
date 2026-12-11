@@ -9,8 +9,16 @@ namespace
 {
 juce::Image getEmbeddedFuzzPedalArtwork()
 {
-    static const juce::Image image = juce::ImageCache::getFromMemory(
-        BinaryData::Fuzz_png, static_cast<size_t>(BinaryData::Fuzz_pngSize));
+    // Fuzz artwork is shipped separately in PedalsSkins, not embedded into
+    // the VST3 binary. This avoids storing the same image twice.
+    static const juce::Image image = []
+    {
+        const auto appData = juce::File::getSpecialLocation(
+            juce::File::userApplicationDataDirectory);
+        const auto artwork = appData.getChildFile("Hunterice Audio")
+            .getChildFile("PedalsSkins").getChildFile("Fuzz").getChildFile("Fuzz.png");
+        return SkinImageSafety::loadFromFile(artwork);
+    }();
     return image;
 }
 
