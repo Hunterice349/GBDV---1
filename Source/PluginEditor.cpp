@@ -2057,22 +2057,16 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             juce::Path chassisClip;
             chassisClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
             g.reduceClipRegion(chassisClip);
-            for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
-            {
-                if (const auto* child = getChildComponent(childIndex))
-                    g.excludeClipRegion(child->getBounds());
-            }
 
+            // Contain the complete source image inside the chassis. Preserve
+            // its aspect ratio: never crop the edges or stretch the artwork.
+            // Child controls are painted later by JUCE, so keep the artwork
+            // continuous beneath their bounds instead of cutting holes in it.
             const auto panelBounds = outer.toNearestInt();
             g.drawImageWithin(panelArtwork,
                 panelBounds.getX(), panelBounds.getY(),
                 panelBounds.getWidth(), panelBounds.getHeight(),
-                juce::RectanglePlacement::fillDestination, false);
-
-            // A restrained print-on-enamel tint keeps the artwork integrated
-            // with the chassis while preserving its original colour character.
-            g.setColour(juce::Colours::black.withAlpha(0.10f));
-            g.fillRect(outer.toNearestInt());
+                juce::RectanglePlacement::centred, false);
         }
     }
     // Imported artwork uses the same full-chassis treatment as factory photo skins.
@@ -2083,17 +2077,14 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         juce::Path customClip;
         customClip.addRoundedRectangle(outer, 22.0f * scaleFactor);
         g.reduceClipRegion(customClip);
-        for (int childIndex = 0; childIndex < getNumChildComponents(); ++childIndex)
-        {
-            if (const auto* child = getChildComponent(childIndex))
-                g.excludeClipRegion(child->getBounds());
-        }
+
+        // Imported photos follow exactly the same fit-within-panel rule as
+        // factory skins. No edge crop, no aspect distortion, no faded overlay,
+        // and no cut-outs beneath controls.
         const auto panelBounds = outer.toNearestInt();
         g.drawImageWithin(customSkinImage, panelBounds.getX(), panelBounds.getY(),
             panelBounds.getWidth(), panelBounds.getHeight(),
-            juce::RectanglePlacement::fillDestination, false);
-        g.setColour(juce::Colours::black.withAlpha(0.08f));
-        g.fillRoundedRectangle(outer, 22.0f * scaleFactor);
+            juce::RectanglePlacement::centred, false);
     }
 
     g.setColour(juce::Colours::black.withAlpha(0.55f));
