@@ -44,6 +44,28 @@ juce::Image artistStickerForSkin(int skin)
     return cachedImage;
 }
 
+juce::Colour accentFromImage(const juce::Image& image)
+{
+    if (!image.isValid()) return juce::Colour(0xffc36a83);
+    std::array<float, 24> weights {};
+    const int sx = juce::jmax(1, image.getWidth() / 64);
+    const int sy = juce::jmax(1, image.getHeight() / 64);
+    for (int y = 0; y < image.getHeight(); y += sy)
+        for (int x = 0; x < image.getWidth(); x += sx)
+        {
+            const auto pixel = image.getPixelAt(x, y);
+            const float sat = pixel.getSaturation(), bri = pixel.getBrightness();
+            if (sat < 0.22f || bri < 0.18f) continue;
+            const int bin = juce::jlimit(0, 23, static_cast<int>(pixel.getHue() * 24.0f));
+            weights[static_cast<std::size_t>(bin)] += sat * bri;
+        }
+    int dominant = 0;
+    for (int i = 1; i < 24; ++i)
+        if (weights[static_cast<std::size_t>(i)] > weights[static_cast<std::size_t>(dominant)]) dominant = i;
+    if (weights[static_cast<std::size_t>(dominant)] <= 0.0f) return juce::Colour(0xffd5a5b2);
+    return juce::Colour::fromHSV((static_cast<float>(dominant) + 0.5f) / 24.0f, 0.82f, 1.0f, 1.0f);
+}
+
 juce::Colour accentFromArtwork(int skin)
 {
     static int cachedSkin = -1;
@@ -854,12 +876,12 @@ void styleKnob(juce::Slider& s, juce::Colour accent, juce::Colour text)
 
 juce::Font GBDVMaterialLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
-    return juce::Font(juce::FontOptions(12.0f * uiScale).withStyle("Bold"));
+    return juce::Font(juce::FontOptions(13.5f * uiScale).withStyle("Bold"));
 }
 
 juce::Font GBDVMaterialLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
 {
-    const float size = juce::jmin(14.0f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
+    const float size = juce::jmin(15.5f * uiScale, static_cast<float>(buttonHeight) * 0.52f);
     return juce::Font(juce::FontOptions(juce::jmax(6.0f, size)).withStyle("Bold"));
 }
 
@@ -1462,6 +1484,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         processorRef.setUiSkinId(id);
         artworkSelector.setSelectedId(0, juce::dontSendNotification);
         processorRef.setCustomSkinData({});
+        customSkinImage = {};
 
         applySkin();
     };
@@ -1510,6 +1533,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         processorRef.setUiSkinId(id);
         skinSelector.setSelectedId(0, juce::dontSendNotification);
         processorRef.setCustomSkinData({});
+        customSkinImage = {};
         applySkin();
     };
     artworkSelector.setLookAndFeel(&materialLookAndFeel);
@@ -1541,6 +1565,11 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     skinGalleryButton.setLookAndFeel(&materialLookAndFeel);
     addAndMakeVisible(skinGalleryButton);
+    importSkinButton.setButtonText("LOAD PHOTO");
+    importSkinButton.setTooltip("Load a JPG or PNG photo from any folder on this computer");
+    importSkinButton.setLookAndFeel(&materialLookAndFeel);
+    importSkinButton.onClick = [this] { chooseCustomSkinPhoto(); };
+    addAndMakeVisible(importSkinButton);
 
     skinGallery = std::make_unique<SkinGalleryComponent>();
     skinGallery->onApplyFactory = [this](int skinId)
@@ -1557,6 +1586,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
             skinSelector.setSelectedId(0, juce::dontSendNotification);
         }
         processorRef.setCustomSkinData({});
+        customSkinImage = {};
 
         applySkin();
     };
@@ -1664,7 +1694,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         auto& slider = slotMixSliders[index];
         slider.setLookAndFeel(&materialLookAndFeel);
         slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 46, 14);
+        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 54, 18);
         slider.setNumDecimalPlacesToDisplay(0);
         slider.setRange(0.0, 100.0, 0.1);
         slider.setValue(100.0, juce::dontSendNotification);
@@ -1754,10 +1784,13 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
 UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
 {
     stopTimer();
+    skinFileChooser.reset();
     removeMouseListener(&scaleContextListener);
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
     for (auto& slider : slotMixSliders) slider.setLookAndFeel(nullptr);
     for (auto& footswitch : slotFootswitches) footswitch.setLookAndFeel(nullptr);
+    importSkinButton.setLookAndFeel(nullptr);
+    skinGalleryButton.setLookAndFeel(nullptr);
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
@@ -1993,6 +2026,43 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     }
 }
 
+void UniversalFXEngineAudioProcessorEditor::chooseCustomSkinPhoto()
+{
+    if (skinFileChooser != nullptr) return;
+    skinFileChooser = std::make_unique<juce::FileChooser>(
+        "Choose a custom GBDV photo skin", juce::File{}, "*.jpg;*.jpeg;*.png");
+    skinFileChooser->launchAsync(
+        juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [this](const juce::FileChooser& chooser)
+        {
+            const auto file = chooser.getResult();
+            if (file.existsAsFile())
+            {
+                juce::MemoryBlock bytes;
+                const auto fileSize = file.getSize();
+                if (fileSize > 0
+                    && static_cast<std::uint64_t>(fileSize) <= SkinImageSafety::maxFileBytes
+                    && file.loadFileAsData(bytes)
+                    && SkinImageSafety::isSafeData(bytes.getData(), bytes.getSize()))
+                {
+                    auto image = SkinImageSafety::loadFromData(bytes.getData(), bytes.getSize());
+                    if (image.isValid())
+                    {
+                        const auto encoded = bytes.toBase64Encoding();
+                        if (encoded.length() <= 7 * 1024 * 1024)
+                        {
+                            processorRef.setCustomSkinData(encoded);
+                            customSkinImage = image;
+                            applySkin();
+                            statusLabel.setText("CUSTOM PHOTO SKIN  /  LOADED", juce::dontSendNotification);
+                        }
+                    }
+                }
+            }
+            skinFileChooser.reset();
+        });
+}
+
 void UniversalFXEngineAudioProcessorEditor::applyUiScale()
 {
     const int scale = processorRef.getUiScalePercent();
@@ -2008,15 +2078,28 @@ void UniversalFXEngineAudioProcessorEditor::applyUiScale()
 void UniversalFXEngineAudioProcessorEditor::applySkin()
 {
     const int skin = processorRef.getUiSkinId();
-    const auto accent = accentFor(skin, animationPhase);
+    if (!customSkinImage.isValid())
+    {
+        const auto saved = processorRef.getCustomSkinData();
+        if (saved.isNotEmpty())
+        {
+            juce::MemoryBlock decoded;
+            if (decoded.fromBase64Encoding(saved)
+                && decoded.getSize() <= SkinImageSafety::maxFileBytes)
+                customSkinImage = SkinImageSafety::loadFromData(decoded.getData(), decoded.getSize());
+        }
+    }
+    const auto accent = customSkinImage.isValid()
+        ? accentFromImage(customSkinImage) : accentFor(skin, animationPhase);
+    pedalboard.setAccentOverride(accent);
     const auto text = skin == 10 ? juce::Colour(0xff20262b) : juce::Colour(0xfff2edf0);
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
-    titleLabel.setFont(juce::Font(juce::FontOptions(19.0f * scaleFactor).withStyle("Bold")));
+    titleLabel.setFont(juce::Font(juce::FontOptions(21.0f * scaleFactor).withStyle("Bold")));
     for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &chainLabel, &categoryLabel })
     {
         label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
-        label->setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
+        label->setFont(juce::Font(juce::FontOptions(11.0f * scaleFactor).withStyle("Bold")));
     }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
@@ -2028,6 +2111,9 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     skinGalleryButton.setColour(juce::TextButton::buttonColourId, panelFor(skin));
     skinGalleryButton.setColour(juce::TextButton::textColourOffId, text);
     skinGalleryButton.setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
+    importSkinButton.setColour(juce::TextButton::buttonColourId, panelFor(skin).brighter(0.12f));
+    importSkinButton.setColour(juce::TextButton::textColourOffId, text);
+    importSkinButton.setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.58f));
     for (auto& b : scaleButtons)
     {
         b.setColour(juce::TextButton::buttonColourId, panelFor(skin));
@@ -2050,14 +2136,14 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     }
     statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
-    statusLabel.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
+    statusLabel.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
-        label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     for (auto& label : slotMixLabels)
     {
         label.setColour(juce::Label::textColourId, text.withAlpha(0.82f));
-        label.setFont(juce::Font(juce::FontOptions(8.5f * scaleFactor).withStyle("Bold")));
+        label.setFont(juce::Font(juce::FontOptions(10.0f * scaleFactor).withStyle("Bold")));
     }
     for (auto& slider : slotMixSliders)
     {
@@ -2079,7 +2165,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
     screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
     screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    screenLabel.setFont(juce::Font(juce::FontOptions(8.0f * scaleFactor).withStyle("Bold")));
+    screenLabel.setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -2164,7 +2250,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     // rotary controls, buttons, switches and labels as child components above it.
     const bool factoryArtworkSelected = skin >= 69 && skin <= 182;
     const auto factoryArtwork = factoryArtworkSelected ? artistStickerForSkin(skin) : juce::Image{};
-    const juce::Image* surfaceArtwork = factoryArtwork.isValid() ? &factoryArtwork : nullptr;
+    const juce::Image* surfaceArtwork = customSkinImage.isValid() ? &customSkinImage
+        : (factoryArtwork.isValid() ? &factoryArtwork : nullptr);
 
     if (surfaceArtwork != nullptr && surfaceArtwork->isValid())
     {
@@ -2240,7 +2327,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(accent.withAlpha(0.18f));
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
     g.setColour(juce::Colours::white.withAlpha(0.36f));
-    g.setFont(juce::Font(juce::FontOptions(9.0f * scaleFactor).withStyle("Bold")));
+    g.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     auto selectorHeadingBounds = categoryLabel.getBounds();
     selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
     selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);
@@ -2280,10 +2367,11 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     masterSwitch.setBounds(header.removeFromRight(px(76)).withSizeKeepingCentre(px(70), px(50)));
 
     // One visible SKINS entry opens the unified preset and artwork browser.
-    skinGalleryButton.setBounds(header.removeFromRight(px(112)).reduced(px(2)));
-    auto screenControl = header.removeFromRight(px(58));
-    screenLabel.setBounds(screenControl.removeFromTop(px(13)));
-    screenKnob.setBounds(screenControl.withSizeKeepingCentre(px(38), px(38)));
+    skinGalleryButton.setBounds(header.removeFromRight(px(92)).reduced(px(2)));
+    importSkinButton.setBounds(header.removeFromRight(px(124)).reduced(px(2)));
+    auto screenControl = header.removeFromRight(px(64));
+    screenLabel.setBounds(screenControl.removeFromTop(px(15)));
+    screenKnob.setBounds(screenControl.withSizeKeepingCentre(px(44), px(44)));
     modeSelector.setBounds({});
     modeLabel.setBounds({});
 
@@ -2301,12 +2389,12 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
-    auto hardware = area.removeFromTop(px(150)).reduced(px(4), 0);
+    auto hardware = area.removeFromTop(px(176)).reduced(px(4), 0);
     const auto hardwareBounds = hardware;
     const int cellWidth = hardware.getWidth() / 8;
-    const int labelHeight = px(15);
-    const int knobSize = px(64);
-    const int selectorKnobSize = px(70);
+    const int labelHeight = px(19);
+    const int knobSize = px(76);
+    const int selectorKnobSize = px(84);
     const int groupTop = hardware.getY();
     const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
 
@@ -2342,31 +2430,31 @@ void UniversalFXEngineAudioProcessorEditor::resized()
 
     auto utilityArea = juce::Rectangle<int>(hardwareBounds.getX(),
         hardwareBounds.getY() + labelHeight + selectorKnobSize + px(2),
-        cellWidth * 2, px(66));
-    auto utilityRow = utilityArea.removeFromTop(px(21));
+        cellWidth * 2, px(72));
+    auto utilityRow = utilityArea.removeFromTop(px(23));
     addFxButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     removeFxButton.setBounds(utilityRow.reduced(px(2), px(1)));
-    utilityRow = utilityArea.removeFromTop(px(21));
+    utilityRow = utilityArea.removeFromTop(px(23));
     moveLeftButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     moveRightButton.setBounds(utilityRow.reduced(px(2), px(1)));
-    utilityRow = utilityArea.removeFromTop(px(22));
+    utilityRow = utilityArea.removeFromTop(px(24));
     screenPreviousButton.setBounds(utilityRow.removeFromLeft(cellWidth).reduced(px(2), px(1)));
     screenNextButton.setBounds(utilityRow.reduced(px(2), px(1)));
 
     area.removeFromTop(px(5));
-    auto mixArea = area.removeFromTop(px(124)).reduced(px(2), 0);
+    auto mixArea = area.removeFromTop(px(140)).reduced(px(2), 0);
     const int mixCellWidth = mixArea.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
         auto cell = i == 9 ? mixArea : mixArea.removeFromLeft(mixCellWidth);
-        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(13)));
-        auto knobArea = cell.removeFromTop(px(68));
-        const int mixKnobSize = juce::jmin(px(68), knobArea.getWidth() - px(6));
+        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(16)));
+        auto knobArea = cell.removeFromTop(px(76));
+        const int mixKnobSize = juce::jmin(px(76), knobArea.getWidth() - px(4));
         slotMixSliders[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, mixKnobSize, mixKnobSize)
                 .withCentre(juce::Point<int>(knobArea.getCentreX(), knobArea.getCentreY())));
-        auto switchArea = cell.removeFromTop(px(40));
-        const int switchSize = juce::jmin(px(40), switchArea.getWidth() - px(6));
+        auto switchArea = cell.removeFromTop(px(44));
+        const int switchSize = juce::jmin(px(44), switchArea.getWidth() - px(4));
         slotFootswitches[static_cast<std::size_t>(i)].setBounds(
             juce::Rectangle<int>(0, 0, switchSize, switchSize)
                 .withCentre(switchArea.getCentre()));
