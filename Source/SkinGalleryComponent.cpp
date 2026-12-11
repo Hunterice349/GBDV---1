@@ -131,8 +131,8 @@ SkinGalleryComponent::SkinGalleryComponent()
     heading.setFont(juce::Font(juce::FontOptions(25.0f).withStyle("Bold")));
     addAndMakeVisible(heading);
 
-    searchEditor.setTextToShowWhenEmpty("SEARCH ALL SKINS, PRESETS OR COLLECTIONS",
-                                         juce::Colour(0xff9d929a));
+    searchEditor.setTextToShowWhenEmpty("SEARCH 124 SKINS BY NAME OR STYLE",
+                                         selectedAccent.withAlpha(0.92f));
     searchEditor.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff100e13));
     searchEditor.setColour(juce::TextEditor::textColourId, selectedAccent.brighter(0.32f));
     searchEditor.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff67404e));
