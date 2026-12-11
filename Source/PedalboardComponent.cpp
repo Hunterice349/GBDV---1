@@ -1,10 +1,23 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
+#include "SkinImageSafety.h"
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
+juce::Image loadExternalFuzzPedalArtwork()
+{
+    // External sidecar: artwork is deliberately not compiled into the VST3.
+    static const juce::Image image = []
+    {
+        const auto file = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+            .getChildFile("Hunterice Audio/PedalsSkins/Fuzz/Fuzz.png");
+        return SkinImageSafety::loadFromFile(file);
+    }();
+    return image;
+}
+
 juce::String effectName(int index)
 {
     static const juce::StringArray names {
@@ -286,17 +299,27 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         const bool on=enabled!=nullptr&&enabled->load(std::memory_order_relaxed)>=.5f;
         const bool activeNow=inserted&&active&&on;
         if(selected){g.setColour(teal.withAlpha(.22f));g.fillEllipse(face.expanded(5));}
-        g.setColour(juce::Colours::black.withAlpha(.62f));g.fillEllipse(face.translated(0,4));
-        g.setGradientFill(juce::ColourGradient(teal.brighter(.55f),face.getTopLeft(),juce::Colour(0xff104d54),face.getBottomRight(),false));g.fillEllipse(face);
-        g.setColour(juce::Colour(0xffa4e7dc).withAlpha(.75f));g.drawEllipse(face.reduced(1.2f),1.5f);
-        g.setColour(juce::Colours::black.withAlpha(.35f));g.drawEllipse(face.reduced(4),1);
-        g.setColour(juce::Colours::white.withAlpha(.12f));g.fillEllipse(face.getX()+d*.13f,face.getY()+d*.07f,d*.74f,d*.34f);
-        for(const auto pt:{juce::Point<float>(c.x-d*.34f,c.y-d*.34f),juce::Point<float>(c.x+d*.34f,c.y-d*.34f),
-            juce::Point<float>(c.x-d*.34f,c.y+d*.34f),juce::Point<float>(c.x+d*.34f,c.y+d*.34f)}){
-            const float r=d*.028f;g.setColour(juce::Colours::black.withAlpha(.48f));g.fillEllipse(pt.x-r,pt.y-r,r*2,r*2);
-            g.setColour(juce::Colours::white.withAlpha(.65f));g.drawLine(pt.x-r*.45f,pt.y,pt.x+r*.45f,pt.y,.8f);}
-        g.setColour(juce::Colour(0xffeff8f1));g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f,d*.095f)).withStyle("Bold")));
-        g.drawText("FUZZ",juce::Rectangle<float>(face.getX(),face.getY()+d*.13f,d,d*.13f).toNearestInt(),juce::Justification::centred,false);
+        const auto artwork = loadExternalFuzzPedalArtwork();
+        if (artwork.isValid())
+        {
+            const auto target = face.toNearestInt();
+            g.drawImageWithin(artwork, target.getX(), target.getY(), target.getWidth(), target.getHeight(),
+                              juce::RectanglePlacement::centred);
+        }
+        else
+        {
+            g.setColour(juce::Colours::black.withAlpha(.62f));g.fillEllipse(face.translated(0,4));
+            g.setGradientFill(juce::ColourGradient(teal.brighter(.55f),face.getTopLeft(),juce::Colour(0xff104d54),face.getBottomRight(),false));g.fillEllipse(face);
+            g.setColour(juce::Colour(0xffa4e7dc).withAlpha(.75f));g.drawEllipse(face.reduced(1.2f),1.5f);
+            g.setColour(juce::Colours::black.withAlpha(.35f));g.drawEllipse(face.reduced(4),1);
+            g.setColour(juce::Colours::white.withAlpha(.12f));g.fillEllipse(face.getX()+d*.13f,face.getY()+d*.07f,d*.74f,d*.34f);
+            for(const auto pt:{juce::Point<float>(c.x-d*.34f,c.y-d*.34f),juce::Point<float>(c.x+d*.34f,c.y-d*.34f),
+                juce::Point<float>(c.x-d*.34f,c.y+d*.34f),juce::Point<float>(c.x+d*.34f,c.y+d*.34f)}){
+                const float r=d*.028f;g.setColour(juce::Colours::black.withAlpha(.48f));g.fillEllipse(pt.x-r,pt.y-r,r*2,r*2);
+                g.setColour(juce::Colours::white.withAlpha(.65f));g.drawLine(pt.x-r*.45f,pt.y,pt.x+r*.45f,pt.y,.8f);}
+            g.setColour(juce::Colour(0xffeff8f1));g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f,d*.095f)).withStyle("Bold")));
+            g.drawText("FUZZ",juce::Rectangle<float>(face.getX(),face.getY()+d*.13f,d,d*.13f).toNearestInt(),juce::Justification::centred,false);
+        }
         const auto drawKnob=[&g,this,d](int index,const juce::String& label){
             const auto kb=getFuzzKnobBounds(index),knob=kb.reduced(kb.getWidth()*.08f);const auto cc=knob.getCentre();const float r=knob.getWidth()*.5f;
             const auto* p=getFuzzParameter(index);const float value=p!=nullptr?p->getValue():.5f;
