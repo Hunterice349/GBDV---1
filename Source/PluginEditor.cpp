@@ -48,48 +48,7 @@ static constexpr std::array<const char*, 40> legacySkinFileNames {{
     "e8ca7c6f51eb137988299f663bf36b1a.jpg",
     "f8e777ed2de4a28e9487e64bd67a3768.jpg"
 }};
-static constexpr std::array<const char*, 40> legacySkinDisplayNames {{
-    "WITCH HOUSE / UNDERGROUND",
-    "CRYSTAL CASTLES / X-RAY",
-    "POP-PUNK / EMO LOGOS",
-    "EMO SKETCH / ALT",
-    "INDUSTRIAL / CYBER",
-    "GOTHIC METAL / LOGOS",
-    "DARK SYNTH / SKULL",
-    "GOTH / POST-PUNK ARCHIVE",
-    "MARILYN MANSON / PORTRAITS",
-    "WITCH HOUSE / GLITCH",
-    "MARILYN MANSON / HOLY WOOD",
-    "PUNK / INDUSTRIAL STREET",
-    "INDUSTRIAL / GAS MASK",
-    "GOTHIC TV / RITUAL",
-    "VIOLET / MEDICAL DREAMCORE",
-    "ALT ROCK / POP-PUNK LOGOS",
-    "PASTEL GOTH / WITCH HOUSE",
-    "EVANESCENCE / BLUE",
-    "EVANESCENCE / STARS",
-    "EVANESCENCE / GOTHIC",
-    "EVANESCENCE / DARK BLUE",
-    "BIOMECH / INDUSTRIAL",
-    "MARILYN MANSON / GREEN",
-    "INDUSTRIAL / HARDWARE",
-    "INDUSTRIAL / BAND LOGOS",
-    "DARK ROMANTIC / CLASSICAL",
-    "DARK GOTHIC PORTRAIT",
-    "DARKWAVE / POST-PUNK LOGOS",
-    "GOTH / BUTTERFLY",
-    "WITCH HOUSE / DREAMCORE",
-    "DREAMCORE / LIMINAL",
-    "CRYSTAL CASTLES / ARCHIVE",
-    "EVANESCENCE / GOTHIC ARCHIVE",
-    "ROCK / GRUNGE",
-    "CRYSTAL CASTLES / BLUE",
-    "DARK GOTHIC / MOON",
-    "SISTERS OF MERCY / GOTHIC",
-    "GOTHIC SKELETON / ETCHING",
-    "POST-HARDCORE / EMO",
-    "GOTHIC / OCCULT GREEN"
-}};
+
 
 juce::Image artistStickerForSkin(int skin)
 {
@@ -1618,8 +1577,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     artworkLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(artworkLabel);
     artworkLabel.setVisible(false);
-    for (std::size_t i = 0; i < legacySkinDisplayNames.size(); ++i)
-        artworkSelector.addItem(juce::String("LEGACY  /  ") + legacySkinDisplayNames[i], 29 + static_cast<int>(i));
+    // Only the curated 114-image collection is user-selectable. Legacy IDs remain
+    // renderable for old projects, preserving saved-session compatibility.
     const char* catalogueData = nullptr;
     int catalogueSize = 0;
     for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
@@ -1653,7 +1612,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     artworkSelector.onChange = [this]
     {
         const int id = artworkSelector.getSelectedId();
-        if (id < 29 || id > 182) return;
+        if (id < 69 || id > 182) return;
         processorRef.setUiSkinId(id);
         skinSelector.setSelectedId(0, juce::dontSendNotification);
         processorRef.setCustomSkinData({});
@@ -1682,7 +1641,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     }
 
     skinGalleryButton.setButtonText("SKINS");
-    skinGalleryButton.setTooltip("Browse all built-in finishes, 154 built-in photo skins and imported artwork");
+    skinGalleryButton.setTooltip("Browse 10 built-in finishes and the curated 114-skin photo library");
     skinGalleryButton.onClick = [this]
     {
         if (skinGallery != nullptr)
