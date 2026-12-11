@@ -1,11 +1,30 @@
 #include "PluginEditor.h"
 #include "SkinImageSafety.h"
-#include <BinaryData.h>
+#include "SkinLibraryPaths.h"
 #include <cmath>
 #include <array>
 
 namespace
 {
+juce::Image makeSkinDisplayImage(juce::Image image)
+{
+    constexpr int maxDisplayDimension = 2048;
+    if (!image.isValid())
+        return {};
+
+    const int largestDimension = juce::jmax(image.getWidth(), image.getHeight());
+    if (largestDimension > maxDisplayDimension)
+    {
+        const auto scale = static_cast<float>(maxDisplayDimension)
+            / static_cast<float>(largestDimension);
+        image = image.rescaled(
+            juce::jmax(1, juce::roundToInt(image.getWidth() * scale)),
+            juce::jmax(1, juce::roundToInt(image.getHeight() * scale)),
+            juce::Graphics::highResamplingQuality);
+    }
+    return image;
+}
+
 juce::Image artistStickerForSkin(int skin)
 {
     if (skin < 69 || skin > 182)
@@ -15,30 +34,11 @@ juce::Image artistStickerForSkin(int skin)
     // range 69..182 to source artwork IDs 1..114.
     static int cachedSkin = -1;
     static juce::Image cachedImage;
-    if (cachedSkin != skin || !cachedImage.isValid())
+    if (cachedSkin != skin)
     {
         const auto sourceId = skin - 68;
-        const auto jpgName = juce::String(sourceId) + ".jpg";
-        const auto pngName = juce::String(sourceId) + ".png";
-        const char* imageData = nullptr;
-        int imageSize = 0;
-        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
-        {
-            const auto* original = BinaryData::originalFilenames[resource];
-            if (original == nullptr)
-                continue;
-            const auto fileName = juce::File(original).getFileName();
-            if (fileName.equalsIgnoreCase(jpgName) || fileName.equalsIgnoreCase(pngName))
-            {
-                imageData = BinaryData::getNamedResource(
-                    BinaryData::namedResourceList[resource], imageSize);
-                break;
-            }
-        }
-
-        cachedImage = imageData != nullptr && imageSize > 0
-            ? SkinImageSafety::loadFromData(imageData, static_cast<std::size_t>(imageSize))
-            : juce::Image{};
+        cachedImage = makeSkinDisplayImage(SkinImageSafety::loadFromFile(
+            GBDVSkinLibrary::getArtworkFile(sourceId)));
         cachedSkin = skin;
     }
     return cachedImage;
@@ -1496,23 +1496,11 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     artworkLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(artworkLabel);
     artworkLabel.setVisible(false);
-    const char* catalogueData = nullptr;
-    int catalogueSize = 0;
-    for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+    const auto catalogueFile = GBDVSkinLibrary::getCatalogueFile();
+    if (catalogueFile.existsAsFile() && catalogueFile.getSize() > 0
+        && catalogueFile.getSize() <= 2 * 1024 * 1024)
     {
-        const auto* original = BinaryData::originalFilenames[resource];
-        if (original != nullptr
-            && juce::File(original).getFileName().equalsIgnoreCase("skin-library.json"))
-        {
-            catalogueData = BinaryData::getNamedResource(
-                BinaryData::namedResourceList[resource], catalogueSize);
-            break;
-        }
-    }
-    if (catalogueData != nullptr && catalogueSize > 0)
-    {
-        const auto catalogue = juce::JSON::parse(
-            juce::String::fromUTF8(catalogueData, catalogueSize));
+        const auto catalogue = juce::JSON::parse(catalogueFile.loadFileAsString());
         const auto artworkEntriesValue = catalogue.getProperty("entries", juce::var());
         const auto* artworkEntries = artworkEntriesValue.getArray();
         if (artworkEntries != nullptr)
@@ -2052,7 +2040,7 @@ void UniversalFXEngineAudioProcessorEditor::chooseCustomSkinPhoto()
                         if (encoded.length() <= 7 * 1024 * 1024)
                         {
                             processorRef.setCustomSkinData(encoded);
-                            customSkinImage = image;
+                            customSkinImage = makeSkinDisplayImage(image);
                             applySkin();
                             statusLabel.setText("CUSTOM PHOTO SKIN  /  LOADED", juce::dontSendNotification);
                         }
@@ -2086,7 +2074,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
             juce::MemoryBlock decoded;
             if (decoded.fromBase64Encoding(saved)
                 && decoded.getSize() <= SkinImageSafety::maxFileBytes)
-                customSkinImage = SkinImageSafety::loadFromData(decoded.getData(), decoded.getSize());
+                customSkinImage = makeSkinDisplayImage(
+                    SkinImageSafety::loadFromData(decoded.getData(), decoded.getSize()));
         }
     }
     const auto accent = customSkinImage.isValid()

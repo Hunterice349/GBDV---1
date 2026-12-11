@@ -31,8 +31,7 @@ private:
     {
         juce::String name;
         int factorySkinId = 0;
-        const char* embeddedData = nullptr;
-        int embeddedDataSize = 0;
+        juce::File artworkFile;
         juce::String categorySummary;
         juce::String collectionTags;
         juce::String genreTags;
