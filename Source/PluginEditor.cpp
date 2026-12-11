@@ -6,6 +6,25 @@
 
 namespace
 {
+juce::Image makeSkinDisplayImage(juce::Image image)
+{
+    constexpr int maxDisplayDimension = 2048;
+    if (!image.isValid())
+        return {};
+
+    const int largestDimension = juce::jmax(image.getWidth(), image.getHeight());
+    if (largestDimension > maxDisplayDimension)
+    {
+        const auto scale = static_cast<float>(maxDisplayDimension)
+            / static_cast<float>(largestDimension);
+        image = image.rescaled(
+            juce::jmax(1, juce::roundToInt(image.getWidth() * scale)),
+            juce::jmax(1, juce::roundToInt(image.getHeight() * scale)),
+            juce::Graphics::highResamplingQuality);
+    }
+    return image;
+}
+
 juce::Image artistStickerForSkin(int skin)
 {
     if (skin < 69 || skin > 182)
@@ -15,28 +34,11 @@ juce::Image artistStickerForSkin(int skin)
     // range 69..182 to source artwork IDs 1..114.
     static int cachedSkin = -1;
     static juce::Image cachedImage;
-    if (cachedSkin != skin || !cachedImage.isValid())
+    if (cachedSkin != skin)
     {
         const auto sourceId = skin - 68;
-        cachedImage = SkinImageSafety::loadFromFile(
-            GBDVSkinLibrary::getArtworkFile(sourceId));
-
-        // Keep the original file untouched on disk, but decode only a display-sized
-        // working copy for the chassis to avoid retaining full-resolution pixels.
-        constexpr int maxChassisDimension = 2048;
-        if (cachedImage.isValid())
-        {
-            const int largestDimension = juce::jmax(cachedImage.getWidth(), cachedImage.getHeight());
-            if (largestDimension > maxChassisDimension)
-            {
-                const auto scale = static_cast<float>(maxChassisDimension)
-                    / static_cast<float>(largestDimension);
-                cachedImage = cachedImage.rescaled(
-                    juce::jmax(1, juce::roundToInt(cachedImage.getWidth() * scale)),
-                    juce::jmax(1, juce::roundToInt(cachedImage.getHeight() * scale)),
-                    juce::Graphics::highResamplingQuality);
-            }
-        }
+        cachedImage = makeSkinDisplayImage(SkinImageSafety::loadFromFile(
+            GBDVSkinLibrary::getArtworkFile(sourceId)));
         cachedSkin = skin;
     }
     return cachedImage;
@@ -2038,7 +2040,7 @@ void UniversalFXEngineAudioProcessorEditor::chooseCustomSkinPhoto()
                         if (encoded.length() <= 7 * 1024 * 1024)
                         {
                             processorRef.setCustomSkinData(encoded);
-                            customSkinImage = image;
+                            customSkinImage = makeSkinDisplayImage(image);
                             applySkin();
                             statusLabel.setText("CUSTOM PHOTO SKIN  /  LOADED", juce::dontSendNotification);
                         }
@@ -2072,7 +2074,8 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
             juce::MemoryBlock decoded;
             if (decoded.fromBase64Encoding(saved)
                 && decoded.getSize() <= SkinImageSafety::maxFileBytes)
-                customSkinImage = SkinImageSafety::loadFromData(decoded.getData(), decoded.getSize());
+                customSkinImage = makeSkinDisplayImage(
+                    SkinImageSafety::loadFromData(decoded.getData(), decoded.getSize()));
         }
     }
     const auto accent = customSkinImage.isValid()
