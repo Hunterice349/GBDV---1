@@ -53,6 +53,65 @@ void testMonoStereoAndInvalidValues()
     for (float v : r) require(std::isfinite(v), "Right cabinet output finite");
 }
 
+void testIndependentMicLevelsAndPositions()
+{
+    constexpr int n = 8192;
+    std::vector<float> left(n), right(n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = 0.2f * std::sin(6.2831853f * 220.0f
+            * static_cast<float>(i) / 48000.0f);
+        left[static_cast<std::size_t>(i)] = sample;
+        right[static_cast<std::size_t>(i)] = sample;
+    }
+    ufx::CabinetDSP dsp;
+    dsp.prepare(48000.0, 2);
+    ufx::CabinetDSP::Parameters p;
+    p.enabled = true;
+    p.micBlend = 0.5f;
+    p.micAPosition = 0.0f;
+    p.micBPosition = 1.0f;
+    p.micAGainDb = 6.0f;
+    p.micBGainDb = -6.0f;
+    dsp.setParameters(p);
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, n);
+    float leftEnergy = 0.0f, rightEnergy = 0.0f;
+    for (int i = 7000; i < n; ++i)
+    {
+        leftEnergy += std::abs(left[static_cast<std::size_t>(i)]);
+        rightEnergy += std::abs(right[static_cast<std::size_t>(i)]);
+    }
+    require(leftEnergy > 0.0f && rightEnergy > 0.0f,
+        "Both independent microphone paths must contribute to stereo output");
+    require(std::isfinite(leftEnergy) && std::isfinite(rightEnergy),
+        "Independent microphone gain and pan remain finite");
+}
+
+void testSingleMicSwitchesAndBothOff()
+{
+    constexpr int n = 4096;
+    std::vector<float> audio(n, 0.2f);
+    ufx::CabinetDSP dsp;
+    dsp.prepare(44100.0, 1);
+    ufx::CabinetDSP::Parameters p;
+    p.enabled = true;
+    p.micAEnabled = false;
+    p.micBEnabled = true;
+    dsp.setParameters(p);
+    float* channels[] { audio.data() };
+    dsp.processBlock(channels, 1, n);
+    for (float sample : audio) require(std::isfinite(sample), "Mic B solo remains finite");
+
+    std::fill(audio.begin(), audio.end(), 0.2f);
+    p.micAEnabled = false;
+    p.micBEnabled = false;
+    dsp.setParameters(p);
+    dsp.processBlock(channels, 1, n);
+    require(std::abs(audio.back() - 0.2f) < 1.0e-4f,
+        "Disabling both mics safely returns the dry signal");
+}
+
 void testDryMixAndBypass()
 {
     ufx::CabinetDSP dsp;
@@ -98,6 +157,8 @@ int main()
     testMonoStereoAndInvalidValues();
     testDryMixAndBypass();
     testStereoMicPositionControlsPan();
+    testIndependentMicLevelsAndPositions();
+    testSingleMicSwitchesAndBothOff();
     std::cout << "All Cabinet DSP tests passed.\n";
     return EXIT_SUCCESS;
 }
