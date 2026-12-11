@@ -303,7 +303,6 @@ void SkinGalleryComponent::updateVisibleEntries()
     previewImage.setImage({});
     previewCaption.setText("SELECT A SKIN TO PREVIEW", juce::dontSendNotification);
     applyButton.setEnabled(false);
-    deleteButton.setEnabled(false);
     resultCountLabel.setText(juce::String(visibleEntryIndices.size()) + " RESULTS",
                              juce::dontSendNotification);
     repaint();
