@@ -1869,13 +1869,15 @@ void GBDVPedalboardComponent::resized()
     colourLabel.setBounds({});
     colourSelector.setBounds({});
     area.removeFromTop(px(8));
-    auto switchRow = area.removeFromTop(px(30));
+    auto switchRow = area.removeFromTop(px(38));
     const int switchGap = px(4);
     const int switchWidth = (switchRow.getWidth() - switchGap * 9) / 10;
     for (int i = 0; i < static_cast<int>(footswitches.size()); ++i)
     {
         auto& footswitch = footswitches[static_cast<std::size_t>(i)];
         footswitch.setBounds(switchRow.removeFromLeft(switchWidth).reduced(px(1), px(1)));
+        footswitch.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff17141a));
+        footswitch.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17141a));
         switchRow.removeFromLeft(switchGap);
         footswitch.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     }
