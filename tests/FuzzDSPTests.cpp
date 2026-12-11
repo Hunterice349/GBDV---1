@@ -66,6 +66,40 @@ void testFuzzChangesSignalAndRemainsFinite()
     require(changed, "Enabled Fuzz must process the signal");
 }
 
+void testFuzzRespondsAtQuietGuitarInputLevels()
+{
+    constexpr int n = 8192;
+    constexpr float amplitude = 0.015f;
+    std::vector<float> dry(static_cast<std::size_t>(n));
+    std::vector<float> wet(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = amplitude * std::sin(6.28318530717958647692f
+            * 110.0f * static_cast<float>(i) / 48000.0f);
+        dry[static_cast<std::size_t>(i)] = sample;
+        wet[static_cast<std::size_t>(i)] = sample;
+    }
+
+    ufx::FuzzDSP dsp;
+    dsp.prepare(48000.0, 1);
+    dsp.setParameters({ 42.0f, 0.55f, 0.0f, 1.0f, true,
+                        ufx::FuzzDSP::TransistorModel::germanium });
+    float* channels[] { wet.data() };
+    dsp.processBlock(channels, 1, n);
+
+    double differenceEnergy = 0.0;
+    for (int i = 1024; i < n; ++i)
+    {
+        const float output = wet[static_cast<std::size_t>(i)];
+        require(std::isfinite(output), "Quiet-input Fuzz output must remain finite");
+        const double difference = static_cast<double>(output - dry[static_cast<std::size_t>(i)]);
+        differenceEnergy += difference * difference;
+    }
+    const double rmsDifference = std::sqrt(differenceEnergy / static_cast<double>(n - 1024));
+    require(rmsDifference > 0.005,
+            "Enabled Fuzz must audibly change a quiet guitar-level input, not only hot test signals");
+}
+
 void testInvalidValuesCannotPropagateNan()
 {
     ufx::FuzzDSP dsp;
@@ -217,6 +251,7 @@ int main()
     testMixAtZeroIsTransparent();
     testDisabledFuzzPassesDrySignal();
     testFuzzChangesSignalAndRemainsFinite();
+    testFuzzRespondsAtQuietGuitarInputLevels();
     testInvalidValuesCannotPropagateNan();
     testStereoChannelsRemainIndependent();
     testFuzzAndVolumeControlsChangeTheSignal();
