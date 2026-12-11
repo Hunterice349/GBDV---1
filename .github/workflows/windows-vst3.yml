@@ -24,6 +24,7 @@ on:
       - feature/gbdv-interface-polish-stage2-clean
       - feature/gbdv-full-ui-all-skins-safe
       - feature/gbdv-skin-neon-readable-labels
+      - feature/gbdv-slot-mix-switch-alignment
       - test/effect-dsp-hardening
   pull_request:
     branches:
