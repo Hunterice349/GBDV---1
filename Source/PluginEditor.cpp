@@ -931,6 +931,43 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
         return;
     }
 
+    if (button.getName() == "slot-footswitch")
+    {
+        const auto bounds = button.getLocalBounds().toFloat().reduced(2.0f);
+        const auto centre = bounds.getCentre();
+        const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.39f;
+        const bool active = button.getToggleState();
+        const bool available = button.isEnabled();
+        const auto glow = accentFor(currentSkin, animationPhase);
+        g.setColour(juce::Colours::black.withAlpha(0.72f));
+        g.fillEllipse(centre.x - radius, centre.y - radius + 2.0f,
+                      radius * 2.0f, radius * 2.0f);
+        g.setGradientFill(juce::ColourGradient(
+            available ? juce::Colour(0xffaeb5bf) : juce::Colour(0xff666a70),
+            centre.x - radius, centre.y - radius,
+            juce::Colour(0xff252a31), centre.x + radius, centre.y + radius, false));
+        g.fillEllipse(centre.x - radius, centre.y - radius,
+                      radius * 2.0f, radius * 2.0f);
+        g.setColour(glow.withAlpha(active && available ? 0.92f : 0.16f));
+        g.drawEllipse(centre.x - radius + 1.5f, centre.y - radius + 1.5f,
+                      radius * 2.0f - 3.0f, radius * 2.0f - 3.0f, 1.6f);
+        const float capRadius = radius * (down ? 0.61f : 0.67f);
+        const auto cap = juce::Rectangle<float>(centre.x - capRadius, centre.y - capRadius,
+            capRadius * 2.0f, capRadius * 2.0f).translated(0.0f, down ? 1.2f : 0.0f);
+        g.setGradientFill(juce::ColourGradient(
+            available ? juce::Colour(0xffd5d9de) : juce::Colour(0xff777b82),
+            cap.getTopLeft(), juce::Colour(0xff343941), cap.getBottomRight(), false));
+        g.fillEllipse(cap);
+        g.setColour(juce::Colours::white.withAlpha(available ? 0.42f : 0.12f));
+        g.drawEllipse(cap.reduced(0.8f), 1.0f);
+        const auto lamp = active && available ? glow.brighter(0.48f) : juce::Colour(0xff57535a);
+        g.setColour(lamp.withAlpha(active && available ? 0.28f : 0.08f));
+        g.fillEllipse(centre.x - 4.5f, bounds.getY() + 1.0f, 9.0f, 9.0f);
+        g.setColour(lamp.withAlpha(active && available ? 1.0f : 0.35f));
+        g.fillEllipse(centre.x - 2.2f, bounds.getY() + 3.3f, 4.4f, 4.4f);
+        return;
+    }
+
     const bool hardwareKey = text == "ADD FX" || text == "DELETE"
         || text == "MOVE LEFT" || text == "MOVE RIGHT";
     if (!hardwareKey)
@@ -942,10 +979,10 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
     auto bounds = button.getLocalBounds().toFloat().reduced(1.5f);
     const bool enabled = button.isEnabled();
     const auto glow = accentFor(currentSkin, animationPhase);
-    const auto silicone = enabled ? juce::Colour(0xfff7f6f7) : juce::Colour(0xffaaa7ac);
+    const auto silicone = enabled ? panelFor(currentSkin).brighter(0.34f)
+                                  : panelFor(currentSkin).darker(0.28f);
 
-    // White soft-touch silicone cap: coloured underglow, milky highlights,
-    // a dark recessed socket and a small state lamp. No skin can recolour it dark.
+    // Skin-aware soft-touch cap with a restrained matching underglow and recessed socket.
     g.setColour(glow.withAlpha(enabled ? (highlighted ? 0.30f : 0.19f) : 0.045f));
     g.fillRoundedRectangle(bounds.expanded(3.0f), 10.0f);
     g.setColour(juce::Colours::black.withAlpha(enabled ? 0.78f : 0.38f));
@@ -1383,9 +1420,14 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     addAndMakeVisible(modeLabel);
     modeSelector.addItem("PEDALBOARD", 1);
     modeSelector.addItem("MODULAR RACK", 2);
-    modeSelector.setSelectedId(processorRef.getWorkspaceMode(), juce::dontSendNotification);
-    modularRack = modeSelector.getSelectedId() == 2;
-    pedalboard.setDisplayMode(modularRack);
+    // Modular Rack is temporarily retired from the user-facing workspace.
+    // Keep the legacy state/API intact so old projects remain loadable.
+    modeSelector.setSelectedId(1, juce::dontSendNotification);
+    processorRef.setWorkspaceMode(1);
+    modularRack = false;
+    pedalboard.setDisplayMode(false);
+    modeSelector.setVisible(false);
+    modeLabel.setVisible(false);
     modeSelector.onChange = [this]
     {
         modularRack = modeSelector.getSelectedId() == 2;
@@ -1601,22 +1643,35 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(label);
 
         auto& slider = slotMixSliders[index];
-        slider.setSliderStyle(juce::Slider::LinearHorizontal);
-        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 42, 13);
+        slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 46, 14);
         slider.setNumDecimalPlacesToDisplay(0);
         slider.setRange(0.0, 100.0, 0.1);
         slider.setValue(100.0, juce::dontSendNotification);
-        slider.setColour(juce::Slider::trackColourId, juce::Colour(0xffff786e));
-        slider.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff39333d));
+        slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xffff786e));
+        slider.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff55505a));
         slider.setColour(juce::Slider::thumbColourId, juce::Colours::white);
         slider.setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
         slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff111318));
         slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff7c4c59));
-        slider.setTooltip("Independent wet/dry MIX for physical chain slot " + juce::String(i + 1));
+        slider.setTooltip("Independent dry/wet MIX for physical chain slot " + juce::String(i + 1));
         addAndMakeVisible(slider);
         slotMixAttachments[index] =
             std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
                 processorRef.getParameterState(), "slotMix" + juce::String(i + 1), slider);
+
+        auto& footswitch = slotFootswitches[index];
+        footswitch.setName("slot-footswitch");
+        footswitch.setButtonText(juce::String(i + 1));
+        footswitch.setClickingTogglesState(false);
+        footswitch.setTooltip("Enable or bypass chain slot " + juce::String(i + 1));
+        footswitch.setLookAndFeel(&materialLookAndFeel);
+        footswitch.onClick = [this, i]
+        {
+            processorRef.setSlotEnabled(i, !processorRef.isSlotEnabled(i));
+            refreshHardwareControls();
+        };
+        addAndMakeVisible(footswitch);
     }
 
     auto configureHardwareKey = [this](juce::TextButton& button, const juce::String& tooltip)
@@ -1677,6 +1732,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     stopTimer();
     removeMouseListener(&scaleContextListener);
     for (auto& knob : encoders) knob.setLookAndFeel(nullptr);
+    for (auto& footswitch : slotFootswitches) footswitch.setLookAndFeel(nullptr);
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
@@ -1861,7 +1917,13 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     for (int i = 0; i < 10; ++i)
     {
         const int effect = physicalOrder[static_cast<std::size_t>(i)];
-        slotMixSliders[static_cast<std::size_t>(i)].setEnabled(processorRef.isEffectInChain(effect));
+        const bool occupied = processorRef.isEffectInChain(effect);
+        slotMixSliders[static_cast<std::size_t>(i)].setEnabled(occupied);
+        auto& footswitch = slotFootswitches[static_cast<std::size_t>(i)];
+        footswitch.setEnabled(occupied);
+        footswitch.setToggleState(occupied && processorRef.isSlotEnabled(i),
+                                  juce::dontSendNotification);
+        footswitch.setButtonText(juce::String(i + 1));
     }
 
     for (int i = 0; i < 6; ++i)
@@ -1970,10 +2032,18 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     }
     for (auto& slider : slotMixSliders)
     {
-        slider.setColour(juce::Slider::trackColourId, accent);
+        slider.setColour(juce::Slider::rotarySliderFillColourId, accent);
+        slider.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.34f));
         slider.setColour(juce::Slider::thumbColourId, text);
         slider.setColour(juce::Slider::textBoxTextColourId, text);
-        slider.setColour(juce::Slider::textBoxOutlineColourId, accent.withAlpha(0.45f));
+        slider.setColour(juce::Slider::textBoxOutlineColourId, accent.withAlpha(0.55f));
+    }
+    for (auto& footswitch : slotFootswitches)
+    {
+        footswitch.setColour(juce::TextButton::buttonColourId, panelFor(skin));
+        footswitch.setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.42f));
+        footswitch.setColour(juce::TextButton::textColourOffId, text);
+        footswitch.setColour(juce::TextButton::textColourOnId, text);
     }
     chainKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.12f));
     chainKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
@@ -2034,6 +2104,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     for (auto& button : scaleButtons) button.setVisible(true);
     for (auto& label : encoderLabels) label.setVisible(true);
     for (auto& knob : encoders) knob.setVisible(true);
+    for (auto& footswitch : slotFootswitches) footswitch.setVisible(true);
     masterSwitch.setVisible(true);
     statusLabel.setText(powered ? "MASTER POWER  /  ACTIVE" : "MASTER POWER  /  BYPASS",
                         juce::dontSendNotification);
@@ -2184,29 +2255,23 @@ void UniversalFXEngineAudioProcessorEditor::resized()
         button.setBounds(scaleRow.removeFromLeft(px(42)).reduced(px(1)));
 
     area.removeFromTop(px(7));
-    auto screenArea = area.removeFromTop(px(320));
-    // Keep a visible chassis margin on both sides for artwork/decal placement.
-    const int screenWidth = juce::jmax(px(480), juce::jmin(area.getWidth() - px(260), px(820)));
-    screenArea = screenArea.withSizeKeepingCentre(screenWidth, screenArea.getHeight());
+    auto screenArea = area.removeFromTop(px(400));
     pedalboard.setBounds(screenArea);
 
     area.removeFromTop(px(5));
-    auto actionRow = area.removeFromTop(px(36));
+    auto actionRow = area.removeFromTop(px(34));
     const int actionWidth = actionRow.getWidth() / 4;
-    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
-    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
-    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(3), px(2)));
-    moveRightButton.setBounds(actionRow.reduced(px(3), px(2)));
+    addFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(2), px(1)));
+    removeFxButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(2), px(1)));
+    moveLeftButton.setBounds(actionRow.removeFromLeft(actionWidth).reduced(px(2), px(1)));
+    moveRightButton.setBounds(actionRow.reduced(px(2), px(1)));
 
-    area.removeFromTop(px(8));
-    // Put both navigation selectors and all six parameter encoders on one
-    // shared hardware axis. Equal cells keep every rotary centre aligned at
-    // every supported UI scale instead of splitting the controls into rows.
+    area.removeFromTop(px(5));
     auto hardware = area.reduced(px(4), 0);
     const int cellWidth = hardware.getWidth() / 8;
-    const int labelHeight = px(17);
-    const int knobSize = px(82);
-    const int selectorKnobSize = px(104);
+    const int labelHeight = px(16);
+    const int knobSize = px(66);
+    const int selectorKnobSize = px(82);
     const int groupHeight = labelHeight + selectorKnobSize;
     const int groupTop = hardware.getY() + juce::jmax(0, (hardware.getHeight() - groupHeight) / 2);
     const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
@@ -2236,25 +2301,31 @@ void UniversalFXEngineAudioProcessorEditor::resized()
                 .withCentre(juce::Point<int>(col.getCentreX(), commonKnobCentreY));
             auto& knob = encoders[slot];
             knob.setBounds(knobBounds);
-            const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
-            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
+            const int valueBoxWidth = juce::jmax(px(34), juce::jmin(px(56), col.getWidth() - px(4)));
+            knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(15));
         }
     }
 
-    // Ten independent chain-slot MIX faders are aligned beneath the hardware bank.
-    auto mixRow = getLocalBounds().reduced(px(28), px(8));
-    mixRow.setY(commonKnobCentreY + selectorKnobSize / 2 + px(5));
-    mixRow.setHeight(px(42));
-    const int mixCellWidth = mixRow.getWidth() / 10;
+    area.removeFromTop(px(5));
+    auto mixArea = area.removeFromTop(px(136)).reduced(px(2), 0);
+    const int mixCellWidth = mixArea.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
-        auto cell = i == 9 ? mixRow : mixRow.removeFromLeft(mixCellWidth);
-        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(12)));
-        slotMixSliders[static_cast<std::size_t>(i)].setBounds(cell.reduced(px(3), 0));
+        auto cell = i == 9 ? mixArea : mixArea.removeFromLeft(mixCellWidth);
+        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(13)));
+        auto knobArea = cell.removeFromTop(px(76));
+        const int mixKnobSize = juce::jmin(px(62), knobArea.getWidth() - px(4));
+        slotMixSliders[static_cast<std::size_t>(i)].setBounds(
+            juce::Rectangle<int>(0, 0, mixKnobSize, mixKnobSize)
+                .withCentre(juce::Point<int>(knobArea.getCentreX(), knobArea.getCentreY())));
+        auto switchArea = cell.removeFromTop(px(34));
+        const int switchSize = juce::jmin(px(34), switchArea.getWidth() - px(4));
+        slotFootswitches[static_cast<std::size_t>(i)].setBounds(
+            juce::Rectangle<int>(0, 0, switchSize, switchSize)
+                .withCentre(switchArea.getCentre()));
     }
 
-    // Keep parameter-page navigation below the aligned rotary bank.
-    auto navigationFooter = getLocalBounds().reduced(px(28), px(8)).removeFromBottom(px(28));
+    auto navigationFooter = area.removeFromBottom(px(26));
     auto selectorFooter = navigationFooter.removeFromLeft(cellWidth * 2 + px(4));
     parameterPageButton.setBounds(selectorFooter.withSizeKeepingCentre(px(132), px(22)));
 
