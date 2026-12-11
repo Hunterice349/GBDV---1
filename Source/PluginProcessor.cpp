@@ -92,7 +92,9 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
                 juce::String(modPrefixes[effect]) + suffixes[parameter]);
     static constexpr std::array<const char*, 9> cabinetIds {
         "cabDrive", "cabLowCut", "cabHighCut", "cabPresence", "cabMicBlend",
-        "cabMicPosition", "cabLevel", "cabMix", "cabEnabled"
+        "cabMicPosition", "cabLevel", "cabMix", "cabEnabled",
+        "cabMicAGain", "cabMicBGain", "cabMicAPosition", "cabMicBPosition",
+        "cabMicAEnabled", "cabMicBEnabled"
     };
     for (std::size_t i = 0; i < cabinetIds.size(); ++i)
         cabinetParameters[i] = parameters.getRawParameterValue(cabinetIds[i]);
@@ -497,6 +499,26 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "cabEnabled", 1 }, "Amp & Cabinet Enabled", false));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMicAGain", 1 }, "Mic A Level",
+        juce::NormalisableRange<float>(-24.0f, 12.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMicBGain", 1 }, "Mic B Level",
+        juce::NormalisableRange<float>(-24.0f, 12.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMicAPosition", 1 }, "Mic A Pan",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "cabMicBPosition", 1 }, "Mic B Pan",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 65.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "cabMicAEnabled", 1 }, "Microphone A Enabled", true));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "cabMicBEnabled", 1 }, "Microphone B Enabled", true));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "eqLow", 1 }, "EQ Low Shelf",
@@ -633,7 +655,10 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         cabValue(0, 8.0f), cabValue(1, 75.0f), cabValue(2, 7500.0f),
         cabValue(3, 45.0f) * 0.01f, cabValue(4, 35.0f) * 0.01f,
         cabValue(5, 50.0f) * 0.01f, cabValue(6, 0.0f),
-        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f
+        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f,
+        cabValue(9, 0.0f), cabValue(10, 0.0f),
+        cabValue(11, 35.0f) * 0.01f, cabValue(12, 65.0f) * 0.01f,
+        cabValue(13, 1.0f) >= 0.5f, cabValue(14, 1.0f) >= 0.5f
     });
     const auto eqValue = [this](std::size_t i, float fallback)
     {
@@ -808,7 +833,10 @@ void UniversalFXEngineAudioProcessor::processBlock(
         cabValue(0, 8.0f), cabValue(1, 75.0f), cabValue(2, 7500.0f),
         cabValue(3, 45.0f) * 0.01f, cabValue(4, 35.0f) * 0.01f,
         cabValue(5, 50.0f) * 0.01f, cabValue(6, 0.0f),
-        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f
+        cabValue(7, 100.0f) * 0.01f, cabValue(8, 0.0f) >= 0.5f,
+        cabValue(9, 0.0f), cabValue(10, 0.0f),
+        cabValue(11, 35.0f) * 0.01f, cabValue(12, 65.0f) * 0.01f,
+        cabValue(13, 1.0f) >= 0.5f, cabValue(14, 1.0f) >= 0.5f
     });
     const auto eqValue = [this](std::size_t i, float fallback)
     {
