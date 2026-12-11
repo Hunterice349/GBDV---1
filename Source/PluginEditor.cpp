@@ -2557,7 +2557,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     // Keep the ten MIX/SWITCH groups vertically centred in the available
     // lower deck instead of leaving an uneven empty strip beneath them.
     auto mixContent = mixArea.withSizeKeepingCentre(contentWidth,
-        juce::jmin(mixArea.getHeight(), juce::jmax(85, px(150))));
+        juce::jmin(mixArea.getHeight(), juce::jmax(110, px(150))));
     const int mixCellWidth = mixContent.getWidth() / 10;
     for (int i = 0; i < 10; ++i)
     {
