@@ -1,12 +1,25 @@
 # Skin collections
 
-The plugin keeps two independent visual systems:
+The plug-in presents one unified skin library containing:
 
-1. **Factory finishes** — the ten built-in chassis finishes.
-2. **Attached artwork** — the 40 currently embedded artwork images, preserved in `archive/` so existing builds and saved UI selections remain compatible.
+1. **Chassis finishes** — Ironworks, Neon Ember, Aurora, Cyber Pulse, Gothic Street, Punk Riot, Skate Underground, Doom Ritual, Black Electron and Porcelain Studio.
+2. **Factory photographic artwork** — the 40 legacy embedded images, preserved for existing builds and saved UI selections.
+3. **Photo skin library** — all 114 reviewed images from the numbered inbox. These are packaged beside the VST3 bundle, not embedded in it, so the plug-in binary remains small.
+4. **User skins** — PNG, JPG/JPEG and GIF files added by the user.
 
-## Replacing attached artwork
+## User-writable skin folder
 
-Upload replacement images to `inbox/`. Do not delete or edit the archive while preparing the replacements. Once the new images are uploaded, they can be reviewed, classified, given descriptive filenames, and then integrated into the embedded artwork collection in a separate validated change.
+On Windows the installer copies the 114 photo skins to:
 
-Supported image formats: PNG, JPG/JPEG and GIF. Do not upload executables or archives.
+`%APPDATA%\\Hunterice Audio\\GBDV-1\\Skins`
+
+Users can add their own supported image files directly to this folder. Open **SKIN LIBRARY** and refresh/reopen it to see new images. Imported artwork is applied across the chassis and saved with the plug-in state.
+
+The previous `CustomSkins` folder is migrated into `Skins` on first launch; original files are left untouched.
+
+## Safety and size
+
+- Keep the 40 embedded legacy images intact until the new library has been tested in Windows CI and FL Studio.
+- The 114-photo collection stays outside the VST3 binary; do not add it to JUCE BinaryData.
+- Supported image formats: PNG, JPG/JPEG and GIF.
+- The gallery validates image headers and limits file size/dimensions before decoding. It caches only a small number of previews.
