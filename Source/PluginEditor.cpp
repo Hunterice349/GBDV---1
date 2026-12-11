@@ -1589,6 +1589,36 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(knob);
     }
 
+    // Ten independent wet/dry controls belong to physical chain positions.
+    for (int i = 0; i < 10; ++i)
+    {
+        const auto index = static_cast<std::size_t>(i);
+        auto& label = slotMixLabels[index];
+        label.setText("S" + juce::String(i + 1) + " MIX", juce::dontSendNotification);
+        label.setJustificationType(juce::Justification::centred);
+        label.setColour(juce::Label::textColourId, juce::Colours::white);
+        label.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+        addAndMakeVisible(label);
+
+        auto& slider = slotMixSliders[index];
+        slider.setSliderStyle(juce::Slider::LinearHorizontal);
+        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 42, 13);
+        slider.setNumDecimalPlacesToDisplay(0);
+        slider.setRange(0.0, 100.0, 0.1);
+        slider.setValue(100.0, juce::dontSendNotification);
+        slider.setColour(juce::Slider::trackColourId, juce::Colour(0xffff786e));
+        slider.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff39333d));
+        slider.setColour(juce::Slider::thumbColourId, juce::Colours::white);
+        slider.setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+        slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff111318));
+        slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff7c4c59));
+        slider.setTooltip("Independent wet/dry MIX for physical chain slot " + juce::String(i + 1));
+        addAndMakeVisible(slider);
+        slotMixAttachments[index] =
+            std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+                processorRef.getParameterState(), "slotMix" + juce::String(i + 1), slider);
+    }
+
     auto configureHardwareKey = [this](juce::TextButton& button, const juce::String& tooltip)
     {
         button.setLookAndFeel(&materialLookAndFeel);
@@ -1827,6 +1857,13 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     moveRightButton.setEnabled(selectedChainPosition >= 0
         && selectedChainPosition + 1 < activeChainCount);
 
+    const auto physicalOrder = processorRef.getEffectOrder();
+    for (int i = 0; i < 10; ++i)
+    {
+        const int effect = physicalOrder[static_cast<std::size_t>(i)];
+        slotMixSliders[static_cast<std::size_t>(i)].setEnabled(processorRef.isEffectInChain(effect));
+    }
+
     for (int i = 0; i < 6; ++i)
     {
         const auto slot = static_cast<std::size_t>(i);
@@ -1926,6 +1963,18 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
         label.setFont(juce::Font(juce::FontOptions(10.5f * scaleFactor).withStyle("Bold")));
+    for (auto& label : slotMixLabels)
+    {
+        label.setColour(juce::Label::textColourId, text.withAlpha(0.82f));
+        label.setFont(juce::Font(juce::FontOptions(8.5f * scaleFactor).withStyle("Bold")));
+    }
+    for (auto& slider : slotMixSliders)
+    {
+        slider.setColour(juce::Slider::trackColourId, accent);
+        slider.setColour(juce::Slider::thumbColourId, text);
+        slider.setColour(juce::Slider::textBoxTextColourId, text);
+        slider.setColour(juce::Slider::textBoxOutlineColourId, accent.withAlpha(0.45f));
+    }
     chainKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.12f));
     chainKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.35f));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
@@ -2190,6 +2239,18 @@ void UniversalFXEngineAudioProcessorEditor::resized()
             const int valueBoxWidth = juce::jmax(px(36), juce::jmin(px(68), col.getWidth() - px(4)));
             knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, valueBoxWidth, px(18));
         }
+    }
+
+    // Ten independent chain-slot MIX faders are aligned beneath the hardware bank.
+    auto mixRow = getLocalBounds().reduced(px(28), px(8));
+    mixRow.setY(commonKnobCentreY + selectorKnobSize / 2 + px(5));
+    mixRow.setHeight(px(42));
+    const int mixCellWidth = mixRow.getWidth() / 10;
+    for (int i = 0; i < 10; ++i)
+    {
+        auto cell = i == 9 ? mixRow : mixRow.removeFromLeft(mixCellWidth);
+        slotMixLabels[static_cast<std::size_t>(i)].setBounds(cell.removeFromTop(px(12)));
+        slotMixSliders[static_cast<std::size_t>(i)].setBounds(cell.reduced(px(3), 0));
     }
 
     // Keep parameter-page navigation below the aligned rotary bank.
