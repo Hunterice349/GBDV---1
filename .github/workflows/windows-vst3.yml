@@ -23,6 +23,7 @@ on:
       - feature/gbdv-interface-screen-stage1
       - feature/gbdv-interface-polish-stage2-clean
       - feature/gbdv-full-ui-all-skins-safe
+      - feature/gbdv-skin-neon-readable-labels
       - test/effect-dsp-hardening
   pull_request:
     branches:
