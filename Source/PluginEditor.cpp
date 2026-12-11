@@ -2212,14 +2212,16 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         ? accentFromImage(customSkinImage) : accentFor(skin, animationPhase);
     materialLookAndFeel.setAccentOverride(accent);
     pedalboard.setAccentOverride(accent);
-    const auto text = skin == 10 ? juce::Colour(0xff20262b) : juce::Colour(0xfff2edf0);
+    // Consistent silver legends across the interface; use darker silver only
+    // on the light porcelain finish to preserve contrast.
+    const auto text = skin == 10 ? juce::Colour(0xff59616a) : juce::Colour(0xffd7dce3);
     materialLookAndFeel.setMaterial(skin, animationPhase);
     titleLabel.setColour(juce::Label::textColourId, text);
-    titleLabel.setFont(juce::Font(juce::FontOptions(21.0f * scaleFactor).withStyle("Bold")));
+    titleLabel.setFont(juce::Font(juce::FontOptions(23.0f * scaleFactor).withStyle("Bold")));
     for (auto* label : { &modeLabel, &skinLabel, &artworkLabel, &scaleLabel, &chainLabel, &categoryLabel })
     {
-        label->setColour(juce::Label::textColourId, text.withAlpha(0.78f));
-        label->setFont(juce::Font(juce::FontOptions(11.0f * scaleFactor).withStyle("Bold")));
+        label->setColour(juce::Label::textColourId, text.withAlpha(0.94f));
+        label->setFont(juce::Font(juce::FontOptions(13.0f * scaleFactor).withStyle("Bold")));
     }
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector })
     {
@@ -2255,15 +2257,18 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b->setColour(juce::TextButton::textColourOffId, text);
         b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.55f));
     }
-    statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.62f));
-    statusLabel.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+    statusLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
+    statusLabel.setFont(juce::Font(juce::FontOptions(13.5f * scaleFactor).withStyle("Bold")));
     for (auto& knob : encoders) styleKnob(knob, accent, text);
     for (auto& label : encoderLabels)
-        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+    {
+        label.setColour(juce::Label::textColourId, text.withAlpha(0.96f));
+        label.setFont(juce::Font(juce::FontOptions(13.0f * scaleFactor).withStyle("Bold")));
+    }
     for (auto& label : slotMixLabels)
     {
-        label.setColour(juce::Label::textColourId, text.withAlpha(0.82f));
-        label.setFont(juce::Font(juce::FontOptions(10.0f * scaleFactor).withStyle("Bold")));
+        label.setColour(juce::Label::textColourId, text.withAlpha(0.96f));
+        label.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
     }
     for (auto& slider : slotMixSliders)
     {
@@ -2285,7 +2290,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
     screenKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.brighter(0.20f));
     screenKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.48f));
     screenLabel.setColour(juce::Label::textColourId, text.withAlpha(0.88f));
-    screenLabel.setFont(juce::Font(juce::FontOptions(9.5f * scaleFactor).withStyle("Bold")));
+    screenLabel.setFont(juce::Font(juce::FontOptions(11.5f * scaleFactor).withStyle("Bold")));
     categoryKnob.setColour(juce::Slider::rotarySliderFillColourId, accent.withAlpha(0.82f));
     categoryKnob.setColour(juce::Slider::rotarySliderOutlineColourId, accent.withAlpha(0.28f));
     repaint();
@@ -2384,7 +2389,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         // then draw the original artwork above it with its aspect ratio preserved.
         // This fills side gaps without stretching or cropping the readable artwork.
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.setOpacity(0.24f);
+        g.setOpacity(0.34f);
         g.drawImageWithin(*surfaceArtwork,
             juce::roundToInt(surfaceBounds.getX()),
             juce::roundToInt(surfaceBounds.getY()),
@@ -2393,9 +2398,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
             juce::RectanglePlacement::fillDestination, false);
         g.setOpacity(1.0f);
 
-        const auto artworkBounds = surfaceBounds.reduced(
-            0.0f, surfaceBounds.getHeight() * 0.025f);
-        const auto destination = artworkBounds.toNearestInt();
+        const auto destination = surfaceBounds.toNearestInt();
         g.drawImageWithin(*surfaceArtwork,
             destination.getX(), destination.getY(),
             destination.getWidth(), destination.getHeight(),
@@ -2446,8 +2449,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(deck, 13.0f * scaleFactor);
     g.setColour(accent.withAlpha(0.18f));
     g.drawRoundedRectangle(deck, 13.0f * scaleFactor, 1.0f * scaleFactor);
-    g.setColour(juce::Colours::white.withAlpha(0.36f));
-    g.setFont(juce::Font(juce::FontOptions(12.0f * scaleFactor).withStyle("Bold")));
+    g.setColour(juce::Colour(0xffd7dce3).withAlpha(0.82f));
+    g.setFont(juce::Font(juce::FontOptions(13.5f * scaleFactor).withStyle("Bold")));
     auto selectorHeadingBounds = categoryLabel.getBounds();
     selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
     selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);
