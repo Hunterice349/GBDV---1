@@ -1868,7 +1868,6 @@ void GBDVPedalboardComponent::resized()
     oledBounds = getLocalBounds().reduced(px(3), px(2));
 
     auto content = bounds.reduced(px(5), px(3));
-    auto statusRow = content.removeFromBottom(px(20));
     libraryStatus.setBounds({});
     libraryStatus.setVisible(false);
 
