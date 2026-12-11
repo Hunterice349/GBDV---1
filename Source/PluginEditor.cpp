@@ -923,7 +923,8 @@ void GBDVMaterialLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Butt
             g.drawLine(centre.x + std::cos(a) * inner, centre.y + std::sin(a) * inner,
                        centre.x + std::cos(a) * outer, centre.y + std::sin(a) * outer, 1.0f);
         }
-        const auto lamp = active ? juce::Colour(0xffff536b) : juce::Colour(0xff51464b);
+        const auto lamp = active ? accentFor(currentSkin, animationPhase)
+                                : juce::Colour(0xff51464b);
         g.setColour(lamp.withAlpha(active ? 0.28f : 0.10f));
         g.fillEllipse(centre.x - 6.0f, centre.y - radius * 0.48f - 6.0f, 12.0f, 12.0f);
         g.setColour(lamp);
@@ -2255,8 +2256,8 @@ void UniversalFXEngineAudioProcessorEditor::resized()
 
     // One visible SKINS entry opens the unified preset and artwork browser.
     skinGalleryButton.setBounds(header.removeFromRight(px(112)).reduced(px(2)));
-    modeSelector.setBounds(header.removeFromRight(px(128)).reduced(px(2)));
-    modeLabel.setBounds(header.removeFromRight(px(66)));
+    modeSelector.setBounds({});
+    modeLabel.setBounds({});
 
     auto scaleRow = area.removeFromTop(px(25));
     scaleLabel.setBounds(scaleRow.removeFromLeft(px(52)));
