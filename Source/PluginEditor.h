@@ -101,6 +101,9 @@ private:
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 6> encoderAttachments;
     std::array<juce::String, 6> mappedParameterIds {};
     std::array<juce::Label, 6> encoderLabels;
+    std::array<juce::Slider, 10> slotMixSliders;
+    std::array<juce::Label, 10> slotMixLabels;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 10> slotMixAttachments;
     juce::TextButton parameterPageButton { "PARAMS 1/1" };
     int lastSelectedEffect = -1;
     int parameterPage = 0;
