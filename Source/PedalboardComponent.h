@@ -28,7 +28,26 @@ public:
     void setDisplayMode(bool modularRack);
     void stepDisplayPage(int direction);
     void selectDisplayPage(int page);
-    void setAccentOverride(juce::Colour colour) noexcept { accentOverride = colour; repaint(); }
+    void setAccentOverride(juce::Colour colour) noexcept
+    {
+        accentOverride = colour;
+        const auto readable = colour.withBrightness(juce::jmax(0.88f, colour.getBrightness()));
+        for (auto* label : { &sectionTitle, &displayLabel, &libraryStatus, &colourLabel })
+            label->setColour(juce::Label::textColourId, readable);
+        for (auto* button : { &displayPreviousButton, &displayNextButton, &addButton,
+                              &removeButton, &moveEarlierButton, &moveLaterButton })
+        {
+            button->setColour(juce::TextButton::textColourOffId, readable);
+            button->setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        }
+        for (auto& button : footswitches)
+            button.setColour(juce::TextButton::textColourOffId, readable);
+        for (auto* combo : { &categorySelector, &librarySelector, &colourSelector })
+            combo->setColour(juce::ComboBox::textColourId, readable);
+        librarySearch.setColour(juce::TextEditor::textColourId, readable);
+        repaint();
+        for (auto& tile : tiles) if (tile) tile->repaint();
+    }
     int getDisplayPageIndex() const noexcept { return displayPage; }
     int getLibraryNavigationCount() const noexcept;
     int getLibraryNavigationPosition() const noexcept;
