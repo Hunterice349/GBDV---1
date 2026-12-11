@@ -1022,6 +1022,7 @@ void GBDVPedalboardComponent::setDisplayPage(int direction)
 {
     displayPage = (displayPage + (direction < 0 ? 5 : 1)) % 6;
     updateDisplayText();
+    resized();
     repaint();
 }
 
@@ -1501,6 +1502,16 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     if (displayPage == 0)
     {
         libraryActionBounds = {};
+        const int installedCount = getChainEffectCount();
+        g.setColour(textColour);
+        g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
+        g.drawText(installedCount == 0 ? "EMPTY PEDALBOARD  /  ADD EFFECTS FROM THE LIBRARY"
+            : "SIGNAL FLOW  /  " + juce::String(installedCount) + " ACTIVE PEDALS",
+            content.removeFromTop(13.0f).toNearestInt(), juce::Justification::centred, false);
+    }
+    else if (displayPage == 1)
+    {
+        libraryActionBounds = {};
         const bool hasSelection = selectedLibraryNavigationPosition >= 0
             && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size());
         const LibraryNavigationItem* item = hasSelection
@@ -1641,7 +1652,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 hintArea, juce::Justification::centred, 1);
         }
     }
-    else if (displayPage == 1)
+    else if (displayPage == 2)
     {
         const auto pageEffectOrder = processorRef.getEffectOrder();
         std::array<int, 10> activeEffects {};
@@ -1683,7 +1694,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             }
         }
     }
-    else if (displayPage == 2)
+    else if (displayPage == 3)
     {
         static constexpr std::array<const char*, 13> moduleNames {
             "OD", "FUZZ", "CHORUS", "CLIP", "PHASER", "RING", "FLANGE",
@@ -1712,7 +1723,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                              juce::Justification::centred, 1);
         }
     }
-    else if (displayPage == 3)
+    else if (displayPage == 4)
     {
         const auto toDb = [](float peak)
         {
@@ -1778,9 +1789,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 
     const float markerY = screen.getBottom() - 3.0f;
     const float markerWidth = 3.0f;
-    for (int page = 0; page < 5; ++page)
+    for (int page = 0; page < 6; ++page)
     {
-        const float x = screen.getCentreX() + (static_cast<float>(page) - 2.0f) * 7.0f;
+        const float x = screen.getCentreX() + (static_cast<float>(page) - 2.5f) * 7.0f;
         g.setColour(page == displayPage ? accent.withAlpha(0.98f)
                                         : juce::Colours::white.withAlpha(0.25f));
         g.fillRoundedRectangle(x - markerWidth * 0.5f, markerY, markerWidth, 1.6f, 0.8f);
@@ -1858,8 +1869,8 @@ void GBDVPedalboardComponent::resized()
 
     auto content = bounds.reduced(px(5), px(3));
     auto statusRow = content.removeFromBottom(px(20));
-    libraryStatus.setBounds(statusRow.reduced(px(3), 0));
-    libraryStatus.setVisible(displayPage == 0 || displayPage == 1);
+    libraryStatus.setBounds({});
+    libraryStatus.setVisible(false);
 
     cabinetBounds = {};
     const auto order = processorRef.getEffectOrder();
@@ -1874,11 +1885,11 @@ void GBDVPedalboardComponent::resized()
         const int rows = (activeCount + columns - 1) / columns;
         const int gap = px(10);
         const int availableWidth = juce::jmax(1, content.getWidth());
+        content.removeFromTop(px(16));
         const int availableHeight = juce::jmax(1, content.getHeight());
-        const int tileSize = juce::jmax(1, juce::jmin(
-            { px(132),
-              (availableWidth - gap * (columns - 1)) / columns,
-              (availableHeight - gap * (rows - 1)) / juce::jmax(1, rows) }));
+        const int tileSize = juce::jmax(1, juce::jmin(px(132), juce::jmin(
+            (availableWidth - gap * (columns - 1)) / columns,
+            (availableHeight - gap * (rows - 1)) / juce::jmax(1, rows))));
         const int usedColumns = juce::jmin(columns, activeCount);
         const int totalWidth = usedColumns * tileSize + juce::jmax(0, usedColumns - 1) * gap;
         const int totalHeight = rows * tileSize + juce::jmax(0, rows - 1) * gap;
