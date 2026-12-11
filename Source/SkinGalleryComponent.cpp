@@ -426,7 +426,7 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     const auto thumbnail = getPreviewForEntry(entryIndex);
     const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
     const float uiScale = juce::jlimit(0.5f, 1.0f, static_cast<float>(getWidth()) / 1160.0f);
-    const float textScale = juce::jmax(0.90f, uiScale);
+    const float textScale = juce::jmax(0.75f, uiScale);
     const auto px = [uiScale](float value) { return juce::roundToInt(value * uiScale); };
     auto bounds = juce::Rectangle<int>(0, 0, width, height).reduced(px(5));
     const auto accent = entry.accentColour;
@@ -440,7 +440,7 @@ void SkinGalleryComponent::paintListBoxItem(int row, juce::Graphics& g,
     if (thumbnail.isValid()) drawSkinArtwork(g, thumbnail, preview);
 
     auto textBounds = bounds.reduced(px(9), px(3));
-    auto titleBounds = textBounds.removeFromTop(px(28));
+    auto titleBounds = textBounds.removeFromTop(px(32));
     const auto neonText = accent.withBrightness(juce::jmax(0.90f, accent.getBrightness()));
     g.setColour(neonText);
     g.setFont(juce::Font(juce::FontOptions(22.5f * textScale).withStyle("Bold")));
@@ -464,8 +464,6 @@ void SkinGalleryComponent::selectedRowsChanged(int row)
         const auto& entry = entries[static_cast<std::size_t>(entryIndex)];
         selectedAccent = entry.accentColour;
         updateAccentColours();
-        const auto readableAccent = selectedAccent.withBrightness(
-            juce::jmax(0.90f, selectedAccent.getBrightness()));
         previewCaption.setText(entry.identityLabel + "  /  " + entry.name, juce::dontSendNotification);
     }
     else
