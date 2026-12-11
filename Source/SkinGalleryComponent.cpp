@@ -10,6 +10,43 @@ bool isSupportedSkinImage(const juce::File& file)
     const auto ext = file.getFileExtension().toLowerCase();
     return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif";
 }
+
+juce::Image makeBuiltInPreview(int skinId, const juce::String& name)
+{
+    static constexpr std::array<juce::uint32, 10> backgrounds {{
+        0xff11161b, 0xff120b0e, 0xff100b20, 0xff07140f, 0xff10080d,
+        0xff201015, 0xff0c1519, 0xff100d0b, 0xff010207, 0xffd9dde1
+    }};
+    static constexpr std::array<juce::uint32, 10> accents {{
+        0xffc3cbd3, 0xffff685d, 0xffc77cff, 0xff70e5ac, 0xffff3658,
+        0xffffd34e, 0xff49d8e8, 0xffd6a56c, 0xff9d66ff, 0xffa66a32
+    }};
+    const auto index = juce::jlimit(0, 9, skinId - 1);
+    const auto background = juce::Colour(backgrounds[static_cast<std::size_t>(index)]);
+    const auto accent = juce::Colour(accents[static_cast<std::size_t>(index)]);
+    juce::Image preview(juce::Image::ARGB, 320, 180, true);
+    juce::Graphics g(preview);
+    g.setGradientFill(juce::ColourGradient(background.brighter(0.18f), 0.0f, 0.0f,
+                                             background.darker(0.72f), 320.0f, 180.0f, false));
+    g.fillAll();
+    for (int i = 0; i < 7; ++i)
+    {
+        const float y = 18.0f + static_cast<float>(i) * 25.0f;
+        g.setColour(accent.withAlpha(0.10f + 0.025f * static_cast<float>(i)));
+        g.drawLine(18.0f, y, 302.0f, y + 8.0f, 1.0f);
+    }
+    g.setColour(accent.withAlpha(0.24f));
+    g.fillEllipse(228.0f, 28.0f, 58.0f, 58.0f);
+    g.setColour(accent.withAlpha(0.92f));
+    g.drawRoundedRectangle(8.0f, 8.0f, 304.0f, 164.0f, 9.0f, 2.0f);
+    g.setColour(juce::Colours::white.withAlpha(0.94f));
+    g.setFont(juce::Font(juce::FontOptions(18.0f).withStyle("Bold")));
+    g.drawFittedText(name.toUpperCase(), 18, 68, 284, 44,
+                     juce::Justification::centred, 2);
+    g.setColour(accent);
+    g.fillEllipse(151.0f, 135.0f, 18.0f, 18.0f);
+    return preview;
+}
 }
 
 SkinGalleryComponent::SkinGalleryComponent(juce::File directory)
