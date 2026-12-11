@@ -1,6 +1,6 @@
 #include "PluginEditor.h"
 #include "SkinImageSafety.h"
-#include <BinaryData.h>
+#include "SkinLibraryPaths.h"
 #include <cmath>
 #include <array>
 
@@ -18,27 +18,25 @@ juce::Image artistStickerForSkin(int skin)
     if (cachedSkin != skin || !cachedImage.isValid())
     {
         const auto sourceId = skin - 68;
-        const auto jpgName = juce::String(sourceId) + ".jpg";
-        const auto pngName = juce::String(sourceId) + ".png";
-        const char* imageData = nullptr;
-        int imageSize = 0;
-        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        cachedImage = SkinImageSafety::loadFromFile(
+            GBDVSkinLibrary::getArtworkFile(sourceId));
+
+        // Keep the original file untouched on disk, but decode only a display-sized
+        // working copy for the chassis to avoid retaining full-resolution pixels.
+        constexpr int maxChassisDimension = 2048;
+        if (cachedImage.isValid())
         {
-            const auto* original = BinaryData::originalFilenames[resource];
-            if (original == nullptr)
-                continue;
-            const auto fileName = juce::File(original).getFileName();
-            if (fileName.equalsIgnoreCase(jpgName) || fileName.equalsIgnoreCase(pngName))
+            const int largestDimension = juce::jmax(cachedImage.getWidth(), cachedImage.getHeight());
+            if (largestDimension > maxChassisDimension)
             {
-                imageData = BinaryData::getNamedResource(
-                    BinaryData::namedResourceList[resource], imageSize);
-                break;
+                const auto scale = static_cast<float>(maxChassisDimension)
+                    / static_cast<float>(largestDimension);
+                cachedImage = cachedImage.rescaled(
+                    juce::jmax(1, juce::roundToInt(cachedImage.getWidth() * scale)),
+                    juce::jmax(1, juce::roundToInt(cachedImage.getHeight() * scale)),
+                    juce::Graphics::highResamplingQuality);
             }
         }
-
-        cachedImage = imageData != nullptr && imageSize > 0
-            ? SkinImageSafety::loadFromData(imageData, static_cast<std::size_t>(imageSize))
-            : juce::Image{};
         cachedSkin = skin;
     }
     return cachedImage;
@@ -1496,23 +1494,11 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     artworkLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(artworkLabel);
     artworkLabel.setVisible(false);
-    const char* catalogueData = nullptr;
-    int catalogueSize = 0;
-    for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+    const auto catalogueFile = GBDVSkinLibrary::getCatalogueFile();
+    if (catalogueFile.existsAsFile() && catalogueFile.getSize() > 0
+        && catalogueFile.getSize() <= 2 * 1024 * 1024)
     {
-        const auto* original = BinaryData::originalFilenames[resource];
-        if (original != nullptr
-            && juce::File(original).getFileName().equalsIgnoreCase("skin-library.json"))
-        {
-            catalogueData = BinaryData::getNamedResource(
-                BinaryData::namedResourceList[resource], catalogueSize);
-            break;
-        }
-    }
-    if (catalogueData != nullptr && catalogueSize > 0)
-    {
-        const auto catalogue = juce::JSON::parse(
-            juce::String::fromUTF8(catalogueData, catalogueSize));
+        const auto catalogue = juce::JSON::parse(catalogueFile.loadFileAsString());
         const auto artworkEntriesValue = catalogue.getProperty("entries", juce::var());
         const auto* artworkEntries = artworkEntriesValue.getArray();
         if (artworkEntries != nullptr)

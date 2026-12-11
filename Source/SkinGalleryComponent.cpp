@@ -1,6 +1,6 @@
 #include "SkinGalleryComponent.h"
 #include "SkinImageSafety.h"
-#include <BinaryData.h>
+#include "SkinLibraryPaths.h"
 #include <algorithm>
 #include <array>
 
@@ -110,25 +110,12 @@ void SkinGalleryComponent::refresh()
         entries.push_back({ builtInNames[i], i + 1, nullptr, 0,
                             "BUILT-IN FACTORY FINISH", {}, {}, {}, true });
 
-    // The embedded JSON is the single source of truth for all 114 factory artworks.
-    const char* catalogueData = nullptr;
-    int catalogueSize = 0;
-    for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+    // Read metadata from the external library; photo bytes are never retained here.
+    const auto catalogueFile = GBDVSkinLibrary::getCatalogueFile();
+    if (catalogueFile.existsAsFile() && catalogueFile.getSize() > 0
+        && catalogueFile.getSize() <= 2 * 1024 * 1024)
     {
-        const auto* original = BinaryData::originalFilenames[resource];
-        if (original != nullptr
-            && juce::File(original).getFileName().equalsIgnoreCase("skin-library.json"))
-        {
-            catalogueData = BinaryData::getNamedResource(
-                BinaryData::namedResourceList[resource], catalogueSize);
-            break;
-        }
-    }
-
-    if (catalogueData != nullptr && catalogueSize > 0)
-    {
-        const auto catalogue = juce::JSON::parse(
-            juce::String::fromUTF8(catalogueData, catalogueSize));
+        const auto catalogue = juce::JSON::parse(catalogueFile.loadFileAsString());
         const auto artworkEntriesValue = catalogue.getProperty("entries", juce::var());
         const auto* artworkEntries = artworkEntriesValue.getArray();
         if (artworkEntries != nullptr)
@@ -178,21 +165,19 @@ void SkinGalleryComponent::refresh()
                     categorySummary = "PHOTO SKIN";
 
                 const auto expectedFileName = juce::File(source).getFileName();
-                const char* data = nullptr;
-                int dataSize = 0;
-                for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+                const bool safeSource = source.startsWithIgnoreCase("inbox/")
+                    && juce::File(expectedFileName).getFileNameWithoutExtension() == juce::String(id)
+                    && (expectedFileName.endsWithIgnoreCase(".jpg")
+                        || expectedFileName.endsWithIgnoreCase(".png"));
+                if (safeSource)
                 {
-                    const auto* original = BinaryData::originalFilenames[resource];
-                    if (original != nullptr
-                        && juce::File(original).getFileName().equalsIgnoreCase(expectedFileName))
-                    {
-                        data = BinaryData::getNamedResource(
-                            BinaryData::namedResourceList[resource], dataSize);
-                        break;
-                    }
+                    const auto artworkFile = GBDVSkinLibrary::getRootDirectory()
+                        .getChildFile("inbox").getChildFile(expectedFileName);
+                    // Keep the catalogue entry visible even when the external library
+                    // has not yet been installed; loading remains lazy and bounded.
+                    entries.push_back({ displayName, 68 + id, artworkFile,
+                        categorySummary, collectionTags, genreTags, moodTags, reviewed });
                 }
-                if (data != nullptr && dataSize > 0)
-                    entries.push_back({ displayName, 68 + id, data, dataSize, categorySummary, collectionTags, genreTags, moodTags, reviewed });
             }
         }
     }
@@ -222,17 +207,16 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
     {
         image = makeBuiltInPreview(entry.factorySkinId, entry.name);
     }
-    else if (entry.embeddedData != nullptr && entry.embeddedDataSize > 0)
+    else if (entry.artworkFile.existsAsFile())
     {
-        image = SkinImageSafety::loadFromData(
-            entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
+        image = SkinImageSafety::loadFromFile(entry.artworkFile);
     }
 
     // Reject pathological decoded dimensions and retain only compact previews.
     if (!image.isValid())
         return {};
 
-    constexpr int maxPreviewDimension = 640;
+    constexpr int maxPreviewDimension = 320;
     const auto largestDimension = juce::jmax(image.getWidth(), image.getHeight());
     if (largestDimension > maxPreviewDimension)
     {
@@ -246,7 +230,7 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
     if (image.isValid())
     {
         previewCache.push_back({ row, image });
-        constexpr std::size_t maxCachedPreviews = 6;
+        constexpr std::size_t maxCachedPreviews = 4;
         if (previewCache.size() > maxCachedPreviews)
             previewCache.erase(previewCache.begin());
     }
