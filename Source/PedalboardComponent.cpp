@@ -1321,7 +1321,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced(2);
     const int skin = processorRef.getUiSkinId();
-    const auto accent = skin == 1 ? juce::Colour(0xffc3cbd3)
+    const auto baseAccent = skin == 1 ? juce::Colour(0xffc3cbd3)
         : skin == 3 ? juce::Colour(0xffb77aff)
         : skin == 4 ? juce::Colour(0xff70e5ac)
         : skin == 5 ? juce::Colour(0xffff3658)
@@ -1347,8 +1347,10 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 27 ? juce::Colour(0xff57dbe6)
         : skin == 28 ? juce::Colour(0xffd17c54)
         : juce::Colour(0xffff786e);
-    const auto screenAccent = accentOverride.isTransparent() ? accent : accentOverride;
+    const auto accent = accentOverride.isTransparent() ? baseAccent : accentOverride;
+    const auto screenAccent = accent;
     const auto top = modularRack ? juce::Colour(0xff252333)
+        : (skin >= 29 && skin <= 182) ? accent.darker(0.76f)
         : skin == 9 ? juce::Colour(0xff090514)
         : skin == 10 ? juce::Colour(0xff303941)
         : skin == 3 ? juce::Colour(0xff241333)
@@ -1376,6 +1378,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         : skin == 28 ? juce::Colour(0xff292e30)
         : juce::Colour(0xff171b22);
     const auto bottom = modularRack ? juce::Colour(0xff0d1019)
+        : (skin >= 29 && skin <= 182) ? accent.darker(0.94f)
         : skin == 9 ? juce::Colour(0xff010207)
         : skin == 10 ? juce::Colour(0xff0a0f14)
         : skin == 5 ? juce::Colour(0xff090609)
