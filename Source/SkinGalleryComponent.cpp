@@ -501,10 +501,9 @@ void SkinGalleryComponent::resized()
     heading.setBounds(panel.removeFromTop(px(44)));
     panel.removeFromTop(px(5));
 
-    auto filterRow = panel.removeFromTop(px(36));
-    searchEditor.setBounds(filterRow.removeFromLeft(filterRow.getWidth() * 48 / 100).reduced(px(3)));
-    categorySelector.setBounds(filterRow.removeFromLeft(filterRow.getWidth() * 70 / 100).reduced(px(3)));
-    resultCountLabel.setBounds(filterRow.reduced(px(3)));
+    auto searchRow = panel.removeFromTop(px(36));
+    searchEditor.setBounds(searchRow.removeFromLeft(searchRow.getWidth() * 78 / 100).reduced(px(3)));
+    resultCountLabel.setBounds(searchRow.reduced(px(3)));
     panel.removeFromTop(px(8));
 
     auto bottom = panel.removeFromBottom(px(44));
