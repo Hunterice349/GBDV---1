@@ -32,8 +32,12 @@ void testDuplicateTypesAreValidIndependentSlots()
     constexpr std::array<int, 10> order { 0, 1, 0, 3, 4, 5, 6, 7, 8, 9 };
     std::uint64_t encoded = 0;
     require(encodePedalOrder(order, encoded), "Repeated effect types must encode");
-    require(isValidPedalOrderCode(encoded), "Repeated effect types must validate");
-    require(decodePedalOrder(encoded) == order, "Repeated effect types must round-trip");
+    require(isValidPedalOrderCodeAllowDuplicates(encoded),
+            "The new slot codec must validate repeated effect types");
+    require(decodePedalOrderAllowDuplicates(encoded) == order,
+            "Repeated effect types must round-trip through the slot codec");
+    require(!isValidPedalOrderCode(encoded),
+            "The legacy single-instance decoder must reject duplicates until DSP instances are independent");
 }
 
 void testMalformedOrdersAreRejected()
@@ -44,7 +48,8 @@ void testMalformedOrdersAreRejected()
     require(!encodePedalOrder(std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, -1 }, encoded),
             "Negative effect IDs must be rejected");
     require(encoded == 123, "Rejected input must not overwrite packed output");
-    require(!isValidPedalOrderCode(0x98765423d0ULL), "Out-of-range nibbles must be rejected");
+    require(!isValidPedalOrderCodeAllowDuplicates(0x98765423d0ULL),
+            "Out-of-range nibbles must be rejected");
     require(!isValidPedalOrderCode(0x1009876542310ULL), "Over-wide packed values must be rejected");
 }
 
