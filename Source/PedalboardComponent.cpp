@@ -439,9 +439,11 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.setColour(juce::Colour(0xff303638));
             g.drawEllipse(foot.reduced(d * 0.018f), d * 0.009f);
             g.setColour(juce::Colours::white.withAlpha(0.52f));
-            g.drawArc(foot.getX() + d * 0.025f, foot.getY() + d * 0.025f,
-                      foot.getWidth() - d * 0.05f, foot.getHeight() - d * 0.05f,
-                      -2.7f, -0.5f, true, d * 0.012f);
+            juce::Path footHighlight;
+            footHighlight.addArc(foot.getX() + d * 0.025f, foot.getY() + d * 0.025f,
+                foot.getWidth() - d * 0.05f, foot.getHeight() - d * 0.05f,
+                -2.7f, -0.5f, true);
+            g.strokePath(footHighlight, juce::PathStrokeType(d * 0.012f));
         }
 
         // Replace the printed knobs with live controls reading the same APVTS
@@ -470,10 +472,11 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.drawEllipse(knob.reduced(d * 0.012f), d * 0.010f);
             // Subtle curved highlight keeps the glossy black plastic look.
             g.setColour(juce::Colours::white.withAlpha(0.22f));
-            g.drawArc(knob.getX() + diameter * 0.13f,
-                      knob.getY() + diameter * 0.10f,
-                      diameter * 0.74f, diameter * 0.72f,
-                      -2.65f, -0.75f, true, d * 0.012f);
+            juce::Path knobHighlight;
+            knobHighlight.addArc(knob.getX() + diameter * 0.13f,
+                knob.getY() + diameter * 0.10f, diameter * 0.74f, diameter * 0.72f,
+                -2.65f, -0.75f, true);
+            g.strokePath(knobHighlight, juce::PathStrokeType(d * 0.012f));
             const float angle = -2.35f + value * 4.70f;
             g.setColour(juce::Colour(0xfff2f2ed).withAlpha(0.98f));
             g.drawLine(centre.x, centre.y,
