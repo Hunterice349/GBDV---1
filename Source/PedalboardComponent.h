@@ -83,6 +83,9 @@ private:
         void refresh();
     private:
         void timerCallback() override;
+        juce::RangedAudioParameter* getDriveParameter(int index) const noexcept;
+        juce::Rectangle<float> getDriveKnobBounds(int index) const noexcept;
+        juce::Rectangle<float> getDriveFootswitchBounds(int index) const noexcept;
         juce::RangedAudioParameter* getFuzzParameter(int index) const noexcept;
         juce::Rectangle<float> getFuzzKnobBounds(int index) const noexcept;
         juce::Rectangle<float> getFuzzFootswitchBounds() const noexcept;
@@ -90,6 +93,7 @@ private:
         GBDVPedalboardComponent& owner;
         int effectIndex;
         int draggedFuzzParameter=-1;
+        int draggedDriveParameter=-1;
         float dragStartY=0.0f,dragStartNormalised=0.0f;
         float ledGlow = 0.0f;
     };
