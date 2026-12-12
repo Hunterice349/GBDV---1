@@ -446,7 +446,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
 
         // Replace the printed knobs with live controls reading the same APVTS
         // values as the hardware encoders. Both views therefore stay in sync.
-        const auto drawLiveKnob = [&g, &face, d, this](float xRatio,
+        const auto drawLiveKnob = [&g, &artworkBounds, d, this](float xRatio,
                                                        const juce::String& parameterId)
         {
             const auto* parameter = owner.processorRef.getParameterState()
@@ -457,8 +457,8 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             // those in the same position as the photographed controls, never
             // silver/grey generic encoder caps.
             const float diameter = d * 0.275f;
-            const juce::Point<float> centre(face.getX() + d * xRatio,
-                                             face.getY() + d * 0.377f);
+            const juce::Point<float> centre(artworkBounds.getX() + artworkBounds.getWidth() * xRatio,
+                                             artworkBounds.getY() + artworkBounds.getHeight() * 0.377f);
             const auto knob = juce::Rectangle<float>(diameter, diameter).withCentre(centre);
             const auto rim = knob.expanded(d * 0.012f);
             g.setColour(juce::Colours::black.withAlpha(0.92f));
