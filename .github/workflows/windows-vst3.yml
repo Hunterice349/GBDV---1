@@ -17,6 +17,7 @@ on:
       - feature/gbdv-foundation-recovery
       - feature/gbdv-20-slot-premium-upgrade
       - feature/gbdv-unified-skins-cosmetic
+      - feature/independent-pedal-instances
       - feature/gbdv-wide-artwork-fullscreen-display
       - feature/gbdv-effects-expansion-stage1
       - feature/gbdv-cabinet-dual-mic-stage2
@@ -28,6 +29,7 @@ on:
       - test/effect-dsp-hardening
       - feature/drive-pedal-skin-assets
       - feature/independent-pedal-instances
+      - feature/pedal-skins-fuzz-parity
   pull_request:
     branches:
       - feature/drive-pedal-skin-assets
