@@ -128,15 +128,31 @@ def optimize_pedal_reference(source: Path, destination: Path) -> int:
     """Create a small build-only JPEG for the live pedal face; preserve the GitHub original."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as opened:
-        image = fit_image(opened.copy(), 640).convert("RGB")
-        image.save(
-            destination,
+        image = fit_image(opened.copy(), 640)
+        if has_real_alpha(image):
+            # Preserve the transparent silhouette. Converting a transparent
+            # pedal PNG to JPEG paints its transparent corners black.
+            image.convert("RGBA").save(
+                destination.with_suffix(".png"),
+                format="PNG",
+                optimize=True,
+                compress_level=9,
+            )
+            if destination.exists():
+                destination.unlink()
+            return destination.with_suffix(".png").stat().st_size
+
+        image.convert("RGB").save(
+            destination.with_suffix(".jpg"),
             format="JPEG",
-            quality=78,
+            quality=88,
             optimize=True,
             progressive=True,
-            subsampling=2,
+            subsampling=0,
         )
+        if destination.suffix.lower() != ".jpg" and destination.exists():
+            destination.unlink()
+        return destination.with_suffix(".jpg").stat().st_size
     return destination.stat().st_size
 
 
