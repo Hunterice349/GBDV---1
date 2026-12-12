@@ -117,6 +117,14 @@ private:
     std::atomic<float>* levelParameter = nullptr;
     std::atomic<float>* mixParameter = nullptr;
     std::atomic<float>* enabledParameter = nullptr;
+    std::atomic<float>* driveMixParameter = nullptr;
+    std::atomic<float>* driveBassParameter = nullptr;
+    std::atomic<float>* driveMidParameter = nullptr;
+    std::atomic<float>* driveTrebleParameter = nullptr;
+    std::atomic<float>* driveBoostParameter = nullptr;
+    std::atomic<float>* driveMidFrequencyParameter = nullptr;
+    std::atomic<float>* driveGateParameter = nullptr;
+    std::atomic<float>* driveBoostEnabledParameter = nullptr;
     std::atomic<float>* masterEnabledParameter = nullptr;
 
     std::atomic<float>* fuzzDriveParameter = nullptr;
