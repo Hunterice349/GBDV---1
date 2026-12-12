@@ -7,29 +7,64 @@
 
 namespace
 {
-juce::Image getEmbeddedFuzzPedalArtwork()
+int pedalArtworkIndexForEffect(int effectIndex) noexcept
 {
-    // Load the compact build-time derivative from JUCE BinaryData. The original
-    // reference image remains in GitHub only; no sidecar file is needed at runtime.
-    static const juce::Image image = []
+    // Indices: Amp, Delay, Drive, EQ, Fuzz, Modulation, Reverb, RingModulator.
+    // Only map effects to artwork that actually represents their family.
+    switch (effectIndex)
     {
+        case 0: case 3: return 2; // Overdrive / Hard Clip -> Drive
+        case 1: return 4;         // Fuzz
+        case 2: case 4: case 6: case 7: case 8: return 5; // Modulation family
+        case 5: return 7;         // Ring Modulator
+        case 9: return 1;         // Delay
+        case 10: return 0;        // Amp / Cabinet
+        case 11: return 3;        // Parametric EQ
+        default: return -1;       // No matching supplied artwork
+    }
+}
+
+juce::Image getEmbeddedPedalArtwork(int effectIndex)
+{
+    static constexpr std::array<const char*, 8> assetNames {{
+        "Amp", "Delay", "Drive", "EQ", "Fuzz", "Modulation", "Reverb", "RingModulator"
+    }};
+    static const std::array<juce::Image, 8> images = []
+    {
+        std::array<juce::Image, 8> loaded {};
         for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
         {
             const auto* original = BinaryData::originalFilenames[resource];
-            if (original != nullptr
-                && juce::File(original).getFileName().equalsIgnoreCase("Fuzz.png"))
+            if (original == nullptr)
+                continue;
+
+            const juce::File resourceFile(original);
+            const auto stem = resourceFile.getFileNameWithoutExtension();
+            for (std::size_t index = 0; index < assetNames.size(); ++index)
             {
+                if (!stem.equalsIgnoreCase(assetNames[index]) || loaded[index].isValid())
+                    continue;
+
                 int imageSize = 0;
                 const auto* imageData = BinaryData::getNamedResource(
                     BinaryData::namedResourceList[resource], imageSize);
                 if (imageData != nullptr && imageSize > 0)
-                    return SkinImageSafety::loadFromData(
+                    loaded[index] = SkinImageSafety::loadFromData(
                         imageData, static_cast<std::size_t>(imageSize));
             }
         }
-        return juce::Image{};
+        return loaded;
     }();
-    return image;
+
+    const int artworkIndex = pedalArtworkIndexForEffect(effectIndex);
+    if (artworkIndex < 0 || artworkIndex >= static_cast<int>(images.size()))
+        return {};
+    return images[static_cast<std::size_t>(artworkIndex)];
+}
+
+juce::Image getEmbeddedFuzzPedalArtwork()
+{
+    return getEmbeddedPedalArtwork(1);
 }
 
 juce::String effectName(int index)
@@ -614,6 +649,31 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     g.setGradientFill(juce::ColourGradient(colour.brighter(selected ? 0.62f : 0.34f),
         b.getTopLeft(), colour.darker(0.78f), b.getBottomRight(), false));
     g.fillRoundedRectangle(b, radius);
+
+    // Use the supplied family artwork on every matching non-Fuzz pedal tile.
+    // Contain the complete image (never crop it) and keep the finish and
+    // hardware overlays above it. Fuzz keeps its dedicated, precisely mapped face.
+    if (!owner.modularRack && effectIndex != 1)
+    {
+        const auto pedalArtwork = getEmbeddedPedalArtwork(effectIndex);
+        if (pedalArtwork.isValid())
+        {
+            const auto imageBounds = b.reduced(5.0f);
+            g.saveState();
+            g.reduceClipRegion(b.toNearestInt());
+            g.setOpacity(0.88f);
+            g.drawImageWithin(pedalArtwork,
+                juce::roundToInt(imageBounds.getX()),
+                juce::roundToInt(imageBounds.getY()),
+                juce::roundToInt(imageBounds.getWidth()),
+                juce::roundToInt(imageBounds.getHeight()),
+                juce::RectanglePlacement::centred, false);
+            g.setOpacity(1.0f);
+            g.setColour(juce::Colours::black.withAlpha(0.20f));
+            g.fillRoundedRectangle(b, radius);
+            g.restoreState();
+        }
+    }
 
     // Each finish has its own physical surface language, not just a new paint colour.
     {
