@@ -74,6 +74,7 @@ juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
         "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.jpg"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
         ${GBDV_OPTIMIZED_SKIN_FILES}
 )
 
