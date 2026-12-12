@@ -115,7 +115,7 @@ float FuzzDSP::processModel(float input, ModelState& state, const ModelSpec& spe
     state.interstageHighPass = finiteOrZero(interstage);
 
     const float q2Gain = spec.q2Gain * (0.74f + 0.26f * supplyFactor)
-                       * (0.34f + 1.82f * fuzz);
+                       * (0.24f + 1.95f * fuzz);
     const float stageTwo = transistorStage(state.interstageHighPass, q2Gain,
         spec.q2Bias, spec.positiveKnee * 1.04f, spec.negativeKnee * 1.10f);
 
@@ -127,7 +127,11 @@ float FuzzDSP::processModel(float input, ModelState& state, const ModelSpec& spe
                                   outputHighPassCoefficient);
     state.previousOutput = stageTwo;
     state.outputHighPass = finiteOrZero(output);
-    return std::clamp(state.outputHighPass * 0.88f, -2.0f, 2.0f);
+    // Calibrate the transistor-stage output against the dry input. The FUZZ
+    // control changes clipping density, not an uncontrolled 10-15 dB boost;
+    // the dedicated VOLUME control remains responsible for make-up gain.
+    const float outputCalibration = 0.72f - 0.36f * fuzz;
+    return std::clamp(state.outputHighPass * outputCalibration, -1.5f, 1.5f);
 }
 
 void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
@@ -186,11 +190,11 @@ void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSampl
 
     const int count = std::min(numChannels, channelLimit);
     const ModelSpec germanium {
-        2.70f, 7.80f, 0.065f, -0.045f, 0.94f, 1.30f,
+        2.10f, 7.80f, 0.065f, -0.045f, 0.94f, 1.30f,
         0.48f, 0.025f, 0.30f, 6800.0f
     };
     const ModelSpec silicon {
-        3.05f, 9.20f, 0.095f, -0.085f, 1.42f, 1.16f,
+        2.40f, 9.20f, 0.095f, -0.085f, 1.42f, 1.16f,
         0.31f, 0.003f, 0.085f, 8800.0f
     };
 
