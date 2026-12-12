@@ -95,6 +95,17 @@ void OverdriveDSP::prepare(double sampleRate, int maximumChannels) noexcept
     toneCoefficient.reset(defaultToneCoefficient);
     outputGain.reset(1.0f);
     wetMix.reset(1.0f);
+    bassGain.reset(1.0f);
+    midGain.reset(1.0f);
+    trebleGain.reset(1.0f);
+    boostGain.reset(1.0f);
+    midBandCoefficient.reset(static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 900.0 / currentSampleRate)));
+    gateAmount.reset(0.0f);
+    lowBandCoefficient = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 180.0 / currentSampleRate));
+    gateAttackCoefficient = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.005)));
+    gateReleaseCoefficient = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.120)));
     reset();
 }
 
@@ -106,6 +117,10 @@ void OverdriveDSP::reset() noexcept
         previousToneInput[channel] = 0.0f;
         previousHighPassOutput[channel] = 0.0f;
         toneState[channel] = 0.0f;
+        lowBandState[channel] = 0.0f;
+        midBandState[channel] = 0.0f;
+        gateEnvelope[channel] = 0.0f;
+        gateGain[channel] = 1.0f;
     }
 }
 
@@ -132,6 +147,21 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     toneCoefficient.setTarget(std::clamp(toneAlpha, 0.0f, 1.0f), rampLength);
     outputGain.setTarget(decibelsToGain(levelDb), rampLength);
     wetMix.setTarget(parameters.enabled ? mix : 0.0f, rampLength);
+
+    const auto bass = clampFinite(parameters.bassDb, -12.0f, 12.0f, 0.0f);
+    const auto mid = clampFinite(parameters.midDb, -12.0f, 12.0f, 0.0f);
+    const auto treble = clampFinite(parameters.trebleDb, -12.0f, 12.0f, 0.0f);
+    const auto boost = clampFinite(parameters.boostDb, 0.0f, 18.0f, 0.0f);
+    const auto midFrequency = clampFinite(parameters.midFrequencyHz, 200.0f, 2500.0f, 900.0f);
+    const auto gate = clampFinite(parameters.gate, 0.0f, 100.0f, 0.0f) * 0.01f;
+    const auto midAlpha = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * midFrequency / currentSampleRate));
+    bassGain.setTarget(decibelsToGain(bass), rampLength);
+    midGain.setTarget(decibelsToGain(mid), rampLength);
+    trebleGain.setTarget(decibelsToGain(treble), rampLength);
+    boostGain.setTarget(decibelsToGain(parameters.boostEnabled ? boost : 0.0f), rampLength);
+    midBandCoefficient.setTarget(std::clamp(midAlpha, 0.0f, 1.0f), rampLength);
+    gateAmount.setTarget(gate, rampLength);
 }
 
 void OverdriveDSP::processBlock(
@@ -150,6 +180,12 @@ void OverdriveDSP::processBlock(
         const auto toneAlpha = toneCoefficient.next();
         const auto level = outputGain.next();
         const auto mix = wetMix.next();
+        const auto bass = bassGain.next();
+        const auto mid = midGain.next();
+        const auto treble = trebleGain.next();
+        const auto boost = boostGain.next();
+        const auto midAlpha = midBandCoefficient.next();
+        const auto gate = gateAmount.next();
         const auto normalisation = std::max(std::tanh(drive), 1.0e-4f);
 
         for (int channel = 0; channel < channelsToProcess; ++channel)
@@ -175,7 +211,26 @@ void OverdriveDSP::processBlock(
             previousToneInput[channel] = toneState[channel];
             previousHighPassOutput[channel] = finiteOrZero(highPass);
 
-            const auto wet = previousHighPassOutput[channel] * level;
+            const float shapedSignal = previousHighPassOutput[channel];
+            lowBandState[channel] += lowBandCoefficient * (shapedSignal - lowBandState[channel]);
+            midBandState[channel] += midAlpha * (shapedSignal - midBandState[channel]);
+            const float lowBand = lowBandState[channel];
+            const float midBand = midBandState[channel] - lowBand;
+            const float highBand = shapedSignal - midBandState[channel];
+            const float equalised = lowBand * bass + midBand * mid + highBand * treble;
+
+            const float magnitude = std::abs(dry);
+            const float envCoefficient = magnitude > gateEnvelope[channel]
+                ? gateAttackCoefficient : gateReleaseCoefficient;
+            gateEnvelope[channel] += envCoefficient * (magnitude - gateEnvelope[channel]);
+            const float gateThreshold = 0.0005f + gate * 0.055f;
+            const float gateTarget = gate <= 0.001f || gateEnvelope[channel] >= gateThreshold
+                ? 1.0f : 0.045f;
+            const float gateCoefficient = gateTarget > gateGain[channel]
+                ? gateAttackCoefficient : gateReleaseCoefficient;
+            gateGain[channel] += gateCoefficient * (gateTarget - gateGain[channel]);
+
+            const auto wet = equalised * boost * gateGain[channel] * level;
             const auto output = dry + (wet - dry) * mix;
 
             channels[channel][sample] = std::isfinite(output)
