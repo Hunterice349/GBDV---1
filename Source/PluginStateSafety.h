@@ -175,7 +175,7 @@ inline constexpr bool removePedalAtSlot(PedalChainLayout& layout, std::size_t sl
         else layout.enabledMask &= static_cast<std::uint16_t>(~currentBit);
     }
 
-    layout.order[lastActive] = effect;
+    layout.order[lastActive] = removedEffect;
     layout.mixValues[lastActive] = 100.0f;
     layout.enabledMask |= static_cast<std::uint16_t>(1u << lastActive);
     layout.activeSlotMask &= static_cast<std::uint16_t>(~(1u << lastActive));
