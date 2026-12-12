@@ -438,38 +438,96 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 .getParameter(parameterId);
             const float value = parameter != nullptr
                 ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
-            // The original Fuzz Face has black skirted control knobs. Draw
-            // those in the same position as the photographed controls, never
-            // silver/grey generic encoder caps.
+
+            // Layered, all-vector black skirted Fuzz Face control. The lower
+            // skirt, machined grip, bevel and inset cap create real depth;
+            // the pointer groove and specular sweep rotate with the value.
             const float diameter = d * 0.275f;
-            const juce::Point<float> centre(artworkBounds.getX() + artworkBounds.getWidth() * xRatio,
-                                             artworkBounds.getY() + artworkBounds.getHeight() * 0.377f);
+            const juce::Point<float> centre(
+                artworkBounds.getX() + artworkBounds.getWidth() * xRatio,
+                artworkBounds.getY() + artworkBounds.getHeight() * 0.377f);
             const auto knob = juce::Rectangle<float>(diameter, diameter).withCentre(centre);
-            const auto rim = knob.expanded(d * 0.012f);
-            g.setColour(juce::Colours::black.withAlpha(0.92f));
-            g.fillEllipse(rim.translated(0.0f, d * 0.012f));
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff34383b),
-                knob.getTopLeft(), juce::Colour(0xff030405), knob.getBottomRight(), false));
+            const auto skirt = knob.translated(0.0f, d * 0.024f);
+            const auto bevel = knob.expanded(d * 0.012f);
+
+            g.setColour(juce::Colours::black.withAlpha(0.78f));
+            g.fillEllipse(skirt.expanded(d * 0.012f));
+            g.setGradientFill(juce::ColourGradient(
+                juce::Colour(0xff50565a), skirt.getTopLeft(),
+                juce::Colour(0xff080a0b), skirt.getBottomRight(), false));
+            g.fillEllipse(skirt);
+
+            // Fine circumferential grip cuts are part of the knob body,
+            // not decorative marks floating around the control.
+            for (int tooth = 0; tooth < 40; ++tooth)
+            {
+                const float a = juce::MathConstants<float>::twoPi
+                    * static_cast<float>(tooth) / 40.0f;
+                const float outer = diameter * 0.493f;
+                const float inner = diameter * 0.445f;
+                const float x1 = centre.x + std::cos(a) * outer;
+                const float y1 = centre.y + d * 0.024f + std::sin(a) * outer;
+                const float x2 = centre.x + std::cos(a) * inner;
+                const float y2 = centre.y + d * 0.024f + std::sin(a) * inner;
+                g.setColour((tooth % 2 == 0 ? juce::Colours::white : juce::Colours::black)
+                            .withAlpha(tooth % 2 == 0 ? 0.22f : 0.62f));
+                g.drawLine(x1, y1, x2, y2, juce::jmax(0.65f, d * 0.0045f));
+            }
+
+            g.setColour(juce::Colour(0xff050607));
+            g.fillEllipse(bevel);
+            g.setGradientFill(juce::ColourGradient(
+                juce::Colour(0xff34393d), knob.getTopLeft(),
+                juce::Colour(0xff030405), knob.getBottomRight(), false));
             g.fillEllipse(knob);
             g.setColour(juce::Colour(0xff9ca2a4).withAlpha(0.72f));
-            g.drawEllipse(knob.reduced(d * 0.012f), d * 0.010f);
-            // Subtle curved highlight keeps the glossy black plastic look.
-            g.setColour(juce::Colours::white.withAlpha(0.22f));
-            juce::Path knobHighlight;
-            knobHighlight.addArc(knob.getX() + diameter * 0.13f,
-                knob.getY() + diameter * 0.10f, diameter * 0.74f, diameter * 0.72f,
-                -2.65f, -0.75f, true);
-            g.strokePath(knobHighlight, juce::PathStrokeType(d * 0.012f));
+            g.drawEllipse(knob.reduced(d * 0.010f), d * 0.009f);
+
+            const auto face = knob.reduced(d * 0.025f);
+            g.setGradientFill(juce::ColourGradient(
+                juce::Colour(0xff252a2d), face.getTopLeft(),
+                juce::Colour(0xff070809), face.getBottomRight(), false));
+            g.fillEllipse(face);
+            g.setColour(juce::Colours::white.withAlpha(0.10f));
+            g.drawEllipse(face.reduced(d * 0.008f), d * 0.004f);
+
+            // A broad soft reflection gives the black phenolic cap a curved,
+            // polished surface without using a texture or bitmap.
+            g.setColour(juce::Colours::white.withAlpha(0.13f));
+            juce::Path capReflection;
+            capReflection.addArc(face.getX() + diameter * 0.15f,
+                face.getY() + diameter * 0.11f, diameter * 0.70f,
+                diameter * 0.64f, -2.72f, -0.62f, true);
+            g.strokePath(capReflection, juce::PathStrokeType(d * 0.018f));
+
             const float angle = -2.35f + value * 4.70f;
-            g.setColour(juce::Colour(0xfff2f2ed).withAlpha(0.98f));
-            g.drawLine(centre.x, centre.y,
-                centre.x + std::sin(angle) * diameter * 0.35f,
-                centre.y - std::cos(angle) * diameter * 0.35f,
-                juce::jmax(1.4f, d * 0.014f));
-            g.setColour(juce::Colours::white.withAlpha(0.42f));
-            g.fillEllipse(knob.getX() + diameter * 0.17f,
-                          knob.getY() + diameter * 0.13f,
-                          diameter * 0.23f, diameter * 0.10f);
+            const float pointerLength = diameter * 0.34f;
+            const juce::Point<float> pointerEnd(
+                centre.x + std::sin(angle) * pointerLength,
+                centre.y - std::cos(angle) * pointerLength);
+
+            // Recessed pointer channel, then its raised ivory insert.
+            g.setColour(juce::Colours::black.withAlpha(0.95f));
+            g.drawLine(centre.x + d * 0.006f, centre.y + d * 0.006f,
+                pointerEnd.x + d * 0.006f, pointerEnd.y + d * 0.006f,
+                juce::jmax(2.4f, d * 0.027f));
+            g.setColour(juce::Colour(0xfff4f1e8));
+            g.drawLine(centre.x, centre.y, pointerEnd.x, pointerEnd.y,
+                juce::jmax(1.7f, d * 0.016f));
+            g.setColour(juce::Colours::white.withAlpha(0.82f));
+            g.fillEllipse(pointerEnd.x - d * 0.009f, pointerEnd.y - d * 0.009f,
+                          d * 0.018f, d * 0.018f);
+
+            // The moving highlight follows the cap's rotation, making the
+            // entire rotary control read as a turned physical component.
+            juce::Path movingHighlight;
+            movingHighlight.addArc(face.getX() + diameter * 0.16f,
+                face.getY() + diameter * 0.16f, diameter * 0.68f,
+                diameter * 0.68f, -0.48f, 0.28f, true);
+            movingHighlight.applyTransform(
+                juce::AffineTransform::rotation(angle, centre.x, centre.y));
+            g.setColour(juce::Colours::white.withAlpha(0.25f));
+            g.strokePath(movingHighlight, juce::PathStrokeType(d * 0.012f));
         };
         drawLiveKnob(0.19f, "fuzzDrive");
         drawLiveKnob(0.81f, "fuzzLevel");
