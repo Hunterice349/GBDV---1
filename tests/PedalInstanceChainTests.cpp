@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 
 namespace
 {
@@ -57,7 +58,7 @@ void testSettingsAreStoredPerInstance()
     require(chain.slots[1].mixPercent == 80.0f, "Second instance must retain its own MIX");
     require(!chain.slots[0].enabled && chain.slots[1].enabled,
             "Bypass state must be independent per instance");
-    require(!gbdv::instances::setMix(chain, first, 0.0f / 0.0f),
+    require(!gbdv::instances::setMix(chain, first, std::numeric_limits<float>::quiet_NaN()),
             "NaN MIX must be rejected");
     require(gbdv::instances::setMix(chain, first, 150.0f),
             "Finite out-of-range MIX must be safely clamped");
