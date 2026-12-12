@@ -369,27 +369,37 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 .getParameter(parameterId);
             const float value = parameter != nullptr
                 ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
-            const float diameter = d * 0.235f;
+            // The original Fuzz Face has black skirted control knobs. Draw
+            // those in the same position as the photographed controls, never
+            // silver/grey generic encoder caps.
+            const float diameter = d * 0.275f;
             const juce::Point<float> centre(face.getX() + d * xRatio,
-                                             face.getY() + d * 0.38f);
+                                             face.getY() + d * 0.377f);
             const auto knob = juce::Rectangle<float>(diameter, diameter).withCentre(centre);
-            g.setColour(juce::Colours::black.withAlpha(0.82f));
-            g.fillEllipse(knob.expanded(d * 0.018f).translated(0.0f, d * 0.014f));
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffd5d9df),
-                knob.getTopLeft(), juce::Colour(0xff30343c), knob.getBottomRight(), false));
+            const auto rim = knob.expanded(d * 0.012f);
+            g.setColour(juce::Colours::black.withAlpha(0.92f));
+            g.fillEllipse(rim.translated(0.0f, d * 0.012f));
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff34383b),
+                knob.getTopLeft(), juce::Colour(0xff030405), knob.getBottomRight(), false));
             g.fillEllipse(knob);
-            g.setColour(juce::Colour(0xff11141a).withAlpha(0.95f));
-            g.drawEllipse(knob.reduced(d * 0.012f), d * 0.009f);
+            g.setColour(juce::Colour(0xff9ca2a4).withAlpha(0.72f));
+            g.drawEllipse(knob.reduced(d * 0.012f), d * 0.010f);
+            // Subtle curved highlight keeps the glossy black plastic look.
+            g.setColour(juce::Colours::white.withAlpha(0.22f));
+            g.drawArc(knob.getX() + diameter * 0.13f,
+                      knob.getY() + diameter * 0.10f,
+                      diameter * 0.74f, diameter * 0.72f,
+                      -2.65f, -0.75f, true, d * 0.012f);
             const float angle = -2.35f + value * 4.70f;
-            g.setColour(juce::Colour(0xfff8f2e7).withAlpha(0.96f));
+            g.setColour(juce::Colour(0xfff2f2ed).withAlpha(0.98f));
             g.drawLine(centre.x, centre.y,
-                centre.x + std::sin(angle) * diameter * 0.34f,
-                centre.y - std::cos(angle) * diameter * 0.34f,
-                juce::jmax(1.2f, d * 0.012f));
-            g.setColour(juce::Colours::white.withAlpha(0.32f));
-            g.fillEllipse(knob.getX() + diameter * 0.18f,
-                          knob.getY() + diameter * 0.12f,
-                          diameter * 0.25f, diameter * 0.12f);
+                centre.x + std::sin(angle) * diameter * 0.35f,
+                centre.y - std::cos(angle) * diameter * 0.35f,
+                juce::jmax(1.4f, d * 0.014f));
+            g.setColour(juce::Colours::white.withAlpha(0.42f));
+            g.fillEllipse(knob.getX() + diameter * 0.17f,
+                          knob.getY() + diameter * 0.13f,
+                          diameter * 0.23f, diameter * 0.10f);
         };
         drawLiveKnob(0.19f, "fuzzDrive");
         drawLiveKnob(0.81f, "fuzzLevel");
