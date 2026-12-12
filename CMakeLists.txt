@@ -71,7 +71,6 @@ endif()
 juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
         ${GBDV_OPTIMIZED_SKIN_FILES}
 )
 
