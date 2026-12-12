@@ -456,6 +456,34 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.strokePath(footHighlight, juce::PathStrokeType(d * 0.012f));
         }
 
+        // Physical 3D footswitch overlay: its height and highlight follow the
+        // actual chain-slot bypass state. It is drawn over both the photo and
+        // the procedural fallback so the control always visibly moves.
+        {
+            const auto switchBounds = getFuzzFootswitchBounds();
+            const float pressOffset = active ? d * 0.018f : 0.0f;
+            const auto switchFace = switchBounds.reduced(d * 0.018f)
+                .translated(0.0f, pressOffset);
+            const auto switchShadow = switchFace.expanded(d * 0.025f)
+                .translated(0.0f, d * 0.025f);
+            g.setColour(juce::Colours::black.withAlpha(0.82f));
+            g.fillEllipse(switchShadow);
+            g.setGradientFill(juce::ColourGradient(
+                active ? juce::Colour(0xff777f80) : juce::Colour(0xfff4f5ef),
+                switchFace.getTopLeft(),
+                active ? juce::Colour(0xff252b2d) : juce::Colour(0xff747c7d),
+                switchFace.getBottomRight(), false));
+            g.fillEllipse(switchFace);
+            g.setColour(juce::Colour(0xff252b2d).withAlpha(0.95f));
+            g.drawEllipse(switchFace.reduced(d * 0.012f), d * 0.009f);
+            g.setColour(juce::Colours::white.withAlpha(active ? 0.18f : 0.62f));
+            g.drawArc(switchFace.getX() + d * 0.025f,
+                      switchFace.getY() + d * 0.025f,
+                      switchFace.getWidth() - d * 0.05f,
+                      switchFace.getHeight() - d * 0.05f,
+                      -2.7f, -0.65f, true, juce::PathStrokeType(d * 0.012f));
+        }
+
         // Replace the printed knobs with live controls reading the same APVTS
         // values as the hardware encoders. Both views therefore stay in sync.
         const auto drawLiveKnob = [&g, &artworkBounds, d, this](float xRatio,
@@ -548,11 +576,9 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                           ledDiameter * 1.24f, ledDiameter * 1.24f);
         }
 
-        if (!inserted)
-        {
-            g.setColour(juce::Colours::black.withAlpha(0.14f));
-            g.fillEllipse(face);
-        }
+        // Keep the photographic skin at full brightness when the pedal is
+        // bypassed or merely selected. Bypass is communicated by the LED and
+        // footswitch state, never by darkening the artwork itself.
         g.setColour(selected ? juce::Colour(0xffffe2a2) : juce::Colours::white.withAlpha(0.30f));
         g.drawEllipse(face.reduced(0.5f), selected ? 2.0f : 0.9f);
         return;
