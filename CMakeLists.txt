@@ -46,7 +46,7 @@ execute_process(
             --output "${GBDV_OPTIMIZED_SKIN_DIR}"
             --max-image-bytes 4200000
             --pedal-source "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
-            --pedal-output "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.jpg"
+            --pedal-output "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
     RESULT_VARIABLE GBDV_SKIN_OPTIMIZER_RESULT
     OUTPUT_VARIABLE GBDV_SKIN_OPTIMIZER_OUTPUT
     ERROR_VARIABLE GBDV_SKIN_OPTIMIZER_ERROR
@@ -73,7 +73,6 @@ endif()
 juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.jpg"
         "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
         ${GBDV_OPTIMIZED_SKIN_FILES}
 )
