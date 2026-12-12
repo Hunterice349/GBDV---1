@@ -741,7 +741,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        driveMixParameter != nullptr ? driveMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f,
         driveBassParameter != nullptr ? driveBassParameter->load(std::memory_order_relaxed) : 0.0f,
         driveMidParameter != nullptr ? driveMidParameter->load(std::memory_order_relaxed) : 0.0f,
@@ -757,7 +757,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         fuzzDriveParameter != nullptr ? fuzzDriveParameter->load(std::memory_order_relaxed) : 24.0f,
         fuzzToneParameter != nullptr ? fuzzToneParameter->load(std::memory_order_relaxed) : 0.55f,
         fuzzLevelParameter != nullptr ? fuzzLevelParameter->load(std::memory_order_relaxed) : 0.0f,
-        fuzzMixParameter != nullptr ? fuzzMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         fuzzEnabledParameter != nullptr && fuzzEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
         fuzzSiliconParameter != nullptr && fuzzSiliconParameter->load(std::memory_order_relaxed) >= 0.5f
             ? ufx::FuzzDSP::TransistorModel::silicon
@@ -930,7 +930,7 @@ void UniversalFXEngineAudioProcessor::processBlock(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        driveMixParameter != nullptr ? driveMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f,
         driveBassParameter != nullptr ? driveBassParameter->load(std::memory_order_relaxed) : 0.0f,
         driveMidParameter != nullptr ? driveMidParameter->load(std::memory_order_relaxed) : 0.0f,
@@ -946,7 +946,7 @@ void UniversalFXEngineAudioProcessor::processBlock(
         fuzzDriveParameter != nullptr ? fuzzDriveParameter->load(std::memory_order_relaxed) : 24.0f,
         fuzzToneParameter != nullptr ? fuzzToneParameter->load(std::memory_order_relaxed) : 0.55f,
         fuzzLevelParameter != nullptr ? fuzzLevelParameter->load(std::memory_order_relaxed) : 0.0f,
-        fuzzMixParameter != nullptr ? fuzzMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        1.0f,
         fuzzEnabledParameter != nullptr && fuzzEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
         fuzzSiliconParameter != nullptr && fuzzSiliconParameter->load(std::memory_order_relaxed) >= 0.5f
             ? ufx::FuzzDSP::TransistorModel::silicon
