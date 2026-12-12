@@ -15,8 +15,8 @@ from PIL import Image, ImageOps
 
 LEGACY_COUNT = 40
 CATALOGUE_COUNT = 114
-# Each stage is deliberately conservative first; quality/resolution only decrease
-# when the complete embedded image set exceeds the configured budget.
+PEDAL_MAX_DIMENSION = 384
+COMBINED_ASSET_BUDGET = 4_100_000
 ENCODING_STAGES = (
     (640, 62),
     (576, 58),
@@ -50,13 +50,10 @@ def write_optimized(source: Path, destination: Path, maximum: int, quality: int)
     with Image.open(source) as opened:
         image = fit_image(opened.copy(), maximum)
         if has_real_alpha(image):
-            # Keep genuine transparency for artwork that uses it.
             image.convert("RGBA").save(
                 destination, format="PNG", optimize=True, compress_level=9
             )
         else:
-            # Opaque PNGs are safely stored as JPEG; the catalogue is rewritten
-            # to the generated filename, so no decoder relies on the old suffix.
             image.convert("RGB").save(
                 destination.with_suffix(".jpg"),
                 format="JPEG",
@@ -78,8 +75,7 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
         raise RuntimeError(f"Expected {LEGACY_COUNT} legacy JPG skins; found {len(legacy_files)}.")
 
     for source in legacy_files:
-        destination = output_root / "legacy" / source.name
-        write_optimized(source, destination, maximum, quality)
+        write_optimized(source, output_root / "legacy" / source.name, maximum, quality)
 
     catalogue_path = source_root / "skin-library.json"
     catalogue = json.loads(catalogue_path.read_text(encoding="utf-8"))
@@ -104,7 +100,6 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
             raise RuntimeError(f"Duplicate catalogue source: {relative_source}")
         seen_sources.add(relative_source)
 
-        # The writer may convert opaque PNG to JPEG, while preserving true-alpha PNG.
         with Image.open(source) as opened:
             oriented = ImageOps.exif_transpose(opened.copy())
             output_ext = ".png" if has_real_alpha(oriented) else ".jpg"
@@ -120,19 +115,14 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
         encoding="utf-8",
     )
     image_files = [p for p in output_root.rglob("*") if p.is_file() and p.name != "skin-library.json"]
-    total = sum(p.stat().st_size for p in image_files)
-    return len(image_files), total
+    return len(image_files), sum(p.stat().st_size for p in image_files)
 
 
 def optimize_pedal_reference(source: Path, destination: Path) -> tuple[Path, int]:
-    """Create a compact pedal image while preserving genuine transparency.
-
-    Opaque artwork is encoded as high-quality JPEG instead of lossless PNG;
-    transparent artwork remains PNG so cut-out edges and shadows are retained.
-    """
+    """Resize pedal artwork while retaining genuine alpha transparency."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as opened:
-        image = fit_image(opened.copy(), 512)
+        image = fit_image(opened.copy(), PEDAL_MAX_DIMENSION)
         if has_real_alpha(image):
             output = destination.with_suffix(".png")
             image.convert("RGBA").save(
@@ -151,12 +141,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--max-image-bytes", type=int, default=7_000_000)
+    parser.add_argument("--max-image-bytes", type=int, default=3_000_000)
     parser.add_argument(
         "--pedal-asset", action="append", default=[], metavar="NAME=PATH",
         help="Optimize a pedal artwork image into the embedded pedal asset catalogue."
     )
-    # Retain the previous single-image arguments for older workflows.
     parser.add_argument("--pedal-source", type=Path)
     parser.add_argument("--pedal-output", type=Path)
     args = parser.parse_args()
@@ -190,52 +179,51 @@ def main() -> int:
     last_total = 0
     for maximum, quality in ENCODING_STAGES:
         count, total = prepare(source_root, output_root, maximum, quality)
-        last_total = total
         print(
             f"Skin asset pass: {count} images, max dimension {maximum}px, "
             f"JPEG quality {quality}, total {total:,} bytes ({total / 1_000_000:.2f} MB)"
         )
-        if total <= args.max_image_bytes:
-            print(
-                f"Optimized embedded library ready: {count} skins, "
-                f"{total:,} image bytes; originals were not modified."
-            )
-            # Generate pedal assets after prepare(), which recreates the output directory.
-            pedal_total = 0
-            for asset_name, asset_source in pedal_assets:
-                pedal_output_path = output_root / "pedals" / asset_name
-                optimized_path, pedal_bytes = optimize_pedal_reference(asset_source, pedal_output_path)
-                pedal_total += pedal_bytes
-                print(
-                    f"Optimized embedded {asset_name} pedal artwork: "
-                    f"{optimized_path.suffix} {pedal_bytes:,} bytes"
-                )
-            if pedal_source is not None and pedal_output is not None:
-                _, pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
-                pedal_total += pedal_bytes
-                print(f"Optimized embedded legacy pedal artwork: {pedal_bytes:,} bytes")
-            combined_total = total + pedal_total
-            print(
-                f"Combined embedded artwork budget: {combined_total:,} bytes "
-                f"({combined_total / 1_000_000:.2f} MB)"
-            )
-            if combined_total <= 4_800_000:
-                print(
-                    f"Combined embedded artwork fits release budget: "
-                    f"{combined_total:,} / 4,800,000 bytes."
-                )
-                return 0
+        if total > args.max_image_bytes:
+            continue
 
-            last_total = combined_total
-            print(
-                f"Combined artwork is {combined_total:,} bytes; "
-                "trying the next smaller skin encoding while retaining all artwork."
+        print(
+            f"Optimized embedded library ready: {count} skins, "
+            f"{total:,} image bytes; originals were not modified."
+        )
+        pedal_total = 0
+        for asset_name, asset_source in pedal_assets:
+            optimized_path, pedal_bytes = optimize_pedal_reference(
+                asset_source, output_root / "pedals" / asset_name
             )
+            pedal_total += pedal_bytes
+            print(
+                f"Optimized embedded {asset_name} pedal artwork "
+                f"({PEDAL_MAX_DIMENSION}px max): {optimized_path.suffix} {pedal_bytes:,} bytes"
+            )
+        if pedal_source is not None and pedal_output is not None:
+            _, pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
+            pedal_total += pedal_bytes
+            print(f"Optimized embedded legacy pedal artwork: {pedal_bytes:,} bytes")
+
+        combined_total = total + pedal_total
+        print(
+            f"Combined embedded artwork budget: {combined_total:,} bytes "
+            f"({combined_total / 1_000_000:.2f} MB)"
+        )
+        if combined_total <= COMBINED_ASSET_BUDGET:
+            print(
+                f"Combined embedded artwork fits release budget: "
+                f"{combined_total:,} / {COMBINED_ASSET_BUDGET:,} bytes."
+            )
+            return 0
+
+        last_total = combined_total
+        print("Combined artwork exceeds budget; trying the next smaller skin encoding.")
 
     raise SystemExit(
         "Could not fit the complete 154-skin library and all pedal artwork "
-        f"within the 4,800,000-byte combined budget. Smallest combined pass: "
-        f"{last_total:,} bytes; original artwork was not changed."
+        f"within the {COMBINED_ASSET_BUDGET:,}-byte combined budget. "
+        f"Smallest combined pass: {last_total:,} bytes; original artwork was not changed."
     )
 
 

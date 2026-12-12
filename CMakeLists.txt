@@ -44,7 +44,7 @@ execute_process(
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/optimize_skins.py"
             --source "${CMAKE_CURRENT_SOURCE_DIR}/assets/skins"
             --output "${GBDV_OPTIMIZED_SKIN_DIR}"
-            --max-image-bytes 3700000
+            --max-image-bytes 3000000
             --pedal-asset "Amp=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Amp/AMP.png"
             --pedal-asset "Delay=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Delay/Delay.png"
             --pedal-asset "Drive=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Drive/Drive.png"
