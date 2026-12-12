@@ -12,7 +12,7 @@ void require(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "FAILED: " << message << '\\n';
+        std::cerr << "FAILED: " << message << '\n';
         std::exit(EXIT_FAILURE);
     }
 }
@@ -121,6 +121,6 @@ int main()
     testAppendAndRemoveExactDuplicateSlot();
     testLegacyCompactionAndRemoval();
     testMixMigration();
-    std::cout << "All plugin state safety tests passed.\\n";
+    std::cout << "All plugin state safety tests passed.\n";
     return EXIT_SUCCESS;
 }
