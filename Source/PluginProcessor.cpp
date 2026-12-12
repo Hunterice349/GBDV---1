@@ -59,6 +59,14 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     levelParameter = parameters.getRawParameterValue("level");
     mixParameter = parameters.getRawParameterValue("mix");
     enabledParameter = parameters.getRawParameterValue("enabled");
+    driveMixParameter = parameters.getRawParameterValue("driveMix");
+    driveBassParameter = parameters.getRawParameterValue("driveBass");
+    driveMidParameter = parameters.getRawParameterValue("driveMid");
+    driveTrebleParameter = parameters.getRawParameterValue("driveTreble");
+    driveBoostParameter = parameters.getRawParameterValue("driveBoost");
+    driveMidFrequencyParameter = parameters.getRawParameterValue("driveMidFrequency");
+    driveGateParameter = parameters.getRawParameterValue("driveGate");
+    driveBoostEnabledParameter = parameters.getRawParameterValue("driveBoostEnabled");
 
     fuzzDriveParameter = parameters.getRawParameterValue("fuzzDrive");
     fuzzToneParameter = parameters.getRawParameterValue("fuzzTone");
@@ -447,6 +455,36 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "enabled", 1 }, "Overdrive Enabled", true));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveMix", 1 }, "Drive Mix",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveBass", 1 }, "Drive Bass",
+        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveMid", 1 }, "Drive Midrange",
+        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveTreble", 1 }, "Drive Treble",
+        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveBoost", 1 }, "Drive Boost",
+        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 6.0f,
+        juce::AudioParameterFloatAttributes().withLabel("dB")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveMidFrequency", 1 }, "Drive Mid Frequency",
+        juce::NormalisableRange<float>(200.0f, 2500.0f, 1.0f, 0.35f), 900.0f,
+        juce::AudioParameterFloatAttributes().withLabel("Hz")));
+    layout.add(std::make_unique<FloatParameter>(
+        juce::ParameterID { "driveGate", 1 }, "Drive Gate",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel("%")));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "driveBoostEnabled", 1 }, "Drive Boost Enabled", false));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "fuzzDrive", 1 }, "Fuzz",
@@ -703,8 +741,15 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        1.0f,
-        enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f
+        driveMixParameter != nullptr ? driveMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f,
+        driveBassParameter != nullptr ? driveBassParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveMidParameter != nullptr ? driveMidParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveTrebleParameter != nullptr ? driveTrebleParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveBoostParameter != nullptr ? driveBoostParameter->load(std::memory_order_relaxed) : 6.0f,
+        driveMidFrequencyParameter != nullptr ? driveMidFrequencyParameter->load(std::memory_order_relaxed) : 900.0f,
+        driveGateParameter != nullptr ? driveGateParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     overdrive.setParameters(od);
 
@@ -885,8 +930,15 @@ void UniversalFXEngineAudioProcessor::processBlock(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        1.0f,
-        enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f
+        driveMixParameter != nullptr ? driveMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
+        enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f,
+        driveBassParameter != nullptr ? driveBassParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveMidParameter != nullptr ? driveMidParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveTrebleParameter != nullptr ? driveTrebleParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveBoostParameter != nullptr ? driveBoostParameter->load(std::memory_order_relaxed) : 6.0f,
+        driveMidFrequencyParameter != nullptr ? driveMidFrequencyParameter->load(std::memory_order_relaxed) : 900.0f,
+        driveGateParameter != nullptr ? driveGateParameter->load(std::memory_order_relaxed) : 0.0f,
+        driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     overdrive.setParameters(od);
 
