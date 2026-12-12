@@ -1,18 +1,35 @@
-# PedalsSkins — pedal emulation assets
+# Pedal skin assets
 
-This is the single drop-off location for reference images and visual assets for individual guitar-pedal emulations.
+This folder contains the eight supplied pedal-face artworks. These are source assets, not eight completed pedal implementations. The plugin embeds the optimized images into JUCE BinaryData during the CMake build; it must not depend on external image files after installation.
 
-## Workflow
-- Add one pedal image at a time in its own named subfolder.
-- Start with `Fuzz/`.
-- Keep the original image unchanged. If you have multiple angles or details, add them to that pedal's folder with clear filenames.
-- Do not upload plugin source code or replace existing plugin artwork here.
+## Current asset inventory
 
-## Planned structure
-- `Fuzz/` — first pedal to audit and emulate.
-- Additional pedal folders will be added as each new pedal is selected.
+| Folder | Source artwork | Intended effect family |
+|---|---|---|
+| `Amp/` | `AMP.png` | Amp / cabinet |
+| `Delay/` | `Delay.png` | Delay |
+| `Drive/` | `Drive.png` | Overdrive and hard clip |
+| `EQ/` | `EQ.png` | Equalizer |
+| `Fuzz/` | `Fuzz.png` | Fuzz |
+| `Modulation/` | `Chorus Flanger Phaser Tremolo Vibra Phase Liquid Auto Wah Stutt Ring Low Bit.png` | Modulation family |
+| `Reverb/` | `Reverb.png` | Reverb |
+| `RingModulator/` | `Ring Modulator.png` | Ring modulation |
 
-## Important
-A reference image is enough to begin a visual and control-layout audit. For accurate circuit-level sound emulation, the image may need to be supplemented later with the exact model name, circuit/schematic, manual, or sound references. We will not assume unknown controls or circuit details from the picture alone.
+Keep the original artwork unchanged. If a replacement or alternate angle is supplied, preserve it as a separate, clearly named file until it has been reviewed.
 
-All work starts on the isolated `feature/drive-pedal-skin-assets` branch, based on the known working #407 baseline. Assets are staged first; DSP/UI integration is a separate, reviewed change. The stable branch and current working plugin are not changed by uploading a reference image.
+## Integration status
+
+- **Fuzz:** reference implementation for the photographed pedal face, live parameter controls, transistor-mode selector, physical footswitch overlay, and enabled-state jewel glow.
+- **Other supplied artworks:** embedded by the build pipeline, but they must not be described as fully integrated just because the files exist. Their individual control positions, parameter mappings, and footswitch hit areas still need to be implemented and verified.
+- **Reverb:** artwork is present, but the current pedalboard's 13-tile effect list does not yet expose a Reverb tile. Do not silently map Reverb artwork onto another effect.
+
+## Safe implementation rules
+
+1. Preserve the Fuzz implementation and its original image as the visual/interaction reference.
+2. Use each artwork only for its matching effect family; do not delete unique source artwork as a supposed duplicate.
+3. Do not guess control locations from an image. Confirm the face layout before adding hit regions.
+4. Every visible knob, switch, and footswitch must read/write the correct APVTS parameter or exact chain-slot state.
+5. Keep images embedded in the VST3 through the existing CMake optimizer and BinaryData target.
+6. Verify Windows VST3 build, DSP tests, pluginval, and FL Studio loading after each integration stage.
+
+The implementation work is isolated on `feature/pedal-skins-fuzz-parity`, based on the successful `feature/independent-pedal-instances` build. The stable branch is not changed.
