@@ -17,7 +17,7 @@ juce::Image getEmbeddedFuzzPedalArtwork()
         {
             const auto* original = BinaryData::originalFilenames[resource];
             if (original != nullptr
-                && juce::File(original).getFileName().equalsIgnoreCase("Fuzz.jpg"))
+                && juce::File(original).getFileName().equalsIgnoreCase("Fuzz.png"))
             {
                 int imageSize = 0;
                 const auto* imageData = BinaryData::getNamedResource(
