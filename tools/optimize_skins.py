@@ -219,15 +219,23 @@ def main() -> int:
                 f"Combined embedded artwork budget: {combined_total:,} bytes "
                 f"({combined_total / 1_000_000:.2f} MB)"
             )
-            if combined_total > 4_800_000:
-                raise SystemExit(
-                    f"Combined embedded artwork exceeds 4,800,000 bytes: {combined_total:,}."
+            if combined_total <= 4_800_000:
+                print(
+                    f"Combined embedded artwork fits release budget: "
+                    f"{combined_total:,} / 4,800,000 bytes."
                 )
-            return 0
+                return 0
+
+            last_total = combined_total
+            print(
+                f"Combined artwork is {combined_total:,} bytes; "
+                "trying the next smaller skin encoding while retaining all artwork."
+            )
 
     raise SystemExit(
-        f"Could not fit all 154 skins within {args.max_image_bytes:,} bytes. "
-        f"Smallest safe pass was {last_total:,} bytes; no source artwork was changed."
+        "Could not fit the complete 154-skin library and all pedal artwork "
+        f"within the 4,800,000-byte combined budget. Smallest combined pass: "
+        f"{last_total:,} bytes; original artwork was not changed."
     )
 
 

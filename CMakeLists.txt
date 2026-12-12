@@ -59,7 +59,7 @@ execute_process(
 )
 if(NOT GBDV_SKIN_OPTIMIZER_RESULT EQUAL 0)
     message(FATAL_ERROR
-        "GBDV skin optimization failed. Install Pillow for the selected Python interpreter.\n"
+        "GBDV skin optimization failed. Check the asset budget and optimizer output below.\n"
         "${GBDV_SKIN_OPTIMIZER_OUTPUT}\n${GBDV_SKIN_OPTIMIZER_ERROR}")
 endif()
 message(STATUS "${GBDV_SKIN_OPTIMIZER_OUTPUT}")
