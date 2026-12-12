@@ -44,7 +44,7 @@ execute_process(
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/optimize_skins.py"
             --source "${CMAKE_CURRENT_SOURCE_DIR}/assets/skins"
             --output "${GBDV_OPTIMIZED_SKIN_DIR}"
-            --max-image-bytes 4200000
+            --max-image-bytes 3700000
             --pedal-source "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
             --pedal-output "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
     RESULT_VARIABLE GBDV_SKIN_OPTIMIZER_RESULT
