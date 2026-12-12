@@ -27,8 +27,10 @@ on:
       - feature/gbdv-slot-mix-switch-alignment
       - test/effect-dsp-hardening
       - feature/drive-pedal-skin-assets
+      - feature/independent-pedal-instances
   pull_request:
     branches:
+      - feature/drive-pedal-skin-assets
       - feature/gbdv-foundation-recovery
       - feature/gbdv-control-deck-rebuild-safe
       - main
