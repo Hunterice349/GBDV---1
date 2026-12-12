@@ -251,4 +251,13 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME PedalInstanceChainTests COMMAND PedalInstanceChainTests)
 
+    add_executable(PedalInstanceChainStateTests tests/PedalInstanceChainStateTests.cpp)
+    target_include_directories(PedalInstanceChainStateTests PRIVATE Source)
+    if(MSVC)
+        target_compile_options(PedalInstanceChainStateTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(PedalInstanceChainStateTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME PedalInstanceChainStateTests COMMAND PedalInstanceChainStateTests)
+
 endif()
