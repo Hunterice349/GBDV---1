@@ -9,11 +9,27 @@ namespace gbdv::state
 inline constexpr std::uint64_t defaultPedalOrderCode = 0x9876542310ULL;
 inline constexpr std::array<int, 10> defaultPedalOrder { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
 
-inline constexpr bool isValidPedalOrderCode(std::uint64_t code) noexcept
+inline constexpr bool isValidPedalOrderCodeAllowDuplicates(std::uint64_t code) noexcept
 {
     if ((code >> 40u) != 0u) return false;
     for (unsigned int slot = 0; slot < 10u; ++slot)
         if (((code >> (slot * 4u)) & 0x0fu) >= 13u) return false;
+    return true;
+}
+
+// The running processor still uses one DSP object per effect type. Keep its
+// legacy decoder strict until per-slot DSP instances are installed.
+inline constexpr bool isValidPedalOrderCode(std::uint64_t code) noexcept
+{
+    if (!isValidPedalOrderCodeAllowDuplicates(code)) return false;
+    std::uint16_t seen = 0;
+    for (unsigned int slot = 0; slot < 10u; ++slot)
+    {
+        const auto effect = static_cast<unsigned int>((code >> (slot * 4u)) & 0x0fu);
+        const auto bit = static_cast<std::uint16_t>(1u << effect);
+        if ((seen & bit) != 0u) return false;
+        seen = static_cast<std::uint16_t>(seen | bit);
+    }
     return true;
 }
 
@@ -22,13 +38,18 @@ inline constexpr std::uint64_t normalisePedalOrderCode(std::uint64_t code) noexc
     return isValidPedalOrderCode(code) ? code : defaultPedalOrderCode;
 }
 
-inline constexpr std::array<int, 10> decodePedalOrder(std::uint64_t code) noexcept
+inline constexpr std::array<int, 10> decodePedalOrderAllowDuplicates(std::uint64_t code) noexcept
 {
-    const auto safeCode = normalisePedalOrderCode(code);
+    if (!isValidPedalOrderCodeAllowDuplicates(code)) return defaultPedalOrder;
     std::array<int, 10> order {};
     for (std::size_t slot = 0; slot < order.size(); ++slot)
-        order[slot] = static_cast<int>((safeCode >> (slot * 4u)) & 0x0fu);
+        order[slot] = static_cast<int>((code >> (slot * 4u)) & 0x0fu);
     return order;
+}
+
+inline constexpr std::array<int, 10> decodePedalOrder(std::uint64_t code) noexcept
+{
+    return decodePedalOrderAllowDuplicates(normalisePedalOrderCode(code));
 }
 
 inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
