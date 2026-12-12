@@ -125,17 +125,13 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
 
 
 def optimize_pedal_reference(source: Path, destination: Path) -> int:
-    """Create a compact alpha-preserving build-only PNG for the live pedal face."""
+    """Create a compact, alpha-preserving build-only PNG for a pedal face."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as opened:
         image = fit_image(opened.copy(), 640)
-        # Keep alpha when present; opaque sources remain RGB to avoid needless
-        # alpha storage. PNG is used in both cases so the output path is stable.
         image = image.convert("RGBA" if has_real_alpha(image) else "RGB")
         output = destination.with_suffix(".png")
         image.save(output, format="PNG", optimize=True, compress_level=9)
-        if destination.exists() and destination != output:
-            destination.unlink()
     return output.stat().st_size
 
 
@@ -144,6 +140,11 @@ def main() -> int:
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--max-image-bytes", type=int, default=7_000_000)
+    parser.add_argument(
+        "--pedal-asset", action="append", default=[], metavar="NAME=PATH",
+        help="Optimize a pedal artwork image into the embedded pedal asset catalogue."
+    )
+    # Retain the previous single-image arguments for older workflows.
     parser.add_argument("--pedal-source", type=Path)
     parser.add_argument("--pedal-output", type=Path)
     args = parser.parse_args()
@@ -155,6 +156,20 @@ def main() -> int:
     output_root = args.output.resolve()
     pedal_source = args.pedal_source.resolve() if args.pedal_source is not None else None
     pedal_output = args.pedal_output.resolve() if args.pedal_output is not None else None
+    pedal_assets: list[tuple[str, Path]] = []
+    for specification in args.pedal_asset:
+        name, separator, raw_path = specification.partition("=")
+        if not separator or not name.strip() or not raw_path.strip():
+            raise SystemExit(f"Invalid --pedal-asset value: {specification!r}; expected NAME=PATH")
+        safe_name = name.strip()
+        if not safe_name.replace("_", "").isalnum():
+            raise SystemExit(f"Invalid pedal asset name: {safe_name!r}")
+        source_path = Path(raw_path).resolve()
+        if not source_path.is_file():
+            raise SystemExit(f"Pedal reference image is missing: {source_path}")
+        if any(existing == safe_name for existing, _ in pedal_assets):
+            raise SystemExit(f"Duplicate pedal asset name: {safe_name}")
+        pedal_assets.append((safe_name, source_path))
     if pedal_source is not None and not pedal_source.is_file():
         raise SystemExit(f"Pedal reference image is missing: {pedal_source}")
     if args.max_image_bytes <= 0:
@@ -173,10 +188,14 @@ def main() -> int:
                 f"Optimized embedded library ready: {count} skins, "
                 f"{total:,} image bytes; originals were not modified."
             )
-            # Generate this after prepare(), which recreates the output directory.
+            # Generate pedal assets after prepare(), which recreates the output directory.
+            for asset_name, asset_source in pedal_assets:
+                pedal_output_path = output_root / "pedals" / f"{asset_name}.png"
+                pedal_bytes = optimize_pedal_reference(asset_source, pedal_output_path)
+                print(f"Optimized embedded {asset_name} pedal artwork: {pedal_bytes:,} bytes")
             if pedal_source is not None and pedal_output is not None:
                 pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
-                print(f"Optimized embedded Fuzz pedal artwork: {pedal_bytes:,} bytes")
+                print(f"Optimized embedded legacy pedal artwork: {pedal_bytes:,} bytes")
             return 0
 
     raise SystemExit(

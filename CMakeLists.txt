@@ -45,8 +45,14 @@ execute_process(
             --source "${CMAKE_CURRENT_SOURCE_DIR}/assets/skins"
             --output "${GBDV_OPTIMIZED_SKIN_DIR}"
             --max-image-bytes 3700000
-            --pedal-source "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
-            --pedal-output "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
+            --pedal-asset "Amp=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Amp/AMP.png"
+            --pedal-asset "Delay=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Delay/Delay.png"
+            --pedal-asset "Drive=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Drive/Drive.png"
+            --pedal-asset "EQ=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/EQ/EQ.png"
+            --pedal-asset "Fuzz=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
+            --pedal-asset "Modulation=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Modulation/Chorus Flanger Phaser Tremolo Vibra Phase Liquid Auto Wah Stutt Ring Low Bit.png"
+            --pedal-asset "Reverb=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Reverb/Reverb.png"
+            --pedal-asset "RingModulator=${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/RingModulator/Ring Modulator.png"
     RESULT_VARIABLE GBDV_SKIN_OPTIMIZER_RESULT
     OUTPUT_VARIABLE GBDV_SKIN_OPTIMIZER_OUTPUT
     ERROR_VARIABLE GBDV_SKIN_OPTIMIZER_ERROR
@@ -73,7 +79,14 @@ endif()
 juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Amp.png"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Delay.png"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Drive.png"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/EQ.png"
         "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Modulation.png"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Reverb.png"
+        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/RingModulator.png"
         ${GBDV_OPTIMIZED_SKIN_FILES}
 )
 
