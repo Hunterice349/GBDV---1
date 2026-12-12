@@ -1,10 +1,25 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
+#include "SkinImageSafety.h"
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
+juce::Image getEmbeddedFuzzPedalArtwork()
+{
+    // Load the user's external pedal skin from the portable PedalsSkins folder.
+    // The bitmap remains outside the VST3 binary to keep the plug-in lightweight.
+    static const juce::Image image = []
+    {
+        const auto appData = juce::File::getSpecialLocation(
+            juce::File::userApplicationDataDirectory);
+        const auto artwork = appData.getChildFile("Hunterice Audio")
+            .getChildFile("PedalsSkins").getChildFile("Fuzz").getChildFile("Fuzz.png");
+        return SkinImageSafety::loadFromFile(artwork);
+    }();
+    return image;
+}
 juce::String effectName(int index)
 {
     static const juce::StringArray names {
@@ -308,7 +323,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         const auto face = juce::Rectangle<float>(d, d).withCentre(bounds.getCentre());
         const auto artworkBounds = juce::Rectangle<float>(d * (525.0f / 563.0f), d)
             .withCentre(face.getCentre());
-        const juce::Image artwork; // Always use procedural JUCE artwork; no pedal bitmap is loaded.
+        const auto artwork = getEmbeddedFuzzPedalArtwork();
         const auto teal = juce::Colour(0xff3aa8a6);
         if (selected)
         {
