@@ -69,24 +69,27 @@ file(GLOB_RECURSE GBDV_OPTIMIZED_SKIN_FILES CONFIGURE_DEPENDS
     "${GBDV_OPTIMIZED_SKIN_DIR}/inbox/*.jpg"
     "${GBDV_OPTIMIZED_SKIN_DIR}/inbox/*.png"
 )
+file(GLOB GBDV_OPTIMIZED_PEDAL_FILES CONFIGURE_DEPENDS
+    "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/*.jpg"
+    "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/*.png"
+)
 list(SORT GBDV_OPTIMIZED_SKIN_FILES)
+list(SORT GBDV_OPTIMIZED_PEDAL_FILES)
 list(LENGTH GBDV_OPTIMIZED_SKIN_FILES GBDV_OPTIMIZED_SKIN_COUNT)
+list(LENGTH GBDV_OPTIMIZED_PEDAL_FILES GBDV_OPTIMIZED_PEDAL_COUNT)
 if(NOT GBDV_OPTIMIZED_SKIN_COUNT EQUAL 154)
     message(FATAL_ERROR
         "Expected exactly 154 optimized embedded skins, found ${GBDV_OPTIMIZED_SKIN_COUNT}.")
+endif()
+if(NOT GBDV_OPTIMIZED_PEDAL_COUNT EQUAL 8)
+    message(FATAL_ERROR
+        "Expected exactly 8 optimized embedded pedal artworks, found ${GBDV_OPTIMIZED_PEDAL_COUNT}.")
 endif()
 
 juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Amp.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Delay.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Drive.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/EQ.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Fuzz.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Modulation.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/Reverb.png"
-        "${GBDV_OPTIMIZED_SKIN_DIR}/pedals/RingModulator.png"
+        ${GBDV_OPTIMIZED_PEDAL_FILES}
         ${GBDV_OPTIMIZED_SKIN_FILES}
 )
 

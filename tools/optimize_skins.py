@@ -124,15 +124,27 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
     return len(image_files), total
 
 
-def optimize_pedal_reference(source: Path, destination: Path) -> int:
-    """Create a compact, alpha-preserving build-only PNG for a pedal face."""
+def optimize_pedal_reference(source: Path, destination: Path) -> tuple[Path, int]:
+    """Create a compact pedal image while preserving genuine transparency.
+
+    Opaque artwork is encoded as high-quality JPEG instead of lossless PNG;
+    transparent artwork remains PNG so cut-out edges and shadows are retained.
+    """
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as opened:
-        image = fit_image(opened.copy(), 640)
-        image = image.convert("RGBA" if has_real_alpha(image) else "RGB")
-        output = destination.with_suffix(".png")
-        image.save(output, format="PNG", optimize=True, compress_level=9)
-    return output.stat().st_size
+        image = fit_image(opened.copy(), 512)
+        if has_real_alpha(image):
+            output = destination.with_suffix(".png")
+            image.convert("RGBA").save(
+                output, format="PNG", optimize=True, compress_level=9
+            )
+        else:
+            output = destination.with_suffix(".jpg")
+            image.convert("RGB").save(
+                output, format="JPEG", quality=88, optimize=True,
+                progressive=True, subsampling=2
+            )
+    return output, output.stat().st_size
 
 
 def main() -> int:
@@ -189,13 +201,28 @@ def main() -> int:
                 f"{total:,} image bytes; originals were not modified."
             )
             # Generate pedal assets after prepare(), which recreates the output directory.
+            pedal_total = 0
             for asset_name, asset_source in pedal_assets:
-                pedal_output_path = output_root / "pedals" / f"{asset_name}.png"
-                pedal_bytes = optimize_pedal_reference(asset_source, pedal_output_path)
-                print(f"Optimized embedded {asset_name} pedal artwork: {pedal_bytes:,} bytes")
+                pedal_output_path = output_root / "pedals" / asset_name
+                optimized_path, pedal_bytes = optimize_pedal_reference(asset_source, pedal_output_path)
+                pedal_total += pedal_bytes
+                print(
+                    f"Optimized embedded {asset_name} pedal artwork: "
+                    f"{optimized_path.suffix} {pedal_bytes:,} bytes"
+                )
             if pedal_source is not None and pedal_output is not None:
-                pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
+                _, pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
+                pedal_total += pedal_bytes
                 print(f"Optimized embedded legacy pedal artwork: {pedal_bytes:,} bytes")
+            combined_total = total + pedal_total
+            print(
+                f"Combined embedded artwork budget: {combined_total:,} bytes "
+                f"({combined_total / 1_000_000:.2f} MB)"
+            )
+            if combined_total > 4_800_000:
+                raise SystemExit(
+                    f"Combined embedded artwork exceeds 4,800,000 bytes: {combined_total:,}."
+                )
             return 0
 
     raise SystemExit(
