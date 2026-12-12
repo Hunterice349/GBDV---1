@@ -128,12 +128,20 @@ inline bool migrateLegacy(const std::array<int, maximumPedals>& order,
                           PedalInstanceChain& output) noexcept
 {
     PedalInstanceChain candidate {};
+    std::uint16_t seenEffects = 0;
+    if ((activeMask & ~((1u << maximumEffectType) - 1u)) != 0u)
+        return false;
+
     for (std::size_t slot = 0; slot < order.size(); ++slot)
     {
         const int effect = order[slot];
         if (effect < 0 || effect >= maximumEffectType)
             return false;
-        if ((activeMask & (1u << effect)) == 0u)
+        const auto effectBit = static_cast<std::uint16_t>(1u << effect);
+        if ((seenEffects & effectBit) != 0u)
+            return false;
+        seenEffects = static_cast<std::uint16_t>(seenEffects | effectBit);
+        if ((activeMask & effectBit) == 0u)
             continue;
         if (!std::isfinite(mixes[slot]) || mixes[slot] < 0.0f || mixes[slot] > 100.0f)
             return false;
