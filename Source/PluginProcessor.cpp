@@ -243,7 +243,8 @@ std::array<int, 10> UniversalFXEngineAudioProcessor::getEffectOrder() const noex
 void UniversalFXEngineAudioProcessor::setEffectOrder(const std::array<int, 10>& order)
 {
     std::uint64_t code = 0;
-    if (!gbdv::state::encodePedalOrder(order, code))
+    if (!gbdv::state::encodePedalOrder(order, code)
+        || !gbdv::state::isValidPedalOrderCode(code))
         return;
 
     effectOrderCode.store(code, std::memory_order_relaxed);
@@ -340,7 +341,10 @@ void UniversalFXEngineAudioProcessor::applyPedalChainLayout(
     const gbdv::state::PedalChainLayout& layout, bool notifyHost, bool persistUiSettings)
 {
     std::uint64_t encodedOrder = 0;
-    if (!gbdv::state::encodePedalOrder(layout.order, encodedOrder))
+    // The active processor still owns one DSP instance per effect type.
+    // Reject duplicate type layouts until per-slot DSP and parameter state exist.
+    if (!gbdv::state::encodePedalOrder(layout.order, encodedOrder)
+        || !gbdv::state::isValidPedalOrderCode(encodedOrder))
         return;
 
     // Slot MIX parameters are host-automatable. Transfer values through the
@@ -398,6 +402,12 @@ bool UniversalFXEngineAudioProcessor::moveEffectInChain(int fromSlot, int toSlot
 void UniversalFXEngineAudioProcessor::setEffectInChain(int effectIndex, bool active)
 {
     if (effectIndex < 0 || effectIndex >= 13) return;
+
+    // Duplicate insertion is intentionally blocked at the processor boundary.
+    // The UI is not a safety boundary: external callers and restored states
+    // must not route two slots through the same mutable DSP object.
+    if (active && isEffectInChain(effectIndex)) return;
+    if (!active && !isEffectInChain(effectIndex)) return;
 
     auto layout = capturePedalChainLayout();
     const bool changed = active
