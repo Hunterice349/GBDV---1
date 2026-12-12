@@ -334,7 +334,15 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         }
 
         if (artwork.isValid())
+        {
+            // Treat the supplied photo as a pedal-face skin only. Clip it to
+            // the pedal artwork rectangle so it can never cover the tile,
+            // neighbouring pedals, or the independent interactive controls.
+            g.saveState();
+            g.reduceClipRegion(artworkBounds.toNearestInt());
             g.drawImage(artwork, artworkBounds);
+            g.restoreState();
+        }
         else
         {
             g.setColour(juce::Colours::black.withAlpha(0.62f));
