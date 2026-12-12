@@ -477,11 +477,13 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.setColour(juce::Colour(0xff252b2d).withAlpha(0.95f));
             g.drawEllipse(switchFace.reduced(d * 0.012f), d * 0.009f);
             g.setColour(juce::Colours::white.withAlpha(active ? 0.18f : 0.62f));
-            g.drawArc(switchFace.getX() + d * 0.025f,
-                      switchFace.getY() + d * 0.025f,
-                      switchFace.getWidth() - d * 0.05f,
-                      switchFace.getHeight() - d * 0.05f,
-                      -2.7f, -0.65f, true, juce::PathStrokeType(d * 0.012f));
+            juce::Path switchHighlight;
+            switchHighlight.addArc(switchFace.getX() + d * 0.025f,
+                                   switchFace.getY() + d * 0.025f,
+                                   switchFace.getWidth() - d * 0.05f,
+                                   switchFace.getHeight() - d * 0.05f,
+                                   -2.7f, -0.65f, true);
+            g.strokePath(switchHighlight, juce::PathStrokeType(d * 0.012f));
         }
 
         // Replace the printed knobs with live controls reading the same APVTS
