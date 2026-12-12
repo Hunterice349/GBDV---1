@@ -92,6 +92,31 @@ void testInvalidInputCannotPropagateNan()
         require(std::isfinite(sample), "Invalid input and parameters must not produce NaN/Inf");
 }
 
+void testEmpressDriveControlsRemainFinite()
+{
+    ufx::OverdriveDSP dsp;
+    dsp.prepare(48000.0, 2);
+    ufx::OverdriveDSP::Parameters parameters;
+    parameters.driveDb = 24.0f; parameters.tone = 0.65f; parameters.levelDb = -2.0f;
+    parameters.mix = 1.0f; parameters.enabled = true;
+    parameters.bassDb = 5.0f; parameters.midDb = -3.0f; parameters.trebleDb = 4.0f;
+    parameters.boostDb = 9.0f; parameters.midFrequencyHz = 1250.0f;
+    parameters.gate = 45.0f; parameters.boostEnabled = true;
+    dsp.setParameters(parameters);
+    std::vector<float> left(4096), right(4096);
+    for (std::size_t i = 0; i < left.size(); ++i)
+    {
+        const float sample = 0.35f * std::sin(2.0f * 3.14159265f * 440.0f
+            * static_cast<float>(i) / 48000.0f);
+        left[i] = sample; right[i] = -sample;
+    }
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+    for (std::size_t i = 0; i < left.size(); ++i)
+        require(std::isfinite(left[i]) && std::isfinite(right[i]),
+            "Drive EQ, boost and gate must remain finite");
+}
+
 void testSilentInputRemainsSilent()
 {
     ufx::OverdriveDSP dsp;
@@ -132,6 +157,7 @@ int main()
     testEnabledSwitchBypassesWetSignal();
     testDriveChangesSignalAndRemainsFinite();
     testInvalidInputCannotPropagateNan();
+    testEmpressDriveControlsRemainFinite();
     testSilentInputRemainsSilent();
 
     std::cout << "All Overdrive DSP tests passed.\n";
