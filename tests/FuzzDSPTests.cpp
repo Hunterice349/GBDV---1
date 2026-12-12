@@ -212,6 +212,52 @@ void testTransistorSwitchCrossfadesSafely()
         require(std::isfinite(sample), "Switching transistor models must remain finite and click-safe");
 }
 
+void testGuitarVolumeCleansUpFuzz()
+{
+    constexpr int n = 8192;
+    std::vector<float> quiet(static_cast<std::size_t>(n));
+    std::vector<float> hot(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        const float phase = 6.28318530717958647692f * 110.0f
+                         * static_cast<float>(i) / 48000.0f;
+        quiet[static_cast<std::size_t>(i)] = 0.025f * std::sin(phase);
+        hot[static_cast<std::size_t>(i)] = 0.25f * std::sin(phase);
+    }
+
+    ufx::FuzzDSP quietFuzz, hotFuzz;
+    quietFuzz.prepare(48000.0, 1);
+    hotFuzz.prepare(48000.0, 1);
+    const ufx::FuzzDSP::Parameters settings {
+        42.0f, 0.55f, 0.0f, 1.0f, true,
+        ufx::FuzzDSP::TransistorModel::germanium
+    };
+    quietFuzz.setParameters(settings);
+    hotFuzz.setParameters(settings);
+    float* quietChannels[] { quiet.data() };
+    float* hotChannels[] { hot.data() };
+    quietFuzz.processBlock(quietChannels, 1, n);
+    hotFuzz.processBlock(hotChannels, 1, n);
+
+    double quietEnergy = 0.0, hotEnergy = 0.0;
+    for (int i = 1024; i < n; ++i)
+    {
+        quietEnergy += static_cast<double>(quiet[static_cast<std::size_t>(i)])
+                     * quiet[static_cast<std::size_t>(i)];
+        hotEnergy += static_cast<double>(hot[static_cast<std::size_t>(i)])
+                   * hot[static_cast<std::size_t>(i)];
+    }
+    const double count = static_cast<double>(n - 1024);
+    const double quietRms = std::sqrt(quietEnergy / count);
+    const double hotRms = std::sqrt(hotEnergy / count);
+    const double quietInputRms = 0.025 / std::sqrt(2.0);
+    const double hotInputRms = 0.25 / std::sqrt(2.0);
+    const double quietGain = quietRms / quietInputRms;
+    const double hotGain = hotRms / hotInputRms;
+    require(quietGain > hotGain * 1.15,
+            "Reducing guitar input level must clean up Fuzz Face clipping");
+}
+
 void testSilenceRemainsSilent()
 {
     ufx::FuzzDSP dsp;
@@ -257,6 +303,7 @@ int main()
     testFuzzAndVolumeControlsChangeTheSignal();
     testGermaniumAndSiliconHaveDistinctVoices();
     testTransistorSwitchCrossfadesSafely();
+    testGuitarVolumeCleansUpFuzz();
     testSilenceRemainsSilent();
 
     std::cout << "All Fuzz DSP tests passed.\n";
