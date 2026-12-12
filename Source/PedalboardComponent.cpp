@@ -56,7 +56,7 @@ juce::StringArray parameterIds(int index)
     static const juce::StringArray modPrefixes {
         "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
     };
-    if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
+    if (index == 0) return { "drive", "tone", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
@@ -78,7 +78,7 @@ juce::StringArray parameterIds(int index)
 }
 juce::StringArray parameterNames(int index)
 {
-    if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
+    if (index == 0) return { "GAIN", "TONE", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
     if (index == 2) return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
