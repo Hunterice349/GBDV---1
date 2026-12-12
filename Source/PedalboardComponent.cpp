@@ -277,8 +277,8 @@ GBDVPedalboardComponent::PedalTile::PedalTile(GBDVPedalboardComponent& o, int i)
     : owner(o), effectIndex(i)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
-    if (effectIndex == 1)
-        startTimerHz(30);
+    // Every catalogue pedal owns an LED animation, not only the original Fuzz tile.
+    startTimerHz(30);
 }
 
 void GBDVPedalboardComponent::PedalTile::timerCallback()
@@ -286,11 +286,19 @@ void GBDVPedalboardComponent::PedalTile::timerCallback()
     if (!isVisible())
         return;
 
+    static constexpr std::array<const char*, 13> enableIds {
+        "enabled", "fuzzEnabled", "chorusEnabled", "clipEnabled",
+        "phaserEnabled", "ringEnabled", "flangerEnabled", "tremoloEnabled",
+        "vibratoEnabled", "delayEnabled", "cabEnabled", "eqEnabled", "compressorEnabled"
+    };
+    if (effectIndex < 0 || effectIndex >= static_cast<int>(enableIds.size()))
+        return;
+
     const auto order = owner.processorRef.getEffectOrder();
     const auto it = std::find(order.begin(), order.end(), effectIndex);
     const int slot = static_cast<int>(it - order.begin());
     const auto* enabled = owner.processorRef.getParameterState()
-        .getRawParameterValue("fuzzEnabled");
+        .getRawParameterValue(enableIds[static_cast<std::size_t>(effectIndex)]);
     const bool targetOn = owner.processorRef.isEffectInChain(effectIndex)
         && enabled != nullptr
         && enabled->load(std::memory_order_relaxed) >= 0.5f
