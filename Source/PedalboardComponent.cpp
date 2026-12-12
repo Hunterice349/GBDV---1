@@ -404,21 +404,21 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.setColour(juce::Colour(0xff153e3d).withAlpha(0.95f));
             g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f, d * 0.105f)).withStyle("Bold")));
             g.drawFittedText("FUZZFACE",
-                juce::Rectangle<int>(face.getXAsInt(), face.getYAsInt() + static_cast<int>(d * 0.16f),
-                    face.getWidthAsInt(), static_cast<int>(d * 0.16f)),
+                juce::Rectangle<int>(static_cast<int>(face.getX()), static_cast<int>(face.getY()) + static_cast<int>(d * 0.16f),
+                    static_cast<int>(face.getWidth()), static_cast<int>(d * 0.16f)),
                 juce::Justification::centred, 1);
             g.setFont(juce::Font(juce::FontOptions(juce::jmax(5.5f, d * 0.035f)).withStyle("Bold")));
-            g.drawFittedText("OUT", juce::Rectangle<int>(face.getXAsInt() + static_cast<int>(d * 0.15f),
-                face.getYAsInt() + static_cast<int>(d * 0.055f), static_cast<int>(d * 0.18f),
+            g.drawFittedText("OUT", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.15f),
+                static_cast<int>(face.getY()) + static_cast<int>(d * 0.055f), static_cast<int>(d * 0.18f),
                 static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-            g.drawFittedText("IN", juce::Rectangle<int>(face.getXAsInt() + static_cast<int>(d * 0.67f),
-                face.getYAsInt() + static_cast<int>(d * 0.055f), static_cast<int>(d * 0.18f),
+            g.drawFittedText("IN", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.67f),
+                static_cast<int>(face.getY()) + static_cast<int>(d * 0.055f), static_cast<int>(d * 0.18f),
                 static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-            g.drawFittedText("VOLUME", juce::Rectangle<int>(face.getXAsInt() + static_cast<int>(d * 0.035f),
-                face.getYAsInt() + static_cast<int>(d * 0.48f), static_cast<int>(d * 0.20f),
+            g.drawFittedText("VOLUME", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.035f),
+                static_cast<int>(face.getY()) + static_cast<int>(d * 0.48f), static_cast<int>(d * 0.20f),
                 static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-            g.drawFittedText("FUZZ", juce::Rectangle<int>(face.getXAsInt() + static_cast<int>(d * 0.765f),
-                face.getYAsInt() + static_cast<int>(d * 0.48f), static_cast<int>(d * 0.19f),
+            g.drawFittedText("FUZZ", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.765f),
+                static_cast<int>(face.getY()) + static_cast<int>(d * 0.48f), static_cast<int>(d * 0.19f),
                 static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
 
             // Small centre jewel and the real metal footswitch are drawn
