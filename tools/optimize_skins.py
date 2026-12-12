@@ -125,35 +125,18 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
 
 
 def optimize_pedal_reference(source: Path, destination: Path) -> int:
-    """Create a small build-only JPEG for the live pedal face; preserve the GitHub original."""
+    """Create a compact alpha-preserving build-only PNG for the live pedal face."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as opened:
         image = fit_image(opened.copy(), 640)
-        if has_real_alpha(image):
-            # Preserve the transparent silhouette. Converting a transparent
-            # pedal PNG to JPEG paints its transparent corners black.
-            image.convert("RGBA").save(
-                destination.with_suffix(".png"),
-                format="PNG",
-                optimize=True,
-                compress_level=9,
-            )
-            if destination.exists():
-                destination.unlink()
-            return destination.with_suffix(".png").stat().st_size
-
-        image.convert("RGB").save(
-            destination.with_suffix(".jpg"),
-            format="JPEG",
-            quality=88,
-            optimize=True,
-            progressive=True,
-            subsampling=0,
-        )
-        if destination.suffix.lower() != ".jpg" and destination.exists():
+        # Keep alpha when present; opaque sources remain RGB to avoid needless
+        # alpha storage. PNG is used in both cases so the output path is stable.
+        image = image.convert("RGBA" if has_real_alpha(image) else "RGB")
+        output = destination.with_suffix(".png")
+        image.save(output, format="PNG", optimize=True, compress_level=9)
+        if destination.exists() and destination != output:
             destination.unlink()
-        return destination.with_suffix(".jpg").stat().st_size
-    return destination.stat().st_size
+    return output.stat().st_size
 
 
 def main() -> int:
