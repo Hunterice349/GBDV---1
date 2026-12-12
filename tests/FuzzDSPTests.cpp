@@ -258,6 +258,62 @@ void testGuitarVolumeCleansUpFuzz()
             "Reducing guitar input level must clean up Fuzz Face clipping");
 }
 
+void testProcessingIsIndependentOfHostBlockSplits()
+{
+    constexpr int n = 4096;
+    std::vector<float> wholeLeft(static_cast<std::size_t>(n));
+    std::vector<float> wholeRight(static_cast<std::size_t>(n));
+    std::vector<float> splitLeft(static_cast<std::size_t>(n));
+    std::vector<float> splitRight(static_cast<std::size_t>(n));
+
+    for (int i = 0; i < n; ++i)
+    {
+        const float phase = 6.28318530717958647692f * 196.0f
+                          * static_cast<float>(i) / 48000.0f;
+        const float left = 0.31f * std::sin(phase);
+        const float right = 0.22f * std::sin(phase * 1.503f + 0.2f);
+        wholeLeft[static_cast<std::size_t>(i)] = splitLeft[static_cast<std::size_t>(i)] = left;
+        wholeRight[static_cast<std::size_t>(i)] = splitRight[static_cast<std::size_t>(i)] = right;
+    }
+
+    ufx::FuzzDSP whole, split;
+    whole.prepare(48000.0, 2);
+    split.prepare(48000.0, 2);
+    const ufx::FuzzDSP::Parameters settings {
+        39.0f, 0.55f, -1.5f, 1.0f, true,
+        ufx::FuzzDSP::TransistorModel::silicon
+    };
+    whole.setParameters(settings);
+    split.setParameters(settings);
+
+    float* wholeChannels[] { wholeLeft.data(), wholeRight.data() };
+    whole.processBlock(wholeChannels, 2, n);
+
+    constexpr int chunks[] { 127, 256, 511, 64, 1024, 333, 700, 1081 };
+    int offset = 0;
+    for (const int chunk : chunks)
+    {
+        require(offset + chunk <= n, "Chunk test must remain within the prepared buffer");
+        float* splitChannels[] {
+            splitLeft.data() + offset,
+            splitRight.data() + offset
+        };
+        split.processBlock(splitChannels, 2, chunk);
+        offset += chunk;
+    }
+    require(offset == n, "Chunk test must cover the complete audio buffer");
+
+    for (int i = 0; i < n; ++i)
+    {
+        require(std::abs(wholeLeft[static_cast<std::size_t>(i)]
+                         - splitLeft[static_cast<std::size_t>(i)]) < 1.0e-6f,
+                "Left Fuzz output must not depend on host block splitting");
+        require(std::abs(wholeRight[static_cast<std::size_t>(i)]
+                         - splitRight[static_cast<std::size_t>(i)]) < 1.0e-6f,
+                "Right Fuzz output must not depend on host block splitting");
+    }
+}
+
 void testSilenceRemainsSilent()
 {
     ufx::FuzzDSP dsp;
@@ -304,6 +360,7 @@ int main()
     testGermaniumAndSiliconHaveDistinctVoices();
     testTransistorSwitchCrossfadesSafely();
     testGuitarVolumeCleansUpFuzz();
+    testProcessingIsIndependentOfHostBlockSplits();
     testSilenceRemainsSilent();
 
     std::cout << "All Fuzz DSP tests passed.\n";
