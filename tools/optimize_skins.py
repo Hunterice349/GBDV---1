@@ -154,13 +154,10 @@ def main() -> int:
 
     source_root = args.source.resolve()
     output_root = args.output.resolve()
-    if args.pedal_source is not None:
-        pedal_source = args.pedal_source.resolve()
-        pedal_output = args.pedal_output.resolve()
-        if not pedal_source.is_file():
-            raise SystemExit(f"Pedal reference image is missing: {pedal_source}")
-        pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
-        print(f"Optimized embedded Fuzz pedal artwork: {pedal_bytes:,} bytes")
+    pedal_source = args.pedal_source.resolve() if args.pedal_source is not None else None
+    pedal_output = args.pedal_output.resolve() if args.pedal_output is not None else None
+    if pedal_source is not None and not pedal_source.is_file():
+        raise SystemExit(f"Pedal reference image is missing: {pedal_source}")
     if args.max_image_bytes <= 0:
         raise SystemExit("--max-image-bytes must be positive")
 
@@ -177,6 +174,10 @@ def main() -> int:
                 f"Optimized embedded library ready: {count} skins, "
                 f"{total:,} image bytes; originals were not modified."
             )
+            # Generate this after prepare(), which recreates the output directory.
+            if pedal_source is not None and pedal_output is not None:
+                pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
+                print(f"Optimized embedded Fuzz pedal artwork: {pedal_bytes:,} bytes")
             return 0
 
     raise SystemExit(
