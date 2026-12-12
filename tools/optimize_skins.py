@@ -124,15 +124,43 @@ def prepare(source_root: Path, output_root: Path, maximum: int, quality: int) ->
     return len(image_files), total
 
 
+def optimize_pedal_reference(source: Path, destination: Path) -> int:
+    """Create a small build-only JPEG for the live pedal face; preserve the GitHub original."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(source) as opened:
+        image = fit_image(opened.copy(), 640).convert("RGB")
+        image.save(
+            destination,
+            format="JPEG",
+            quality=78,
+            optimize=True,
+            progressive=True,
+            subsampling=2,
+        )
+    return destination.stat().st_size
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--max-image-bytes", type=int, default=7_000_000)
+    parser.add_argument("--pedal-source", type=Path)
+    parser.add_argument("--pedal-output", type=Path)
     args = parser.parse_args()
+
+    if (args.pedal_source is None) != (args.pedal_output is None):
+        raise SystemExit("--pedal-source and --pedal-output must be supplied together")
 
     source_root = args.source.resolve()
     output_root = args.output.resolve()
+    if args.pedal_source is not None:
+        pedal_source = args.pedal_source.resolve()
+        pedal_output = args.pedal_output.resolve()
+        if not pedal_source.is_file():
+            raise SystemExit(f"Pedal reference image is missing: {pedal_source}")
+        pedal_bytes = optimize_pedal_reference(pedal_source, pedal_output)
+        print(f"Optimized embedded Fuzz pedal artwork: {pedal_bytes:,} bytes")
     if args.max_image_bytes <= 0:
         raise SystemExit("--max-image-bytes must be positive")
 

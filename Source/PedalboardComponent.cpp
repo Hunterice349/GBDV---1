@@ -9,15 +9,25 @@ namespace
 {
 juce::Image getEmbeddedFuzzPedalArtwork()
 {
-    // Pedal photographs are shipped in the portable PedalsSkins folder,
-    // separately from the VST3 binary to preserve the 10 MB plug-in limit.
+    // Load the compact build-time derivative from JUCE BinaryData. The original
+    // reference image remains in GitHub only; no sidecar file is needed at runtime.
     static const juce::Image image = []
     {
-        const auto appData = juce::File::getSpecialLocation(
-            juce::File::userApplicationDataDirectory);
-        const auto artwork = appData.getChildFile("Hunterice Audio")
-            .getChildFile("PedalsSkins").getChildFile("Fuzz").getChildFile("Fuzz.png");
-        return SkinImageSafety::loadFromFile(artwork);
+        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        {
+            const auto* original = BinaryData::originalFilenames[resource];
+            if (original != nullptr
+                && juce::File(original).getFileName().equalsIgnoreCase("Fuzz.jpg"))
+            {
+                int imageSize = 0;
+                const auto* imageData = BinaryData::getNamedResource(
+                    BinaryData::namedResourceList[resource], imageSize);
+                if (imageData != nullptr && imageSize > 0)
+                    return SkinImageSafety::loadFromData(
+                        imageData, static_cast<std::size_t>(imageSize));
+            }
+        }
+        return juce::Image{};
     }();
     return image;
 }
