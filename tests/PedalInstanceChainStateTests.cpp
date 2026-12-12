@@ -65,8 +65,10 @@ void testCorruptOrUnsupportedStateIsRejectedWithoutChangingOutput()
 
     corrupt = bytes;
     corrupt[4] = 99u;
-    // Recompute checksum to ensure version rejection is independent of checksum.
-    for (std::size_t i = 0; i < corrupt.size() - 4; ++i) {}
+    // Recompute checksum so this specifically tests version validation.
+    gbdv::instances::state::detail::writeU32(
+        corrupt, corrupt.size() - 4,
+        gbdv::instances::state::detail::checksum(corrupt));
     require(!gbdv::instances::state::decode(corrupt, output), "Unknown versions must be rejected");
 
     corrupt = bytes;
