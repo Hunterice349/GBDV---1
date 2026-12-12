@@ -1,18 +1,24 @@
-# PedalsSkins — pedal emulation assets
+# PedalsSkins — reference images for pedal emulations
 
-This is the single drop-off location for reference images and visual assets for individual guitar-pedal emulations.
+This is the image drop-off area for the pedal models in GBDV-1. Add your original reference images to the matching folder below. Keep originals unchanged; do not resize or compress them before uploading.
 
-## Workflow
-- Add one pedal image at a time in its own named subfolder.
-- Start with `Fuzz/`.
-- Keep the original image unchanged. If you have multiple angles or details, add them to that pedal's folder with clear filenames.
-- Do not upload plugin source code or replace existing plugin artwork here.
+## Pedal folders
 
-## Planned structure
-- `Fuzz/` — first pedal to audit and emulate.
-- Additional pedal folders will be added as each new pedal is selected.
+- `Fuzz/` — existing Fuzz Face reference (keep its current files).
+- `Drive/` — overdrive / drive pedal.
+- `EQ/` — equalizer pedal.
+- `Reverb/` — reverb pedal.
+- `RingModulator/` — ring modulator pedal.
+- `Delay/` — delay pedal.
+- `Amp/` — amplifier / amp section reference.
+- `Modulation/` — one multi-mode modulation pedal containing Chorus, Flanger, Phaser, Tremolo, Vibrato, Phase, Liquid, Auto-Wah, Slow Ring and Lo-Bit.
 
-## Important
-A reference image is enough to begin a visual and control-layout audit. For accurate circuit-level sound emulation, the image may need to be supplemented later with the exact model name, circuit/schematic, manual, or sound references. We will not assume unknown controls or circuit details from the picture alone.
+## Image upload
 
-All work starts on the isolated `feature/drive-pedal-skin-assets` branch, based on the known working #407 baseline. Assets are staged first; DSP/UI integration is a separate, reviewed change. The stable branch and current working plugin are not changed by uploading a reference image.
+Put the main reference image in the matching folder. You can also add close-ups of labels, knobs, switches and alternate views. Keep clear filenames, for example `Pedal.png`, `Controls.png` and `SideView.png`.
+
+## Important safety note
+
+These folders are reference-image storage only. Adding images here does not modify source code, DSP, the embedded skin catalogue or the build. Integration will be a separate reviewed step after the image and control layout are identified. The current build pipeline embeds a separate legacy skin library from `assets/skins`; do not move or rename that library as part of this upload workflow.
+
+The plugin's existing Fuzz files and stable branch are not to be replaced during this asset-preparation stage.
