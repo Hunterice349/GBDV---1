@@ -12,15 +12,8 @@ inline constexpr std::array<int, 10> defaultPedalOrder { 0, 1, 3, 2, 4, 5, 6, 7,
 inline constexpr bool isValidPedalOrderCode(std::uint64_t code) noexcept
 {
     if ((code >> 40u) != 0u) return false;
-    std::uint16_t seen = 0;
     for (unsigned int slot = 0; slot < 10u; ++slot)
-    {
-        const auto effect = static_cast<unsigned int>((code >> (slot * 4u)) & 0x0fu);
-        if (effect >= 13u) return false;
-        const auto bit = static_cast<std::uint16_t>(1u << effect);
-        if ((seen & bit) != 0u) return false;
-        seen = static_cast<std::uint16_t>(seen | bit);
-    }
+        if (((code >> (slot * 4u)) & 0x0fu) >= 13u) return false;
     return true;
 }
 
@@ -41,16 +34,11 @@ inline constexpr std::array<int, 10> decodePedalOrder(std::uint64_t code) noexce
 inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
                                        std::uint64_t& code) noexcept
 {
-    std::uint16_t seen = 0;
     std::uint64_t encoded = 0;
     for (std::size_t slot = 0; slot < order.size(); ++slot)
     {
         if (order[slot] < 0 || order[slot] >= 13) return false;
-        const auto effect = static_cast<unsigned int>(order[slot]);
-        const auto bit = static_cast<std::uint16_t>(1u << effect);
-        if ((seen & bit) != 0u) return false;
-        seen = static_cast<std::uint16_t>(seen | bit);
-        encoded |= static_cast<std::uint64_t>(effect) << (slot * 4u);
+        encoded |= static_cast<std::uint64_t>(order[slot]) << (slot * 4u);
     }
     code = encoded;
     return true;
@@ -75,7 +63,8 @@ struct PedalChainLayout
 {
     std::array<int, 10> order {};
     std::array<float, 10> mixValues {};
-    std::uint32_t activeMask = 0;
+    std::uint32_t activeMask = 0; // legacy effect-type mask
+    std::uint16_t activeSlotMask = 0; // actual occupied pedal instances
     std::uint16_t enabledMask = 0x03ffu;
     std::size_t activeCount = 0;
 };
@@ -89,6 +78,7 @@ inline constexpr PedalChainLayout compactPedalChain(
     PedalChainLayout result {};
     result.mixValues.fill(100.0f);
     result.enabledMask = 0x03ffu;
+    result.activeSlotMask = 0u;
 
     std::size_t destination = 0;
     for (int pass = 0; pass < 2; ++pass)
@@ -106,6 +96,44 @@ inline constexpr PedalChainLayout compactPedalChain(
             {
                 ++result.activeCount;
                 result.activeMask |= static_cast<std::uint32_t>(1u << effect);
+                result.activeSlotMask |= static_cast<std::uint16_t>(1u << destination);
+                const auto bit = static_cast<std::uint16_t>(1u << destination);
+                if ((enabledMask & static_cast<std::uint16_t>(1u << oldSlot)) != 0u)
+                    result.enabledMask |= bit;
+                else
+                    result.enabledMask &= static_cast<std::uint16_t>(~bit);
+            }
+            ++destination;
+        }
+    }
+    return result;
+}
+
+inline constexpr PedalChainLayout compactPedalChainBySlots(
+    const std::array<int, 10>& order, std::uint16_t activeSlotMask,
+    const std::array<float, 10>& mixValues, std::uint16_t enabledMask) noexcept
+{
+    PedalChainLayout result {};
+    result.mixValues.fill(100.0f);
+    result.enabledMask = 0x03ffu;
+    result.activeSlotMask = 0u;
+    result.activeMask = 0u;
+    std::size_t destination = 0;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (std::size_t oldSlot = 0; oldSlot < order.size(); ++oldSlot)
+        {
+            const int effect = order[oldSlot];
+            if (effect < 0 || effect >= 13) continue;
+            const bool active = (activeSlotMask & static_cast<std::uint16_t>(1u << oldSlot)) != 0u;
+            if (active != (pass == 0)) continue;
+            result.order[destination] = effect;
+            result.mixValues[destination] = active ? mixValues[oldSlot] : 100.0f;
+            if (active)
+            {
+                ++result.activeCount;
+                result.activeSlotMask |= static_cast<std::uint16_t>(1u << destination);
+                result.activeMask |= static_cast<std::uint32_t>(1u << effect);
                 const auto bit = static_cast<std::uint16_t>(1u << destination);
                 if ((enabledMask & static_cast<std::uint16_t>(1u << oldSlot)) != 0u)
                     result.enabledMask |= bit;
@@ -120,33 +148,22 @@ inline constexpr PedalChainLayout compactPedalChain(
 
 inline constexpr bool appendPedal(PedalChainLayout& layout, int effect) noexcept
 {
-    if (effect < 0 || effect >= 13 || layout.activeCount >= layout.order.size()
-        || (layout.activeMask & (1u << effect)) != 0u)
+    if (effect < 0 || effect >= 13 || layout.activeCount >= layout.order.size())
         return false;
-
-    std::size_t found = layout.activeCount;
-    while (found < layout.order.size() && layout.order[found] != effect) ++found;
-
-    // The packed order stores ten of the thirteen available effects. When a
-    // newly added effect is not currently represented, replace the first
-    // inactive entry; this keeps the ten-slot permutation valid.
-    if (found < layout.order.size())
-        std::swap(layout.order[layout.activeCount], layout.order[found]);
-    else
-        layout.order[layout.activeCount] = effect;
-    layout.mixValues[layout.activeCount] = defaultEffectMixPercent(effect);
-    layout.enabledMask |= static_cast<std::uint16_t>(1u << layout.activeCount);
+    const auto slot = layout.activeCount;
+    layout.order[slot] = effect;
+    layout.mixValues[slot] = defaultEffectMixPercent(effect);
+    layout.enabledMask |= static_cast<std::uint16_t>(1u << slot);
+    layout.activeSlotMask |= static_cast<std::uint16_t>(1u << slot);
     layout.activeMask |= static_cast<std::uint32_t>(1u << effect);
     ++layout.activeCount;
     return true;
 }
 
-inline constexpr bool removePedal(PedalChainLayout& layout, int effect) noexcept
+inline constexpr bool removePedalAtSlot(PedalChainLayout& layout, std::size_t slot) noexcept
 {
-    std::size_t slot = 0;
-    while (slot < layout.activeCount && layout.order[slot] != effect) ++slot;
-    if (slot == layout.activeCount) return false;
-
+    if (slot >= layout.activeCount) return false;
+    const auto removedEffect = layout.order[slot];
     const auto lastActive = layout.activeCount - 1;
     for (std::size_t i = slot; i < lastActive; ++i)
     {
@@ -161,9 +178,20 @@ inline constexpr bool removePedal(PedalChainLayout& layout, int effect) noexcept
     layout.order[lastActive] = effect;
     layout.mixValues[lastActive] = 100.0f;
     layout.enabledMask |= static_cast<std::uint16_t>(1u << lastActive);
-    layout.activeMask &= ~static_cast<std::uint32_t>(1u << effect);
+    layout.activeSlotMask &= static_cast<std::uint16_t>(~(1u << lastActive));
     --layout.activeCount;
+    layout.activeMask = 0u;
+    for (std::size_t i = 0; i < layout.activeCount; ++i)
+        layout.activeMask |= static_cast<std::uint32_t>(1u << layout.order[i]);
     return true;
+}
+
+inline constexpr bool removePedal(PedalChainLayout& layout, int effect) noexcept
+{
+    for (std::size_t slot = 0; slot < layout.activeCount; ++slot)
+        if (layout.order[slot] == effect)
+            return removePedalAtSlot(layout, slot);
+    return false;
 }
 
 inline constexpr bool swapPedalSlots(PedalChainLayout& layout,
