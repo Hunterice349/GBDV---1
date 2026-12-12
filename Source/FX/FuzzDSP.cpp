@@ -11,6 +11,7 @@ constexpr double twoPi = 6.28318530717958647692;
 constexpr float maximumDriveDb = 48.0f;
 constexpr float minimumLevelDb = -24.0f;
 constexpr float maximumLevelDb = 12.0f;
+constexpr double internalOversampling = 2.0;
 
 float clampFinite(float value, float low, float high, float fallback) noexcept
 {
@@ -56,20 +57,28 @@ float FuzzDSP::finiteOrZero(float value) noexcept
     return std::isfinite(value) ? value : 0.0f;
 }
 
-float FuzzDSP::highPass(float input, float previousInput, float previousOutput, float coefficient) noexcept
+float FuzzDSP::highPass(float input, float previousInput, float previousOutput,
+                        float coefficient) noexcept
 {
     return input - previousInput + coefficient * previousOutput;
 }
 
+// A bounded, asymmetric junction approximation. The unequal positive and
+// negative knees model transistor bias and collector clipping without a hard
+// discontinuity; the small even-order term gives the two transistor types
+// different harmonic fingerprints.
 float FuzzDSP::transistorStage(float input, float gain, float bias,
                                float positiveKnee, float negativeKnee) noexcept
 {
-    const float junctionDrive = std::clamp(input * gain + bias, -10.0f, 10.0f);
+    const float junctionDrive = std::clamp(input * gain + bias, -12.0f, 12.0f);
     const float positive = std::tanh(std::max(0.0f, junctionDrive) * positiveKnee);
     const float negative = std::tanh(std::min(0.0f, junctionDrive) * negativeKnee);
     const float biasReference = std::tanh(std::max(0.0f, bias) * positiveKnee)
                               + std::tanh(std::min(0.0f, bias) * negativeKnee);
-    return std::clamp(positive + negative - biasReference, -1.5f, 1.5f);
+    const float balanced = positive + negative - biasReference;
+    const float evenOrder = 0.075f * balanced * std::abs(balanced)
+                          * (bias >= 0.0f ? 1.0f : -1.0f);
+    return std::clamp(balanced + evenOrder, -1.55f, 1.55f);
 }
 
 float FuzzDSP::processModel(float input, ModelState& state, const ModelSpec& spec,
@@ -85,31 +94,40 @@ float FuzzDSP::processModel(float input, ModelState& state, const ModelSpec& spe
 
     const float magnitude = std::abs(loadedInput);
     const float envelopeCoefficient = magnitude > state.envelope
-        ? envelopeAttack : (spec.leakage > 0.0f ? envelopeReleaseGermanium : envelopeReleaseSilicon);
+        ? envelopeAttack : (spec.leakage > 0.0f
+            ? envelopeReleaseGermanium : envelopeReleaseSilicon);
     state.envelope += envelopeCoefficient * (magnitude - state.envelope);
-    const float supplyFactor = std::clamp(1.0f - state.envelope * spec.supplySag, 0.72f, 1.0f);
+    const float supplyFactor = std::clamp(1.0f - state.envelope * spec.supplySag,
+                                          0.68f, 1.0f);
 
-    // Fuzz Face Q2 emitter bypass: more FUZZ raises Q2 gain and reduces local feedback.
+    // Fuzz Face style: Q1 is the input/guitar-volume-sensitive stage; Q2 is
+    // the heavily loaded common-emitter gain stage. More FUZZ increases Q2
+    // gain and reduces local negative feedback.
     const float feedbackAmount = spec.feedback * (1.0f - 0.78f * fuzz);
     const float stageOneInput = loadedInput - state.feedback * feedbackAmount;
-    const float stageOne = transistorStage(stageOneInput,
-        spec.q1Gain * (0.78f + 0.22f * supplyFactor),
+    const float q1Gain = spec.q1Gain * (0.84f + 0.16f * supplyFactor);
+    const float stageOne = transistorStage(stageOneInput, q1Gain,
         spec.q1Bias + spec.leakage, spec.positiveKnee, spec.negativeKnee);
+
     const float interstage = highPass(stageOne, state.previousStageOne,
                                       state.interstageHighPass, interstageHighPassCoefficient);
     state.previousStageOne = stageOne;
     state.interstageHighPass = finiteOrZero(interstage);
 
-    const float q2Gain = spec.q2Gain * (0.72f + 0.28f * supplyFactor) * (0.62f + 0.72f * fuzz);
+    const float q2Gain = spec.q2Gain * (0.74f + 0.26f * supplyFactor)
+                       * (0.34f + 1.82f * fuzz);
     const float stageTwo = transistorStage(state.interstageHighPass, q2Gain,
-        spec.q2Bias, spec.positiveKnee * 0.92f, spec.negativeKnee * 1.08f);
+        spec.q2Bias, spec.positiveKnee * 1.04f, spec.negativeKnee * 1.10f);
 
-    state.feedback += 0.025f * (stageTwo - state.feedback);
+    // The collector/emitter loading feeds a small amount of the second stage
+    // back into the first. This also makes pick attack and guitar-volume
+    // changes alter the clipping texture rather than only the output level.
+    state.feedback += 0.035f * (stageTwo - state.feedback);
     const float output = highPass(stageTwo, state.previousOutput, state.outputHighPass,
                                   outputHighPassCoefficient);
     state.previousOutput = stageTwo;
     state.outputHighPass = finiteOrZero(output);
-    return std::clamp(state.outputHighPass * 0.82f, -2.0f, 2.0f);
+    return std::clamp(state.outputHighPass * 0.88f, -2.0f, 2.0f);
 }
 
 void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
@@ -119,14 +137,17 @@ void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
     channelLimit = std::clamp(maximumChannels, 1, 2);
     rampLength = std::max(1, static_cast<int>(std::round(currentSampleRate * 0.02)));
 
-    inputHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 7.0 / currentSampleRate));
-    interstageHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 18.0 / currentSampleRate));
-    outputHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 9.0 / currentSampleRate));
-    germaniumInputLowPass = static_cast<float>(1.0 - std::exp(-twoPi * 7200.0 / currentSampleRate));
-    siliconInputLowPass = static_cast<float>(1.0 - std::exp(-twoPi * 9000.0 / currentSampleRate));
-    envelopeAttack = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.004)));
-    envelopeReleaseGermanium = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.085)));
-    envelopeReleaseSilicon = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.025)));
+    // The nonlinear transistor stages run at 2x with linear midpoint
+    // interpolation and a two-point reconstruction average.
+    const double internalRate = currentSampleRate * internalOversampling;
+    inputHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 12.0 / internalRate));
+    interstageHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 24.0 / internalRate));
+    outputHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 14.0 / internalRate));
+    germaniumInputLowPass = static_cast<float>(1.0 - std::exp(-twoPi * 6800.0 / internalRate));
+    siliconInputLowPass = static_cast<float>(1.0 - std::exp(-twoPi * 8800.0 / internalRate));
+    envelopeAttack = static_cast<float>(1.0 - std::exp(-1.0 / (internalRate * 0.0035)));
+    envelopeReleaseGermanium = static_cast<float>(1.0 - std::exp(-1.0 / (internalRate * 0.095)));
+    envelopeReleaseSilicon = static_cast<float>(1.0 - std::exp(-1.0 / (internalRate * 0.028)));
 
     fuzzAmount.reset(0.5f);
     outputGain.reset(1.0f);
@@ -165,12 +186,12 @@ void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSampl
 
     const int count = std::min(numChannels, channelLimit);
     const ModelSpec germanium {
-        2.35f, 5.2f, 0.035f, -0.025f, 0.76f, 0.94f,
-        0.42f, 0.018f, 0.19f, 7200.0f
+        2.70f, 7.80f, 0.065f, -0.045f, 0.94f, 1.30f,
+        0.48f, 0.025f, 0.30f, 6800.0f
     };
     const ModelSpec silicon {
-        2.85f, 6.4f, 0.075f, -0.055f, 1.02f, 1.16f,
-        0.34f, 0.002f, 0.075f, 9000.0f
+        3.05f, 9.20f, 0.095f, -0.085f, 1.42f, 1.16f,
+        0.31f, 0.003f, 0.085f, 8800.0f
     };
 
     for (int sample = 0; sample < numSamples; ++sample)
@@ -186,10 +207,24 @@ void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSampl
                 continue;
 
             const float dry = finiteOrZero(channels[channel][sample]);
-            const float germaniumOut = processModel(dry, germaniumState[channel], germanium,
-                                                     fuzz, germaniumInputLowPass);
-            const float siliconOut = processModel(dry, siliconState[channel], silicon,
-                                                   fuzz, siliconInputLowPass);
+            auto& geState = germaniumState[channel];
+            auto& siState = siliconState[channel];
+
+            const float geMid = 0.5f * (geState.oversampleInput + dry);
+            const float siMid = 0.5f * (siState.oversampleInput + dry);
+            const float geFirst = processModel(geMid, geState, germanium,
+                                                fuzz, germaniumInputLowPass);
+            const float geSecond = processModel(dry, geState, germanium,
+                                                 fuzz, germaniumInputLowPass);
+            const float siFirst = processModel(siMid, siState, silicon,
+                                                fuzz, siliconInputLowPass);
+            const float siSecond = processModel(dry, siState, silicon,
+                                                 fuzz, siliconInputLowPass);
+            geState.oversampleInput = dry;
+            siState.oversampleInput = dry;
+
+            const float germaniumOut = 0.5f * (geFirst + geSecond);
+            const float siliconOut = 0.5f * (siFirst + siSecond);
             const float wet = (germaniumOut + (siliconOut - germaniumOut) * siliconAmount)
                             * level;
             const float output = dry + (wet - dry) * mix;
