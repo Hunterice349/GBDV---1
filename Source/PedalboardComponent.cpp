@@ -1,11 +1,34 @@
 #include "PedalboardComponent.h"
 #include "FX/EffectRegistry.h"
 #include "SkinImageSafety.h"
+#include <BinaryData.h>
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
+juce::Image getEmbeddedDrivePedalArtwork()
+{
+    static const juce::Image image = []
+    {
+        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        {
+            const auto* original = BinaryData::originalFilenames[resource];
+            if (original != nullptr
+                && juce::File(original).getFileName().equalsIgnoreCase("Drive.png"))
+            {
+                int imageSize = 0;
+                const auto* imageData = BinaryData::getNamedResource(
+                    BinaryData::namedResourceList[resource], imageSize);
+                if (imageData != nullptr && imageSize > 0)
+                    return SkinImageSafety::loadFromData(
+                        imageData, static_cast<std::size_t>(imageSize));
+            }
+        }
+        return juce::Image{};
+    }();
+    return image;
+}
 juce::Image getEmbeddedFuzzPedalArtwork()
 {
     // Load the user's external pedal skin from the portable PedalsSkins folder.
@@ -33,7 +56,7 @@ juce::StringArray parameterIds(int index)
     static const juce::StringArray modPrefixes {
         "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
     };
-    if (index == 0) return { "drive", "tone", "level" };
+    if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
@@ -55,7 +78,7 @@ juce::StringArray parameterIds(int index)
 }
 juce::StringArray parameterNames(int index)
 {
-    if (index == 0) return { "DRIVE", "TONE", "LEVEL" };
+    if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
     if (index == 2) return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
@@ -265,7 +288,7 @@ GBDVPedalboardComponent::PedalTile::PedalTile(GBDVPedalboardComponent& o, int i)
     : owner(o), effectIndex(i)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
-    if (effectIndex == 1)
+    if (effectIndex == 0 || effectIndex == 1)
         startTimerHz(30);
 }
 
@@ -278,7 +301,7 @@ void GBDVPedalboardComponent::PedalTile::timerCallback()
     const auto it = std::find(order.begin(), order.end(), effectIndex);
     const int slot = static_cast<int>(it - order.begin());
     const auto* enabled = owner.processorRef.getParameterState()
-        .getRawParameterValue("fuzzEnabled");
+        .getRawParameterValue(effectIndex == 0 ? "enabled" : "fuzzEnabled");
     const bool targetOn = owner.processorRef.isEffectInChain(effectIndex)
         && enabled != nullptr
         && enabled->load(std::memory_order_relaxed) >= 0.5f
@@ -316,6 +339,73 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     const auto colour = pedalColour(owner.processorRef.getPedalColorId(effectIndex));
     const int skin = owner.processorRef.getUiSkinId();
     auto b = getLocalBounds().toFloat().reduced(3.0f);
+    if (effectIndex == 0 && !owner.modularRack)
+    {
+        const auto bounds = getLocalBounds().toFloat().reduced(2.0f);
+        const auto artwork = getEmbeddedDrivePedalArtwork();
+        if (artwork.isValid())
+        {
+            const float artHeight = juce::jmin(bounds.getHeight() * 0.98f,
+                bounds.getWidth() * (659.0f / 334.0f) * 0.98f);
+            const float artWidth = artHeight * (334.0f / 659.0f);
+            const auto artBounds = juce::Rectangle<float>(artWidth, artHeight).withCentre(bounds.getCentre());
+            g.setColour(juce::Colours::black.withAlpha(0.38f));
+            g.fillRoundedRectangle(artBounds.expanded(2.0f).translated(0.0f, 2.0f), 5.0f);
+            g.drawImage(artwork, artBounds);
+            for (int i = 0; i < 9; ++i)
+            {
+                auto* parameter = getDriveParameter(i);
+                const float value = parameter != nullptr ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
+                const auto knob = getDriveKnobBounds(i);
+                const float d = knob.getWidth();
+                g.setColour(juce::Colours::black.withAlpha(0.78f));
+                g.fillEllipse(knob.expanded(d * 0.10f).translated(0.0f, d * 0.05f));
+                g.setGradientFill(juce::ColourGradient(juce::Colour(0xffd5d9dc),
+                    knob.getTopLeft(), juce::Colour(0xff171b20), knob.getBottomRight(), false));
+                g.fillEllipse(knob);
+                g.setColour(juce::Colour(0xffeef0f1).withAlpha(0.78f));
+                g.drawEllipse(knob.reduced(d * 0.025f), juce::jmax(0.7f, d * 0.025f));
+                for (int tooth = 0; tooth < 24; ++tooth)
+                {
+                    const float a = juce::MathConstants<float>::twoPi * static_cast<float>(tooth) / 24.0f;
+                    g.setColour(juce::Colours::white.withAlpha(tooth % 2 == 0 ? 0.30f : 0.08f));
+                    g.drawLine(knob.getCentreX() + std::cos(a) * d * 0.39f,
+                        knob.getCentreY() + std::sin(a) * d * 0.39f,
+                        knob.getCentreX() + std::cos(a) * d * 0.46f,
+                        knob.getCentreY() + std::sin(a) * d * 0.46f, juce::jmax(0.5f, d * 0.025f));
+                }
+                const float angle = -2.35f + value * 4.70f;
+                const auto centre = knob.getCentre();
+                const juce::Point<float> end(centre.x + std::sin(angle) * d * 0.30f,
+                    centre.y - std::cos(angle) * d * 0.30f);
+                g.setColour(juce::Colours::black.withAlpha(0.9f));
+                g.drawLine(centre.x + 0.7f, centre.y + 0.8f, end.x + 0.7f, end.y + 0.8f, juce::jmax(1.5f, d * 0.075f));
+                g.setColour(juce::Colour(0xfffff8e9));
+                g.drawLine(centre.x, centre.y, end.x, end.y, juce::jmax(1.0f, d * 0.045f));
+            }
+            const auto boost = owner.processorRef.getParameterState().getRawParameterValue("driveBoostEnabled");
+            const bool boostOn = boost != nullptr && boost->load(std::memory_order_relaxed) >= 0.5f;
+            const float led = artWidth * 0.055f;
+            const juce::Point<float> ledCentre(artBounds.getX() + artWidth * 0.82f,
+                artBounds.getY() + artHeight * 0.815f);
+            g.setColour(juce::Colour(0xffff3c32).withAlpha(0.14f + 0.30f * ledGlow));
+            g.fillEllipse(ledCentre.x - led * 1.5f, ledCentre.y - led * 1.5f, led * 3.0f, led * 3.0f);
+            g.setColour(active ? juce::Colour(0xff65ffad) : juce::Colour(0xff692929));
+            g.fillEllipse(ledCentre.x - led * 0.5f, ledCentre.y - led * 0.5f, led, led);
+            if (boostOn)
+            {
+                g.setColour(juce::Colour(0xffffb14a).withAlpha(0.7f));
+                g.drawEllipse(artBounds.getX() + artWidth * 0.17f - led * 0.6f,
+                    artBounds.getY() + artHeight * 0.815f - led * 0.6f, led * 1.2f, led * 1.2f, 1.0f);
+            }
+            if (selected)
+            {
+                g.setColour(juce::Colour(0xffffd6a0).withAlpha(0.9f));
+                g.drawRoundedRectangle(artBounds.expanded(1.0f), 4.0f, 1.3f);
+            }
+            return;
+        }
+    }
     if (effectIndex == 1 && !owner.modularRack)
     {
         const auto bounds = getLocalBounds().toFloat().reduced(2.0f);
@@ -878,6 +968,32 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getFuzzParameter
     if(effectIndex!=1||i<0||i>1)return nullptr;
     return owner.processorRef.getParameterState().getParameter(i==0?"fuzzDrive":"fuzzLevel");
 }
+juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getDriveParameter(int i) const noexcept
+{
+    static const char* ids[] { "drive", "driveMix", "level", "driveBass", "driveMid",
+        "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
+    return i >= 0 && i < 9 ? owner.processorRef.getParameterState().getParameter(ids[i]) : nullptr;
+}
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveKnobBounds(int i) const noexcept
+{
+    const auto b = getLocalBounds().toFloat().reduced(2.0f);
+    const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 334.0f) * 0.98f);
+    const float w = h * (334.0f / 659.0f);
+    const auto art = juce::Rectangle<float>(w, h).withCentre(b.getCentre());
+    static constexpr float x[] { 0.18f, 0.51f, 0.83f, 0.17f, 0.50f, 0.83f, 0.18f, 0.50f, 0.83f };
+    static constexpr float y[] { 0.15f, 0.15f, 0.15f, 0.33f, 0.33f, 0.33f, 0.46f, 0.46f, 0.46f };
+    const float diameter = w * (i >= 6 ? 0.125f : 0.195f);
+    return juce::Rectangle<float>(diameter, diameter).withCentre({ art.getX() + w * x[i], art.getY() + h * y[i] });
+}
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveFootswitchBounds(int i) const noexcept
+{
+    const auto b = getLocalBounds().toFloat().reduced(2.0f);
+    const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 334.0f) * 0.98f);
+    const float w = h * (334.0f / 659.0f);
+    const auto art = juce::Rectangle<float>(w, h).withCentre(b.getCentre());
+    return juce::Rectangle<float>(w * 0.22f, h * 0.105f).withCentre({
+        art.getX() + w * (i == 0 ? 0.17f : 0.82f), art.getY() + h * 0.89f });
+}
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzKnobBounds(int i) const noexcept
 {
     const auto b = getLocalBounds().toFloat().reduced(2.0f);
@@ -906,6 +1022,26 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzModelSwitchBou
 }
 void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     if(!e.mods.isLeftButtonDown())return;
+    if(effectIndex==0&&!owner.modularRack){
+        if(getDriveFootswitchBounds(0).expanded(3.0f).contains(e.position)){
+            if(auto* p=owner.processorRef.getParameterState().getParameter("driveBoostEnabled")){
+                p->beginChangeGesture();p->setValueNotifyingHost(p->getValue()<0.5f?1.0f:0.0f);p->endChangeGesture();}
+            repaint();return;}
+        if(getDriveFootswitchBounds(1).expanded(3.0f).contains(e.position)){
+            const bool wasInserted=owner.processorRef.isEffectInChain(effectIndex);
+            if(!wasInserted)owner.processorRef.setEffectInChain(effectIndex,true);
+            const auto order=owner.processorRef.getEffectOrder();
+            const auto it=std::find(order.begin(),order.end(),effectIndex);
+            const int slot=static_cast<int>(it-order.begin());
+            if(slot>=0&&slot<10){
+                if(auto* p=owner.processorRef.getParameterState().getParameter("enabled")){
+                    p->beginChangeGesture();p->setValueNotifyingHost(1.0f);p->endChangeGesture();}
+                owner.processorRef.setSlotEnabled(slot,wasInserted?!owner.processorRef.isSlotEnabled(slot):true);}
+            owner.refreshTiles();repaint();return;}
+        for(int i=0;i<9;++i)if(getDriveKnobBounds(i).expanded(2.0f).contains(e.position)){
+            if(auto* p=getDriveParameter(i)){draggedDriveParameter=i;dragStartY=e.position.y;dragStartNormalised=p->getValue();
+                p->beginChangeGesture();setMouseCursor(juce::MouseCursor::UpDownResizeCursor);return;}}
+    }
     if(effectIndex==1&&!owner.modularRack){
         if(getFuzzModelSwitchBounds().expanded(3).contains(e.position)){
             if(auto* p=owner.processorRef.getParameterState().getParameter("fuzzTransistor")){
@@ -946,13 +1082,21 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     owner.selectEffect(effectIndex);
 }
 void GBDVPedalboardComponent::PedalTile::mouseDrag(const juce::MouseEvent& e){
+    if(draggedDriveParameter>=0){if(auto* p=getDriveParameter(draggedDriveParameter))
+        p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,dragStartNormalised+(dragStartY-e.position.y)/120.0f));
+        repaint();return;}
     if(draggedFuzzParameter<0)return;if(auto* p=getFuzzParameter(draggedFuzzParameter)){
         p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,dragStartNormalised+(dragStartY-e.position.y)/120.0f));repaint();}}
 void GBDVPedalboardComponent::PedalTile::mouseUp(const juce::MouseEvent&){
+    if(draggedDriveParameter>=0)if(auto* p=getDriveParameter(draggedDriveParameter))p->endChangeGesture();
+    draggedDriveParameter=-1;
     if(draggedFuzzParameter>=0)if(auto* p=getFuzzParameter(draggedFuzzParameter))p->endChangeGesture();
     draggedFuzzParameter=-1;setMouseCursor(juce::MouseCursor::PointingHandCursor);}
 void GBDVPedalboardComponent::PedalTile::mouseWheelMove(const juce::MouseEvent& e,const juce::MouseWheelDetails& w){
-    if(effectIndex!=1||owner.modularRack)return;for(int i=0;i<2;++i)if(getFuzzKnobBounds(i).expanded(3).contains(e.position)){
+    if(owner.modularRack)return;
+    if(effectIndex==0){for(int i=0;i<9;++i)if(getDriveKnobBounds(i).expanded(3).contains(e.position)){
+        if(auto* p=getDriveParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*0.035f));p->endChangeGesture();repaint();}return;}}
+    if(effectIndex!=1)return;for(int i=0;i<2;++i)if(getFuzzKnobBounds(i).expanded(3).contains(e.position)){
         if(auto* p=getFuzzParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*.035f));p->endChangeGesture();repaint();}return;}}
 
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
