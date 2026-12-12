@@ -10,7 +10,7 @@ public:
     struct Parameters
     {
         float driveDb = 24.0f;
-        float tone = 0.55f; // Retained for legacy state compatibility; the pedal has no Tone control.
+        float tone = 0.55f; // Legacy state compatibility; the pedal has no Tone control.
         float levelDb = 0.0f;
         float mix = 1.0f;
         bool enabled = true;
@@ -34,6 +34,7 @@ private:
 
     struct ModelState
     {
+        float oversampleInput = 0.0f;
         float previousInput = 0.0f, inputHighPass = 0.0f, inputLowPass = 0.0f;
         float previousStageOne = 0.0f, interstageHighPass = 0.0f;
         float feedback = 0.0f, envelope = 0.0f;
