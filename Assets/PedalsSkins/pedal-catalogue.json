@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "sourceArchive": "Pedal Skins.rar",
+  "note": "Reference map only; inclusion here does not mean the DSP or visual model is already implemented.",
+  "models": [
+    {
+      "id": "pedal.adsr",
+      "folder": "ADSR",
+      "name": "Pigtronix Attack Sustain",
+      "family": "Envelope / dynamics",
+      "archiveImage": "Pedal Skins/ADSR/ADSR.png",
+      "archiveNotes": "Pedal Skins/ADSR/ADSR.txt"
+    },
+    {
+      "id": "pedal.amp",
+      "folder": "Amp",
+      "name": "NUX Amp Academy NGS-6",
+      "family": "Amp / cabinet",
+      "archiveImage": "Pedal Skins/AMP/AMP.png",
+      "archiveNotes": "Pedal Skins/AMP/AMP.txt"
+    },
+    {
+      "id": "pedal.ampbass",
+      "folder": "AmpBass",
+      "name": "Tech 21 SansAmp Bass Driver DI",
+      "family": "Bass preamp",
+      "archiveImage": "Pedal Skins/Amp Bass/Amp Bass.png",
+      "archiveNotes": "Pedal Skins/Amp Bass/Amp Bass.txt"
+    },
+    {
+      "id": "pedal.autotune",
+      "folder": "Autotune",
+      "name": "Mooer Autuner MVP1",
+      "family": "Vocal pitch / effects",
+      "archiveImage": "Pedal Skins/Autotune/Autotune.png",
+      "archiveNotes": "Pedal Skins/Autotune/Autotune.txt"
+    },
+    {
+      "id": "pedal.modulation",
+      "folder": "Modulation",
+      "name": "AiTone AT-03 Modulation",
+      "family": "Multi-mode modulation",
+      "archiveImage": "Pedal Skins/Chorus Flanger Phaser Tremolo Vibra Phase Liquid Auto Wah Stutt Ring Low Bit/Chorus Flanger Phaser Tremolo Vibra Phase Liquid Auto Wah Stutt Ring Low Bit.png",
+      "archiveNotes": "Pedal Skins/Chorus Flanger Phaser Tremolo Vibra Phase Liquid Auto Wah Stutt Ring Low Bit/Chorus Flanger Phaser Tremolo Vibra Phase Liquid Auto Wah Stutt Ring Low Bit.txt"
+    },
+    {
+      "id": "pedal.compressor",
+      "folder": "Compressor",
+      "name": "Warm Audio Pedal76",
+      "family": "FET compressor",
+      "archiveImage": "Pedal Skins/Compressor/Compressor.png",
+      "archiveNotes": "Pedal Skins/Compressor/Compressor.txt"
+    },
+    {
+      "id": "pedal.delay",
+      "folder": "Delay",
+      "name": "Boss DD-8",
+      "family": "Delay",
+      "archiveImage": "Pedal Skins/Delay/Delay.png",
+      "archiveNotes": "Pedal Skins/Delay/Delay.txt"
+    },
+    {
+      "id": "pedal.delay2",
+      "folder": "Delay2",
+      "name": "Boss DD-200",
+      "family": "Multi-mode delay",
+      "archiveImage": "Pedal Skins/Delay 2/Delay 2.png",
+      "archiveNotes": "Pedal Skins/Delay 2/Delay 2.txt"
+    },
+    {
+      "id": "pedal.distortion",
+      "folder": "Distortion",
+      "name": "AFOT Metal Muff-style Distortion",
+      "family": "High-gain distortion",
+      "archiveImage": "Pedal Skins/Distortion/Distortion.png",
+      "archiveNotes": "Pedal Skins/Distortion/Distortion.txt"
+    },
+    {
+      "id": "pedal.drive",
+      "folder": "Drive",
+      "name": "Empress Effects Drive",
+      "family": "Overdrive / drive",
+      "archiveImage": "Pedal Skins/Drive/Drive.png",
+      "archiveNotes": "Pedal Skins/Drive/Drive.txt"
+    },
+    {
+      "id": "pedal.drive2",
+      "folder": "Drive2",
+      "name": "Ibanez TS9 Tube Screamer",
+      "family": "Mid-hump overdrive",
+      "archiveImage": "Pedal Skins/Drive 2/Drive 2.png",
+      "archiveNotes": "Pedal Skins/Drive 2/Drive 2.txt"
+    },
+    {
+      "id": "pedal.drive3",
+      "folder": "Drive3",
+      "name": "Wampler Tumnus",
+      "family": "Klon-style drive",
+      "archiveImage": "Pedal Skins/Drive 3/Drive 3.png",
+      "archiveNotes": "Pedal Skins/Drive 3/Drive 3.txt"
+    },
+    {
+      "id": "pedal.eq",
+      "folder": "EQ",
+      "name": "MXR Six Band EQ M109S",
+      "family": "Graphic EQ",
+      "archiveImage": "Pedal Skins/EQ/EQ.png",
+      "archiveNotes": "Pedal Skins/EQ/EQ.txt"
+    },
+    {
+      "id": "pedal.freeze",
+      "folder": "Freeze",
+      "name": "Electro-Harmonix Freeze",
+      "family": "Freeze / sustain",
+      "archiveImage": "Pedal Skins/Exsp 1/Exsp 1.png",
+      "archiveNotes": "Pedal Skins/Exsp 1/Exsp 1.txt"
+    },
+    {
+      "id": "pedal.filter",
+      "folder": "Filter",
+      "name": "Moog MF-101 Lowpass Filter",
+      "family": "Low-pass filter",
+      "archiveImage": "Pedal Skins/Filter/Filter.png",
+      "archiveNotes": "Pedal Skins/Filter/Filter.txt"
+    },
+    {
+      "id": "pedal.fuzz",
+      "folder": "Fuzz",
+      "name": "Dunlop FFM3 Jimi Hendrix Fuzz Face Mini",
+      "family": "Fuzz",
+      "archiveImage": "Pedal Skins/Fuzz/Fuzz.png",
+      "archiveNotes": "Pedal Skins/Fuzz/Fuzz.txt"
+    },
+    {
+      "id": "pedal.fuzz2",
+      "folder": "Fuzz2",
+      "name": "Electro-Harmonix Soul Food",
+      "family": "Klon-style overdrive (archive calls it Fuzz 2)",
+      "archiveImage": "Pedal Skins/Fuzz 2/Fuzz 2.png",
+      "archiveNotes": "Pedal Skins/Fuzz 2/Fuzz 2.txt"
+    },
+    {
+      "id": "pedal.fuzz3",
+      "folder": "Fuzz3",
+      "name": "Electro-Harmonix Nano Big Muff Pi",
+      "family": "Sustain / fuzz",
+      "archiveImage": "Pedal Skins/Fuzz 3/Fuzz 3.png",
+      "archiveNotes": "Pedal Skins/Fuzz 3/Fuzz 3.txt"
+    },
+    {
+      "id": "pedal.harmonaiser",
+      "folder": "Harmonaiser",
+      "name": "Mooer Harmonier MVP2",
+      "family": "Harmonizer",
+      "archiveImage": "Pedal Skins/Harmonaiser/Harmonaiser.png",
+      "archiveNotes": "Pedal Skins/Harmonaiser/Harmonaiser.txt"
+    },
+    {
+      "id": "pedal.looper",
+      "folder": "Looper",
+      "name": "Mooer Loopation MVP3",
+      "family": "Looper",
+      "archiveImage": "Pedal Skins/Looper/Looper.png",
+      "archiveNotes": "Pedal Skins/Looper/Looper.txt"
+    },
+    {
+      "id": "pedal.octofuzz",
+      "folder": "OctoFuzz",
+      "name": "MXR Octavio Fuzz",
+      "family": "Octave fuzz",
+      "archiveImage": "Pedal Skins/Octo Fuzz/Octo Fuzz.png",
+      "archiveNotes": "Pedal Skins/Octo Fuzz/Octo Fuzz.txt"
+    },
+    {
+      "id": "pedal.pitcher",
+      "folder": "Pitcher",
+      "name": "Electro-Harmonix Pitch Fork+",
+      "family": "Pitch shifter",
+      "archiveImage": "Pedal Skins/Pitcher/Pitcher.png",
+      "archiveNotes": "Pedal Skins/Pitcher/Pitcher.txt"
+    },
+    {
+      "id": "pedal.reverb",
+      "folder": "Reverb",
+      "name": "Boss RV-6",
+      "family": "Reverb",
+      "archiveImage": "Pedal Skins/Reverb/Reverb.png",
+      "archiveNotes": "Pedal Skins/Reverb/Reverb.txt"
+    },
+    {
+      "id": "pedal.reverb2",
+      "folder": "Reverb2",
+      "name": "Boss RV-500",
+      "family": "Multi-mode reverb",
+      "archiveImage": "Pedal Skins/Reverb 2/Reverb 2.png",
+      "archiveNotes": "Pedal Skins/Reverb 2/Reverb 2.txt"
+    },
+    {
+      "id": "pedal.reverb3",
+      "folder": "Reverb3",
+      "name": "Strymon BigSky MX",
+      "family": "Multi-engine reverb",
+      "archiveImage": "Pedal Skins/Reverb 3/Reverb 3.png",
+      "archiveNotes": "Pedal Skins/Reverb 3/Reverb 3.txt"
+    },
+    {
+      "id": "pedal.ringmodulator",
+      "folder": "RingModulator",
+      "name": "Moog MF-102 Ring Modulator",
+      "family": "Ring modulation",
+      "archiveImage": "Pedal Skins/Ring Modulator/Ring Modulator.png",
+      "archiveNotes": "Pedal Skins/Ring Modulator/Ring Modulator.txt"
+    },
+    {
+      "id": "pedal.synthfx",
+      "folder": "SynthFX",
+      "name": "Boss SY-1",
+      "family": "Guitar synthesizer",
+      "archiveImage": "Pedal Skins/Synth FX/Synth FX.png",
+      "archiveNotes": "Pedal Skins/Synth FX/Synth FX.txt"
+    },
+    {
+      "id": "pedal.tremolo",
+      "folder": "Tremolo",
+      "name": "Boss SL-2 Slicer",
+      "family": "Pattern slicer (archive calls it Tremolo)",
+      "archiveImage": "Pedal Skins/Tremolo/Tremolo.png",
+      "archiveNotes": "Pedal Skins/Tremolo/Tremolo.txt"
+    },
+    {
+      "id": "pedal.tuner",
+      "folder": "Tuner",
+      "name": "Boss TU-3",
+      "family": "Tuner / mute utility",
+      "archiveImage": "Pedal Skins/Tuner/Tuner.png",
+      "archiveNotes": "Pedal Skins/Tuner/Tuner.txt"
+    },
+    {
+      "id": "pedal.vocoder1",
+      "folder": "Vocoder1",
+      "name": "Boss VO-1",
+      "family": "Vocoder",
+      "archiveImage": "Pedal Skins/Vocoder 1/Vocoder 1.png",
+      "archiveNotes": "Pedal Skins/Vocoder 1/Vocoder 1.txt"
+    },
+    {
+      "id": "pedal.vocoder2",
+      "folder": "Vocoder2",
+      "name": "Moog MF-107 FreqBox",
+      "family": "Pitch-tracked VCO / synth effect (archive calls it Vocoder 2)",
+      "archiveImage": "Pedal Skins/Vocoder 2/Vocoder 2.png",
+      "archiveNotes": "Pedal Skins/Vocoder 2/Vocoder 2.txt"
+    },
+    {
+      "id": "pedal.wahwah",
+      "folder": "WahWah",
+      "name": "Dunlop Cry Baby GCB-95",
+      "family": "Wah filter",
+      "archiveImage": "Pedal Skins/Wah-Wah/Wah-Wah.png",
+      "archiveNotes": "Pedal Skins/Wah-Wah/Wah-Wah.txt"
+    }
+  ],
+  "accessories": [
+    {
+      "id": "accessory.patch-cable",
+      "folder": "PatchCable",
+      "archiveImage": "Pedal Skins/Провода/Провода.png",
+      "archiveNotes": "Pedal Skins/Провода/Провода.txt"
+    }
+  ]
+}
