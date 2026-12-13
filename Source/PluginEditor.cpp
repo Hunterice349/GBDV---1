@@ -1509,6 +1509,8 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     : juce::AudioProcessorEditor(p), processorRef(p), pedalboard(p)
 {
     addAndMakeVisible(pedalboard);
+    addAndMakeVisible(aiStudio);
+    aiStudio.setVisible(false);
     scaleContextListener.onPopup = [this](const juce::MouseEvent& event)
     {
         if (dynamic_cast<const GBDVKnobSlider*>(event.originalComponent) != nullptr)
@@ -1828,6 +1830,9 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     configureHardwareKey(moveRightButton, "Move the selected effect one place later in the chain");
     configureHardwareKey(screenPreviousButton, "Show the previous main display page");
     configureHardwareKey(screenNextButton, "Show the next main display page");
+    configureHardwareKey(aiStudioButton, "Open the embedded GBDV AI Studio workspace");
+    aiStudioButton.setButtonText("AI STUDIO");
+    aiStudioButton.onClick = [this] { setAIStudioMode(!aiStudioMode); };
     addFxButton.onClick = [this] { pedalboard.addSelectedLibraryEffect(); refreshHardwareControls(); };
     removeFxButton.onClick = [this] { pedalboard.removeSelectedEffectFromChain(); refreshHardwareControls(); };
     moveLeftButton.onClick = [this] { pedalboard.moveSelectedEffectFromHardware(-1); refreshHardwareControls(); };
@@ -1862,6 +1867,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     addAndMakeVisible(statusLabel);
 
     setResizable(false, false);
+    setAIStudioMode(false);
     applyUiScale();
     applySkin();
     refreshHardwareControls();
@@ -1879,6 +1885,7 @@ UniversalFXEngineAudioProcessorEditor::~UniversalFXEngineAudioProcessorEditor()
     for (auto& footswitch : slotFootswitches) footswitch.setLookAndFeel(nullptr);
     importSkinButton.setLookAndFeel(nullptr);
     skinGalleryButton.setLookAndFeel(nullptr);
+    aiStudioButton.setLookAndFeel(nullptr);
     for (auto& button : scaleButtons) button.setLookAndFeel(nullptr);
     parameterPageButton.setLookAndFeel(nullptr);
     for (auto* combo : { &modeSelector, &skinSelector, &artworkSelector }) combo->setLookAndFeel(nullptr);
@@ -2235,7 +2242,7 @@ void UniversalFXEngineAudioProcessorEditor::applySkin()
         b->setColour(juce::TextButton::textColourOnId, text);
         b->setColour(juce::TextButton::buttonOnColourId, accent.withAlpha(0.48f));
     }
-    for (auto* b : { &masterSwitch, &parameterPageButton })
+    for (auto* b : { &masterSwitch, &parameterPageButton, &aiStudioButton })
     {
         b->setColour(juce::TextButton::buttonColourId, panelFor(skin));
         b->setColour(juce::TextButton::textColourOffId, text);
@@ -2455,6 +2462,52 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     }
 }
 
+
+void UniversalFXEngineAudioProcessorEditor::setAIStudioMode(bool shouldShow)
+{
+    aiStudioMode = shouldShow;
+    aiStudio.setVisible(shouldShow);
+    pedalboard.setVisible(!shouldShow);
+
+    for (auto* component : {
+        static_cast<juce::Component*>(&scaleLabel),
+        static_cast<juce::Component*>(&categoryLabel),
+        static_cast<juce::Component*>(&categoryKnob),
+        static_cast<juce::Component*>(&chainLabel),
+        static_cast<juce::Component*>(&chainKnob),
+        static_cast<juce::Component*>(&screenLabel),
+        static_cast<juce::Component*>(&screenKnob),
+        static_cast<juce::Component*>(&addFxButton),
+        static_cast<juce::Component*>(&removeFxButton),
+        static_cast<juce::Component*>(&moveLeftButton),
+        static_cast<juce::Component*>(&moveRightButton),
+        static_cast<juce::Component*>(&screenPreviousButton),
+        static_cast<juce::Component*>(&screenNextButton),
+        static_cast<juce::Component*>(&parameterPageButton),
+        static_cast<juce::Component*>(&statusLabel)
+    })
+        component->setVisible(!shouldShow);
+
+    for (auto& button : scaleButtons) button.setVisible(!shouldShow);
+    for (auto& label : encoderLabels) label.setVisible(!shouldShow);
+    for (auto& knob : encoders) knob.setVisible(!shouldShow);
+    for (auto& slider : slotMixSliders) slider.setVisible(!shouldShow);
+    for (auto& label : slotMixLabels) label.setVisible(!shouldShow);
+    for (auto& button : slotFootswitches) button.setVisible(!shouldShow);
+
+    if (shouldShow && skinGallery != nullptr)
+        skinGallery->setVisible(false);
+
+    aiStudioButton.setButtonText(shouldShow ? "BACK TO PEDALS" : "AI STUDIO");
+    aiStudioButton.setToggleState(shouldShow, juce::dontSendNotification);
+    if (shouldShow)
+        aiStudio.toFront(false);
+    masterSwitch.toFront(false);
+    aiStudioButton.toFront(false);
+    resized();
+    repaint();
+}
+
 void UniversalFXEngineAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
 {
     // The editor background itself also opens the scale menu. Child controls
@@ -2472,6 +2525,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
 
     titleLabel.setBounds(header.removeFromLeft(px(250)));
     masterSwitch.setBounds(header.removeFromRight(px(76)).withSizeKeepingCentre(px(70), px(50)));
+    aiStudioButton.setBounds(header.removeFromRight(px(112)).reduced(px(2)));
 
     // One visible SKINS entry opens the unified preset and artwork browser.
     skinGalleryButton.setBounds(header.removeFromRight(px(92)).reduced(px(2)));
@@ -2491,6 +2545,7 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     // One shared content width keeps the OLED, hardware deck and ten slot
     // controls on the same vertical guides at every supported UI scale.
     const int contentWidth = juce::jmax(px(1), juce::jmin(area.getWidth(), px(900)));
+    aiStudio.setBounds(area);
     auto screenArea = area.removeFromTop(px(320));
     screenArea = screenArea.withSizeKeepingCentre(contentWidth, screenArea.getHeight());
     pedalboard.setBounds(screenArea);
@@ -2585,4 +2640,6 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     statusLabel.setBounds(footer.removeFromRight(px(250)));
     if (skinGallery != nullptr)
         skinGallery->setBounds(getLocalBounds());
+    if (aiStudioMode)
+        aiStudio.toFront(false);
 }
