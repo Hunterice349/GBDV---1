@@ -5,6 +5,7 @@ on:
     branches:
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
+      - feature/12-slot-duplicate-pedal-engine
       - feature/3d-studio-expansion
       - feature/genre-skins-effects-catalogue
       - feature/artist-skins-3d-library
