@@ -105,6 +105,7 @@ void ChorusDSP::setParameters(const Parameters& parameters) noexcept
     feedback.setTarget(safeFeedback, rampLength);
     tone.setTarget(safeTone, rampLength);
     width.setTarget(safeWidth, rampLength);
+    tremoloMode = parameters.tremoloMode;
 }
 
 void ChorusDSP::processBlock(
@@ -148,6 +149,25 @@ void ChorusDSP::processBlock(
             const auto channelPhase = lfoPhase
                 + (channel == 1 ? rightPhaseOffset : 0.0);
             const auto modulation = std::sin(channelPhase);
+
+            if (tremoloMode)
+            {
+                // AT-03 tremolo uses a triangle LFO. Keep a small dry floor
+                // at shallow settings and reach full-depth amplitude pulsing
+                // without clicks when the mode or depth is automated.
+                const float triangle = static_cast<float>(
+                    (2.0 / pi) * std::asin(std::clamp(modulation, -1.0, 1.0)));
+                const float tremoloGain = 1.0f
+                    - modulationDepth * (0.5f + 0.5f * triangle);
+                const float tremoloWet = dry * tremoloGain;
+                const float tremoloOutput = dry + (tremoloWet - dry) * mix;
+                delay[static_cast<std::size_t>(writePosition)] = dry;
+                channels[channel][sample] = std::isfinite(tremoloOutput)
+                    ? std::clamp(tremoloOutput, -maximumSafeOutput, maximumSafeOutput)
+                    : 0.0f;
+                continue;
+            }
+
             const auto delaySeconds = static_cast<double>(baseDelaySeconds)
                 + static_cast<double>(maximumModulationSeconds * modulationDepth) * modulation;
             const auto delaySamples = delaySeconds * currentSampleRate;
