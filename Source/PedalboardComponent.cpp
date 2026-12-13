@@ -379,36 +379,19 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 const float value = parameter != nullptr ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
                 const auto knob = getDriveKnobBounds(i);
                 const float d = knob.getWidth();
-                // Archive-faithful black control caps: the supplied Drive.png
-                // already defines the original black knob positions and scale.
-                // Keep the artwork visible and add only a restrained 3D black
-                // hardware finish instead of the former silver replacement.
-                g.setColour(juce::Colours::black.withAlpha(0.92f));
-                g.fillEllipse(knob.expanded(d * 0.105f).translated(0.0f, d * 0.065f));
-                g.setGradientFill(juce::ColourGradient(juce::Colour(0xff34383c),
-                    knob.getTopLeft(), juce::Colour(0xff050607), knob.getBottomRight(), false));
-                g.fillEllipse(knob);
-                g.setColour(juce::Colour(0xff747b80).withAlpha(0.72f));
-                g.drawEllipse(knob.reduced(d * 0.025f), juce::jmax(0.7f, d * 0.025f));
-                g.setColour(juce::Colours::white.withAlpha(0.10f));
-                g.drawEllipse(knob.reduced(d * 0.075f), juce::jmax(0.5f, d * 0.018f));
-                for (int tooth = 0; tooth < 24; ++tooth)
-                {
-                    const float a = juce::MathConstants<float>::twoPi * static_cast<float>(tooth) / 24.0f;
-                    g.setColour(juce::Colours::white.withAlpha(tooth % 2 == 0 ? 0.13f : 0.035f));
-                    g.drawLine(knob.getCentreX() + std::cos(a) * d * 0.40f,
-                        knob.getCentreY() + std::sin(a) * d * 0.40f,
-                        knob.getCentreX() + std::cos(a) * d * 0.46f,
-                        knob.getCentreY() + std::sin(a) * d * 0.46f, juce::jmax(0.5f, d * 0.022f));
-                }
+                // The archive artwork already contains the correct black
+                // Empress Drive knob caps and their original finish. Do not
+                // repaint their faces: draw only the live position indicator.
                 const float angle = -2.35f + value * 4.70f;
                 const auto centre = knob.getCentre();
                 const juce::Point<float> end(centre.x + std::sin(angle) * d * 0.30f,
                     centre.y - std::cos(angle) * d * 0.30f);
-                g.setColour(juce::Colours::black.withAlpha(0.9f));
-                g.drawLine(centre.x + 0.7f, centre.y + 0.8f, end.x + 0.7f, end.y + 0.8f, juce::jmax(1.5f, d * 0.075f));
-                g.setColour(juce::Colour(0xfffff8e9));
-                g.drawLine(centre.x, centre.y, end.x, end.y, juce::jmax(1.0f, d * 0.045f));
+                g.setColour(juce::Colours.black.withAlpha(0.82f));
+                g.drawLine(centre.x + 0.65f, centre.y + 0.8f,
+                    end.x + 0.65f, end.y + 0.8f, juce::jmax(1.4f, d * 0.055f));
+                g.setColour(juce::Colour(0xfffff8e9).withAlpha(0.92f));
+                g.drawLine(centre.x, centre.y, end.x, end.y,
+                    juce::jmax(0.9f, d * 0.032f));
             }
             const auto boost = owner.processorRef.getParameterState().getRawParameterValue("driveBoostEnabled");
             const bool boostOn = boost != nullptr && boost->load(std::memory_order_relaxed) >= 0.5f;
@@ -1025,8 +1008,8 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getDriveParamete
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveKnobBounds(int i) const noexcept
 {
     const auto b = getLocalBounds().toFloat().reduced(2.0f);
-    const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 334.0f) * 0.98f);
-    const float w = h * (334.0f / 659.0f);
+    const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 339.0f) * 0.98f);
+    const float w = h * (339.0f / 659.0f);
     const auto art = juce::Rectangle<float>(w, h).withCentre(b.getCentre());
     static constexpr float x[] { 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f };
     static constexpr float y[] { 0.155f, 0.155f, 0.155f, 0.327f, 0.327f, 0.327f, 0.452f, 0.452f, 0.452f };
@@ -1036,8 +1019,8 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveKnobBounds(in
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveFootswitchBounds(int i) const noexcept
 {
     const auto b = getLocalBounds().toFloat().reduced(2.0f);
-    const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 334.0f) * 0.98f);
-    const float w = h * (334.0f / 659.0f);
+    const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 339.0f) * 0.98f);
+    const float w = h * (339.0f / 659.0f);
     const auto art = juce::Rectangle<float>(w, h).withCentre(b.getCentre());
     return juce::Rectangle<float>(w * 0.22f, h * 0.105f).withCentre({
         art.getX() + w * (i == 0 ? 0.17f : 0.82f), art.getY() + h * 0.89f });
