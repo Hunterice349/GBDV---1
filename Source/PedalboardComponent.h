@@ -90,10 +90,13 @@ private:
         juce::Rectangle<float> getFuzzKnobBounds(int index) const noexcept;
         juce::Rectangle<float> getFuzzFootswitchBounds() const noexcept;
         juce::Rectangle<float> getFuzzModelSwitchBounds() const noexcept;
+        juce::Rectangle<float> getGenericKnobBounds(int index) const noexcept;
+        juce::Rectangle<float> getGenericFootswitchBounds() const noexcept;
         GBDVPedalboardComponent& owner;
         int effectIndex;
         int draggedFuzzParameter=-1;
         int draggedDriveParameter=-1;
+        int draggedGenericParameter=-1;
         float dragStartY=0.0f,dragStartNormalised=0.0f;
         float ledGlow = 0.0f;
     };

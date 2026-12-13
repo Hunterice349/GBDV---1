@@ -906,7 +906,12 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.fillEllipse(knobX, knobY, diameter, diameter);
             g.setColour(juce::Colours::white.withAlpha(0.52f));
             g.drawEllipse(knobX + 0.7f, knobY + 0.7f, diameter - 1.4f, diameter - 1.4f, 0.7f);
-            const float markAngle = -1.05f + 0.62f * static_cast<float>((effectIndex + i * 2) % 5);
+            const auto genericIds = parameterIds(effectIndex);
+            const auto* genericParameter = i < genericIds.size()
+                ? owner.processorRef.getParameterState().getParameter(genericIds[i]) : nullptr;
+            const float genericValue = genericParameter != nullptr
+                ? juce::jlimit(0.0f, 1.0f, genericParameter->getValue()) : 0.5f;
+            const float markAngle = -2.35f + 4.70f * genericValue;
             g.setColour(juce::Colours::black.withAlpha(0.86f));
             g.drawLine(knobX + diameter * 0.5f, knobY + diameter * 0.5f,
                        knobX + diameter * 0.5f + std::sin(markAngle) * 4.2f,
@@ -929,6 +934,22 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.setColour(colour.withAlpha(0.58f));
             g.drawEllipse(sx + 1.5f, b.getBottom() - 19.5f, 6.0f, 6.0f, 0.9f);
         }
+    }
+
+    // Compact physical bypass switch for every non-specialized pedal tile.
+    if (!owner.modularRack)
+    {
+        const auto footswitch = getGenericFootswitchBounds();
+        g.setColour(juce::Colours::black.withAlpha(0.72f));
+        g.fillEllipse(footswitch.expanded(2.2f).translated(0.0f, 1.5f));
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe6e8e8),
+            footswitch.getTopLeft(), juce::Colour(0xff555d63),
+            footswitch.getBottomRight(), false));
+        g.fillEllipse(footswitch);
+        g.setColour(juce::Colours::white.withAlpha(0.55f));
+        g.drawEllipse(footswitch.reduced(0.8f), 0.8f);
+        g.setColour(active ? juce::Colour(0xff9affc2) : juce::Colour(0xffd77b7b));
+        g.fillEllipse(footswitch.getCentreX() - 2.0f, footswitch.getY() + 2.0f, 4.0f, 4.0f);
     }
 
     const auto neonText = owner.accentOverride.isTransparent()
@@ -1020,6 +1041,22 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getFuzzModelSwitchBou
     const auto face=juce::Rectangle<float>(d,d).withCentre(b.getCentre());
     return juce::Rectangle<float>(d*.58f,d*.085f).withCentre({face.getCentreX(),face.getY()+d*.555f});
 }
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getGenericKnobBounds(int i) const noexcept
+{
+    const auto b = getLocalBounds().toFloat().reduced(3.0f);
+    const float diameter = 15.5f;
+    const float x = b.getX() + 13.0f + static_cast<float>(i) * 21.0f;
+    const float y = b.getY() + 13.0f;
+    return juce::Rectangle<float>(diameter, diameter).translated(x, y);
+}
+
+juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getGenericFootswitchBounds() const noexcept
+{
+    const auto b = getLocalBounds().toFloat().reduced(3.0f);
+    return juce::Rectangle<float>(14.0f, 14.0f).withCentre(
+        { b.getCentreX(), b.getBottom() - 27.0f });
+}
+
 void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     if(!e.mods.isLeftButtonDown())return;
     if(effectIndex==0&&!owner.modularRack){
@@ -1079,25 +1116,96 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
             if(auto* p=getFuzzParameter(i)){draggedFuzzParameter=i;dragStartY=e.position.y;dragStartNormalised=p->getValue();
                 p->beginChangeGesture();setMouseCursor(juce::MouseCursor::UpDownResizeCursor);return;}}
     }
+    if (!owner.modularRack)
+    {
+        if (getGenericFootswitchBounds().expanded(4.0f).contains(e.position))
+        {
+            const bool wasInserted = owner.processorRef.isEffectInChain(effectIndex);
+            if (!wasInserted)
+                owner.processorRef.setEffectInChain(effectIndex, true);
+            const auto order = owner.processorRef.getEffectOrder();
+            const auto it = std::find(order.begin(), order.end(), effectIndex);
+            const int slot = static_cast<int>(it - order.begin());
+            if (slot >= 0 && slot < static_cast<int>(order.size()))
+                owner.processorRef.setSlotEnabled(slot,
+                    wasInserted ? !owner.processorRef.isSlotEnabled(slot) : true);
+            owner.refreshTiles();
+            repaint();
+            return;
+        }
+
+        const auto ids = parameterIds(effectIndex);
+        for (int i = 0; i < juce::jmin(2, ids.size()); ++i)
+        {
+            if (!getGenericKnobBounds(i).expanded(3.0f).contains(e.position))
+                continue;
+            if (auto* parameter = owner.processorRef.getParameterState().getParameter(ids[i]))
+            {
+                draggedGenericParameter = i;
+                dragStartY = e.position.y;
+                dragStartNormalised = parameter->getValue();
+                parameter->beginChangeGesture();
+                setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
+                return;
+            }
+        }
+    }
     owner.selectEffect(effectIndex);
 }
 void GBDVPedalboardComponent::PedalTile::mouseDrag(const juce::MouseEvent& e){
     if(draggedDriveParameter>=0){if(auto* p=getDriveParameter(draggedDriveParameter))
         p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,dragStartNormalised+(dragStartY-e.position.y)/120.0f));
         repaint();return;}
-    if(draggedFuzzParameter<0)return;if(auto* p=getFuzzParameter(draggedFuzzParameter)){
-        p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,dragStartNormalised+(dragStartY-e.position.y)/120.0f));repaint();}}
+    if (draggedFuzzParameter >= 0)
+    {
+        if (auto* p = getFuzzParameter(draggedFuzzParameter))
+            p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f,
+                dragStartNormalised + (dragStartY - e.position.y) / 120.0f));
+        repaint();
+        return;
+    }
+    if (draggedGenericParameter >= 0)
+    {
+        const auto ids = parameterIds(effectIndex);
+        if (draggedGenericParameter < ids.size())
+            if (auto* p = owner.processorRef.getParameterState().getParameter(ids[draggedGenericParameter]))
+                p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f,
+                    dragStartNormalised + (dragStartY - e.position.y) / 120.0f));
+        repaint();
+    }
+}
 void GBDVPedalboardComponent::PedalTile::mouseUp(const juce::MouseEvent&){
     if(draggedDriveParameter>=0)if(auto* p=getDriveParameter(draggedDriveParameter))p->endChangeGesture();
     draggedDriveParameter=-1;
     if(draggedFuzzParameter>=0)if(auto* p=getFuzzParameter(draggedFuzzParameter))p->endChangeGesture();
-    draggedFuzzParameter=-1;setMouseCursor(juce::MouseCursor::PointingHandCursor);}
+    if (draggedGenericParameter >= 0)
+    {
+        const auto ids = parameterIds(effectIndex);
+        if (draggedGenericParameter < ids.size())
+            if (auto* p = owner.processorRef.getParameterState().getParameter(ids[draggedGenericParameter]))
+                p->endChangeGesture();
+    }
+    draggedFuzzParameter=-1;
+    draggedGenericParameter=-1;
+    setMouseCursor(juce::MouseCursor::PointingHandCursor);}
 void GBDVPedalboardComponent::PedalTile::mouseWheelMove(const juce::MouseEvent& e,const juce::MouseWheelDetails& w){
     if(owner.modularRack)return;
     if(effectIndex==0){for(int i=0;i<9;++i)if(getDriveKnobBounds(i).expanded(3).contains(e.position)){
         if(auto* p=getDriveParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*0.035f));p->endChangeGesture();repaint();}return;}}
-    if(effectIndex!=1)return;for(int i=0;i<2;++i)if(getFuzzKnobBounds(i).expanded(3).contains(e.position)){
-        if(auto* p=getFuzzParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*.035f));p->endChangeGesture();repaint();}return;}}
+    if(effectIndex==1){for(int i=0;i<2;++i)if(getFuzzKnobBounds(i).expanded(3).contains(e.position)){
+        if(auto* p=getFuzzParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*.035f));p->endChangeGesture();repaint();}return;}return;}
+    const auto ids = parameterIds(effectIndex);
+    for (int i = 0; i < juce::jmin(2, ids.size()); ++i)
+        if (getGenericKnobBounds(i).expanded(3.0f).contains(e.position))
+            if (auto* p = owner.processorRef.getParameterState().getParameter(ids[i]))
+            {
+                p->beginChangeGesture();
+                p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, p->getValue() + w.deltaY * 0.035f));
+                p->endChangeGesture();
+                repaint();
+                return;
+            }
+}
 
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
     : processorRef(p)
