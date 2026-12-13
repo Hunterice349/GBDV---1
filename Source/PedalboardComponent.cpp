@@ -2053,8 +2053,12 @@ void GBDVPedalboardComponent::rebuildLibrary()
         if (std::find(matches.begin(), matchEnd, entry.effect) == matchEnd) continue;
 
         const int catalogueId = static_cast<int>(entry.effect - catalogue.data()) + 1;
+        const auto statusLabel = entry.effect->status == ufx::EffectStatus::tested
+            ? "TESTED" : entry.effect->status == ufx::EffectStatus::implemented
+                ? "IMPLEMENTED" : entry.effect->status == ufx::EffectStatus::inDevelopment
+                    ? "IN DEVELOPMENT" : "PLANNED";
         libraryNavigation.push_back({ false, catalogueId,
-            juce::String(entry.effect->name.data()) + "  •  TESTED" });
+            juce::String(entry.effect->name.data()) + "  •  " + statusLabel });
     }
 
     selectedLibraryNavigationPosition = -1;
