@@ -2135,6 +2135,9 @@ void GBDVPedalboardComponent::refreshTiles()
     const int libraryIndex = getLibraryNavigationEffectIndex();
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
     resized();
+    // Patch leads are painted by this parent component, not by the pedal
+    // tiles. Repaint the parent whenever chain membership or order changes.
+    repaint();
 }
 
 void GBDVPedalboardComponent::paint(juce::Graphics& g)
@@ -2297,7 +2300,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         // Put both jack centres just outside the pedal silhouettes. The
         // parent draws leads before child tiles, so endpoints inside the tile
         // bounds were previously covered by the artwork and looked unplugged.
-        const float jackOffset = juce::jmax(3.0f, cableWidth * 0.90f);
+        // Keep the plugs close to the pedal edges so a clearly visible
+        // length of cable remains exposed in the inter-pedal channel.
+        const float jackOffset = juce::jmax(1.5f, cableWidth * 0.42f);
         if (nextRow)
             drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() + jackOffset },
                           { toBounds.getCentreX(), toBounds.getY() - jackOffset }, true);
@@ -2769,7 +2774,8 @@ void GBDVPedalboardComponent::resized()
     {
         constexpr int columns = 4;
         const int rows = (activeCount + columns - 1) / columns;
-        const int gap = px(10);
+        // Leave a real channel between pedals for the patch leads and jack plugs.
+        const int gap = px(22);
         const int availableWidth = juce::jmax(1, content.getWidth());
         content.removeFromTop(px(16));
         const int availableHeight = juce::jmax(1, content.getHeight());
