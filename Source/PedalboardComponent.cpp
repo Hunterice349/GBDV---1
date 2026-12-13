@@ -90,7 +90,7 @@ juce::StringArray parameterIds(int index)
     };
     if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
-    if (index == 2) return { "chorusMode", "chorusRate", "chorusDepth", "chorusTone", "chorusWidth", "chorusMix" };
+    if (index == 2) return { "chorusRate", "chorusDepth", "chorusTone", "chorusWidth", "chorusMix" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
         "cabMicBlend", "cabMicPosition", "cabLevel",
@@ -112,7 +112,7 @@ juce::StringArray parameterNames(int index)
 {
     if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
-    if (index == 2) return { "MODE", "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX" };
+    if (index == 2) return { "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
         "MIC BLEND", "MIC POSITION", "LEVEL",
@@ -974,6 +974,30 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         }
     }
 
+    if (effectIndex == 2 && !owner.modularRack)
+    {
+        const auto* mode = owner.processorRef.getParameterState()
+            .getRawParameterValue("chorusMode");
+        const bool tremolo = mode != nullptr
+            && mode->load(std::memory_order_relaxed) >= 0.5f;
+        const auto modeBounds = juce::Rectangle<float>(
+            b.getRight() - 73.0f, b.getY() + 8.0f, 66.0f, 20.0f);
+        g.setColour(juce::Colours::black.withAlpha(0.78f));
+        g.fillRoundedRectangle(modeBounds.translated(0.0f, 1.5f), 4.0f);
+        g.setGradientFill(juce::ColourGradient(
+            tremolo ? juce::Colour(0xff7c343b) : juce::Colour(0xff286b70),
+            modeBounds.getTopLeft(),
+            tremolo ? juce::Colour(0xff35171e) : juce::Colour(0xff102b31),
+            modeBounds.getBottomRight(), false));
+        g.fillRoundedRectangle(modeBounds, 4.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.66f));
+        g.drawRoundedRectangle(modeBounds, 4.0f, 0.8f);
+        g.setColour(juce::Colours::white);
+        g.setFont(juce::Font(juce::FontOptions(10.2f).withStyle("Bold")));
+        g.drawFittedText(tremolo ? "TREMOLO" : "CHORUS",
+            modeBounds.toNearestInt().reduced(2, 1), juce::Justification::centred, 1);
+    }
+
     // Compact physical bypass switch for every non-specialized pedal tile.
     if (!owner.modularRack)
     {
@@ -1170,6 +1194,24 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     }
     if (!owner.modularRack)
     {
+        if (effectIndex == 2)
+        {
+            const auto bounds = getLocalBounds().toFloat().reduced(3.0f);
+            const auto modeBounds = juce::Rectangle<float>(
+                bounds.getRight() - 73.0f, bounds.getY() + 8.0f, 66.0f, 20.0f);
+            if (modeBounds.expanded(3.0f).contains(e.position))
+            {
+                if (auto* mode = owner.processorRef.getParameterState().getParameter("chorusMode"))
+                {
+                    mode->beginChangeGesture();
+                    mode->setValueNotifyingHost(mode->getValue() < 0.5f ? 1.0f : 0.0f);
+                    mode->endChangeGesture();
+                }
+                repaint();
+                return;
+            }
+        }
+
         if (getGenericFootswitchBounds().expanded(4.0f).contains(e.position))
         {
             const bool wasInserted = owner.processorRef.isEffectInChain(effectIndex);
