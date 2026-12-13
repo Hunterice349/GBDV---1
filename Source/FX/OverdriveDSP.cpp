@@ -210,9 +210,11 @@ void OverdriveDSP::processBlock(
                 continue;
 
             const auto dry = finiteOrZero(channels[channel][sample]);
-            // Evaluate the nonlinear curve at the previous and current input
-            // samples, then interpolate between them without allocating memory.
-            // This smooths the sample-to-sample transition but is not true oversampling.
+            // Two-times midpoint evaluation of the nonlinear stage. The
+            // interpolated half-step is processed before the current sample,
+            // reducing abrupt sample-to-sample changes without audio-thread
+            // allocation. This is a lightweight 2x approximation, not a
+            // claim of a fully band-limited oversampling filter.
             // The sweepable mid band shapes the signal before clipping.
             const float preBoost = boostEnabledState && boostPreState ? boost : 1.0f;
             const float postClipBoost = boostEnabledState && !boostPreState ? boost : 1.0f;
@@ -223,10 +225,11 @@ void OverdriveDSP::processBlock(
             const float preShaped = preBoosted + midBand * (mid - 1.0f);
 
             const auto previous = finiteOrZero(previousInput[channel]);
-            const auto shapedA = std::tanh(previous * drive) / normalisation;
-            const auto shapedB = std::tanh(preShaped * drive) / normalisation;
+            const auto midpoint = 0.5f * (previous + preShaped);
+            const auto shapedMid = std::tanh(midpoint * drive) / normalisation;
+            const auto shapedCurrent = std::tanh(preShaped * drive) / normalisation;
             previousInput[channel] = preShaped;
-            const auto shaped = 0.5f * (shapedA + shapedB);
+            const auto shaped = 0.5f * (shapedMid + shapedCurrent);
 
             toneState[channel] += toneAlpha * (shaped - toneState[channel]);
             const auto highPass = toneState[channel] - previousToneInput[channel]
