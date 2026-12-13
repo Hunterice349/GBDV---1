@@ -21,7 +21,7 @@ jobs:
         include:
           - platform: Linux x64 VST3
             os: ubuntu-24.04
-          - platform: macOS universal VST3 and AU
+          - platform: macOS VST3 and AU
             os: macos-15
     runs-on: ${{ matrix.os }}
 
