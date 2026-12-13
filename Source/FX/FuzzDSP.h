@@ -6,6 +6,7 @@ class FuzzDSP final
 {
 public:
     enum class TransistorModel { germanium = 0, silicon = 1 };
+    enum class CircuitModel { fuzzFace = 0, bigMuff = 1 };
 
     struct Parameters
     {
@@ -15,6 +16,7 @@ public:
         float mix = 1.0f;
         bool enabled = true;
         TransistorModel transistorModel = TransistorModel::germanium;
+        CircuitModel circuitModel = CircuitModel::fuzzFace;
     };
 
     void prepare(double sampleRate, int maximumChannels) noexcept;
@@ -41,6 +43,13 @@ private:
         float previousOutput = 0.0f, outputHighPass = 0.0f;
     };
 
+    struct BigMuffState
+    {
+        float oversampleInput = 0.0f;
+        float previousInput = 0.0f, inputHighPass = 0.0f;
+        float toneLowPass = 0.0f;
+    };
+
     struct ModelSpec
     {
         float q1Gain = 1.0f, q2Gain = 1.0f;
@@ -55,13 +64,16 @@ private:
     static float highPass(float, float, float, float) noexcept;
     static float transistorStage(float, float, float, float, float) noexcept;
     float processModel(float, ModelState&, const ModelSpec&, float, float) noexcept;
+    float processBigMuff(float, BigMuffState&, float, float) noexcept;
 
     double currentSampleRate = 44100.0;
     int channelLimit = 2, rampLength = 882;
     float inputHighPassCoefficient = 0.0f, interstageHighPassCoefficient = 0.0f;
     float outputHighPassCoefficient = 0.0f, germaniumInputLowPass = 0.0f, siliconInputLowPass = 0.0f;
+    float bigMuffToneCoefficient = 0.0f;
     float envelopeAttack = 0.0f, envelopeReleaseGermanium = 0.0f, envelopeReleaseSilicon = 0.0f;
-    SmoothedValue fuzzAmount, outputGain, wetMix, siliconBlend;
+    SmoothedValue fuzzAmount, outputGain, wetMix, siliconBlend, bigMuffBlend, bigMuffTone;
     ModelState germaniumState[2] {}, siliconState[2] {};
+    BigMuffState bigMuffState[2] {};
 };
 } // namespace ufx
