@@ -2149,45 +2149,79 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.setColour(screenAccent.withAlpha(0.68f));
     g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
 
-    // Patch leads connect the physical pedal tiles to the amp/cab endpoint,
-    // giving the screen a clear BIAS-style signal-chain reading.
+    // Patch leads follow the actual processor order. The pedal grid is
+    // serpentine, so row transitions stay on the same side and never cross
+    // the other pedals. Cables are painted underneath the pedal tiles.
     const auto cableEffectOrder = processorRef.getEffectOrder();
     juce::Array<juce::Rectangle<float>> activePedals;
     for (const int effect : cableEffectOrder)
         if (processorRef.isEffectInChain(effect))
-            activePedals.add(tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat());
+        {
+            const auto tileBounds = tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat();
+            if (!tileBounds.isEmpty())
+                activePedals.add(tileBounds);
+        }
+
+    const float cableWidth = juce::jlimit(3.0f, 6.0f,
+        static_cast<float>(getWidth()) / 150.0f);
+    const auto drawPatchLead = [&g, cableWidth]
+        (juce::Point<float> from, juce::Point<float> to, bool vertical)
+    {
+        juce::Path lead;
+        lead.startNewSubPath(from);
+        if (vertical)
+        {
+            const float bend = juce::jmax(5.0f, std::abs(to.y - from.y) * 0.48f);
+            lead.cubicTo(from.x, from.y + bend, to.x, to.y - bend, to.x, to.y);
+        }
+        else
+        {
+            const float bend = juce::jmax(5.0f, std::abs(to.x - from.x) * 0.48f);
+            const float direction = to.x > from.x ? 1.0f : -1.0f;
+            lead.cubicTo(from.x + direction * bend, from.y,
+                         to.x - direction * bend, to.y, to.x, to.y);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.82f));
+        g.strokePath(lead, juce::PathStrokeType(cableWidth + 2.4f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xff17191d));
+        g.strokePath(lead, juce::PathStrokeType(cableWidth,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xff858b91).withAlpha(0.62f));
+        g.strokePath(lead, juce::PathStrokeType(juce::jmax(0.8f, cableWidth * 0.19f),
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        const float plugRadius = cableWidth * 1.15f;
+        for (const auto point : { from, to })
+        {
+            g.setColour(juce::Colours::black.withAlpha(0.88f));
+            g.fillEllipse(point.x - plugRadius, point.y - plugRadius,
+                          plugRadius * 2.0f, plugRadius * 2.0f);
+            g.setColour(juce::Colour(0xff777e85));
+            g.drawEllipse(point.x - plugRadius * 0.72f, point.y - plugRadius * 0.72f,
+                          plugRadius * 1.44f, plugRadius * 1.44f,
+                          juce::jmax(0.8f, cableWidth * 0.20f));
+        }
+    };
+
     for (int i = 0; i + 1 < activePedals.size(); ++i)
     {
-        const auto from = activePedals.getReference(i);
-        const auto to = activePedals.getReference(i + 1);
-        juce::Path cable;
-        cable.startNewSubPath(from.getRight() - 1.0f, from.getCentreY());
-        cable.cubicTo(from.getRight() + 10.0f, from.getCentreY() + 10.0f,
-                      to.getX() - 10.0f, to.getCentreY() - 10.0f,
-                      to.getX() + 1.0f, to.getCentreY());
-        g.setColour(juce::Colours::black.withAlpha(0.92f));
-        g.strokePath(cable, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved,
-                                                  juce::PathStrokeType::rounded));
-        g.setColour(screenAccent.withAlpha(0.82f));
-        g.strokePath(cable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
-                                                  juce::PathStrokeType::rounded));
+        const auto fromBounds = activePedals.getReference(i);
+        const auto toBounds = activePedals.getReference(i + 1);
+        const bool nextRow = std::abs(fromBounds.getCentreY() - toBounds.getCentreY())
+            > fromBounds.getHeight() * 0.5f;
+        if (nextRow)
+            drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() - 1.0f },
+                          { toBounds.getCentreX(), toBounds.getY() + 1.0f }, true);
+        else if (toBounds.getCentreX() > fromBounds.getCentreX())
+            drawPatchLead({ fromBounds.getRight() - 1.0f, fromBounds.getCentreY() },
+                          { toBounds.getX() + 1.0f, toBounds.getCentreY() }, false);
+        else
+            drawPatchLead({ fromBounds.getX() + 1.0f, fromBounds.getCentreY() },
+                          { toBounds.getRight() - 1.0f, toBounds.getCentreY() }, false);
     }
+
     auto cab = cabinetBounds.toFloat();
-    if (!activePedals.isEmpty() && !cab.isEmpty())
-    {
-        const auto last = activePedals.getLast();
-        juce::Path outputCable;
-        outputCable.startNewSubPath(last.getRight() - 1.0f, last.getCentreY());
-        outputCable.cubicTo(last.getRight() + 12.0f, last.getCentreY() + 8.0f,
-                            cab.getX() - 12.0f, cab.getCentreY(),
-                            cab.getX() + 1.0f, cab.getCentreY());
-        g.setColour(juce::Colours::black.withAlpha(0.92f));
-        g.strokePath(outputCable, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved,
-                                                        juce::PathStrokeType::rounded));
-        g.setColour(screenAccent.withAlpha(0.82f));
-        g.strokePath(outputCable, juce::PathStrokeType(1.25f, juce::PathStrokeType::curved,
-                                                        juce::PathStrokeType::rounded));
-    }
     if (!cab.isEmpty())
     {
         g.setColour(juce::Colours::black.withAlpha(0.76f));
@@ -2644,11 +2678,14 @@ void GBDVPedalboardComponent::resized()
             }
 
             const int row = position / columns;
-            const int column = position % columns;
+            const int signalColumn = position % columns;
             const int itemsInRow = juce::jmin(columns, activeCount - row * columns);
             const int rowWidth = itemsInRow * tileSize + juce::jmax(0, itemsInRow - 1) * gap;
             const int rowOriginX = content.getCentreX() - rowWidth / 2;
-            tile->setBounds(rowOriginX + column * (tileSize + gap),
+            // Serpentine layout keeps physical neighbours adjacent in signal order.
+            const int visualColumn = (row & 1) != 0
+                ? itemsInRow - 1 - signalColumn : signalColumn;
+            tile->setBounds(rowOriginX + visualColumn * (tileSize + gap),
                             originY + row * (tileSize + gap),
                             tileSize, tileSize);
             tile->setVisible(true);
