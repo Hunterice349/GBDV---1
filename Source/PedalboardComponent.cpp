@@ -379,21 +379,27 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 const float value = parameter != nullptr ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
                 const auto knob = getDriveKnobBounds(i);
                 const float d = knob.getWidth();
-                g.setColour(juce::Colours::black.withAlpha(0.78f));
-                g.fillEllipse(knob.expanded(d * 0.10f).translated(0.0f, d * 0.05f));
-                g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff5f7f8),
-                    knob.getTopLeft(), juce::Colour(0xff87919a), knob.getBottomRight(), false));
+                // Archive-faithful black control caps: the supplied Drive.png
+                // already defines the original black knob positions and scale.
+                // Keep the artwork visible and add only a restrained 3D black
+                // hardware finish instead of the former silver replacement.
+                g.setColour(juce::Colours::black.withAlpha(0.92f));
+                g.fillEllipse(knob.expanded(d * 0.105f).translated(0.0f, d * 0.065f));
+                g.setGradientFill(juce::ColourGradient(juce::Colour(0xff34383c),
+                    knob.getTopLeft(), juce::Colour(0xff050607), knob.getBottomRight(), false));
                 g.fillEllipse(knob);
-                g.setColour(juce::Colour(0xfffbfcfd).withAlpha(0.94f));
+                g.setColour(juce::Colour(0xff747b80).withAlpha(0.72f));
                 g.drawEllipse(knob.reduced(d * 0.025f), juce::jmax(0.7f, d * 0.025f));
+                g.setColour(juce::Colours::white.withAlpha(0.10f));
+                g.drawEllipse(knob.reduced(d * 0.075f), juce::jmax(0.5f, d * 0.018f));
                 for (int tooth = 0; tooth < 24; ++tooth)
                 {
                     const float a = juce::MathConstants<float>::twoPi * static_cast<float>(tooth) / 24.0f;
-                    g.setColour(juce::Colours::white.withAlpha(tooth % 2 == 0 ? 0.30f : 0.08f));
-                    g.drawLine(knob.getCentreX() + std::cos(a) * d * 0.39f,
-                        knob.getCentreY() + std::sin(a) * d * 0.39f,
+                    g.setColour(juce::Colours::white.withAlpha(tooth % 2 == 0 ? 0.13f : 0.035f));
+                    g.drawLine(knob.getCentreX() + std::cos(a) * d * 0.40f,
+                        knob.getCentreY() + std::sin(a) * d * 0.40f,
                         knob.getCentreX() + std::cos(a) * d * 0.46f,
-                        knob.getCentreY() + std::sin(a) * d * 0.46f, juce::jmax(0.5f, d * 0.025f));
+                        knob.getCentreY() + std::sin(a) * d * 0.46f, juce::jmax(0.5f, d * 0.022f));
                 }
                 const float angle = -2.35f + value * 4.70f;
                 const auto centre = knob.getCentre();
