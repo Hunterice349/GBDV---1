@@ -647,12 +647,15 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         drawLiveKnob(0.19f, "fuzzDrive");
         drawLiveKnob(0.81f, "fuzzLevel");
 
-        // The Germanium / Silicon selector remains a separate live overlay.
+        // Three-position circuit selector: Germanium Fuzz Face, Silicon Fuzz Face,
+        // and Big Muff-inspired topology. Parameter automation and the switch
+        // share the same APVTS choice value.
         const auto modelSwitch = getFuzzModelSwitchBounds();
         const auto* transistorMode = owner.processorRef.getParameterState()
             .getRawParameterValue("fuzzTransistor");
-        const bool siliconMode = transistorMode != nullptr
-            && transistorMode->load(std::memory_order_relaxed) >= 0.5f;
+        const int voiceIndex = transistorMode != nullptr
+            ? juce::jlimit(0, 2, static_cast<int>(std::round(
+                transistorMode->load(std::memory_order_relaxed)))) : 0;
         const auto track = modelSwitch.reduced(modelSwitch.getWidth() * 0.30f,
                                                 modelSwitch.getHeight() * 0.20f);
         g.setColour(juce::Colours::black.withAlpha(0.78f));
@@ -662,7 +665,8 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.setColour(juce::Colour(0xff28373a));
         g.fillRoundedRectangle(track, track.getHeight() * 0.5f);
         const float toggleSize = track.getHeight() * 0.82f;
-        const float toggleX = siliconMode ? track.getRight() - toggleSize : track.getX();
+        const float toggleX = track.getX()
+            + (track.getWidth() - toggleSize) * (static_cast<float>(voiceIndex) * 0.5f);
         const auto toggle = juce::Rectangle<float>(toggleSize, toggleSize)
             .withCentre({ toggleX + toggleSize * 0.5f, track.getCentreY() });
         g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f3ed),
@@ -670,11 +674,14 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.fillEllipse(toggle);
         g.setColour(juce::Colour(0xffe8f4ee));
         g.setFont(juce::Font(juce::FontOptions(juce::jmax(5.5f, d * 0.042f)).withStyle("Bold")));
-        g.drawFittedText("GE", juce::Rectangle<float>(face.getX() + d * 0.08f,
-            modelSwitch.getY(), d * 0.16f, modelSwitch.getHeight()).toNearestInt(),
+        g.drawFittedText("GE", juce::Rectangle<float>(face.getX() + d * 0.035f,
+            modelSwitch.getY(), d * 0.15f, modelSwitch.getHeight()).toNearestInt(),
             juce::Justification::centred, 1);
-        g.drawFittedText("SI", juce::Rectangle<float>(face.getRight() - d * 0.24f,
-            modelSwitch.getY(), d * 0.16f, modelSwitch.getHeight()).toNearestInt(),
+        g.drawFittedText("SI", juce::Rectangle<float>(face.getCentreX() - d * 0.075f,
+            modelSwitch.getY(), d * 0.15f, modelSwitch.getHeight()).toNearestInt(),
+            juce::Justification::centred, 1);
+        g.drawFittedText("BM", juce::Rectangle<float>(face.getRight() - d * 0.185f,
+            modelSwitch.getY(), d * 0.15f, modelSwitch.getHeight()).toNearestInt(),
             juce::Justification::centred, 1);
 
         // Softly animate the jewel already present in the photo.
@@ -1092,7 +1099,9 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     if(effectIndex==1&&!owner.modularRack){
         if(getFuzzModelSwitchBounds().expanded(3).contains(e.position)){
             if(auto* p=owner.processorRef.getParameterState().getParameter("fuzzTransistor")){
-                p->beginChangeGesture();p->setValueNotifyingHost(p->getValue()<.5f?1.0f:0.0f);p->endChangeGesture();}
+                const float current = p->getValue();
+                const float next = current < 0.25f ? 0.5f : (current < 0.75f ? 1.0f : 0.0f);
+                p->beginChangeGesture();p->setValueNotifyingHost(next);p->endChangeGesture();}
             repaint();return;}
         if(getFuzzFootswitchBounds().expanded(3).contains(e.position)){
             // The pedal's own footswitch controls the chain slot bypass. If the
