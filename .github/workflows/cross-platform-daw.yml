@@ -45,10 +45,9 @@ jobs:
           python3 -m venv .venv
           . .venv/bin/activate
           python -m pip install --disable-pip-version-check Pillow==11.1.0
-          echo "Python3_EXECUTABLE=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
 
       - name: Configure CMake
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
 
       - name: Build DAW plug-in formats and DSP tests
         run: cmake --build build --config Release --parallel 2
