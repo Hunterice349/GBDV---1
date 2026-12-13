@@ -160,6 +160,8 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     const auto boost = clampFinite(parameters.boostDb, 0.0f, 18.0f, 0.0f);
     const auto midFrequency = clampFinite(parameters.midFrequencyHz, 200.0f, 2500.0f, 900.0f);
     const auto gate = clampFinite(parameters.gate, 0.0f, 100.0f, 0.0f) * 0.01f;
+    boostEnabledState = parameters.boostEnabled;
+    boostPreState = parameters.boostPre;
     constexpr float octaveWidth = 1.41421356f;
     const auto midLowCutoff = std::max(20.0f, midFrequency / octaveWidth);
     const auto midHighCutoff = std::min(static_cast<float>(currentSampleRate * 0.45),
@@ -212,8 +214,8 @@ void OverdriveDSP::processBlock(
             // samples, then interpolate between them without allocating memory.
             // This smooths the sample-to-sample transition but is not true oversampling.
             // The sweepable mid band shapes the signal before clipping.
-            const float preBoost = parameters.boostEnabled && parameters.boostPre ? boost : 1.0f;
-            const float postClipBoost = parameters.boostEnabled && !parameters.boostPre ? boost : 1.0f;
+            const float preBoost = boostEnabledState && boostPreState ? boost : 1.0f;
+            const float postClipBoost = boostEnabledState && !boostPreState ? boost : 1.0f;
             const float preBoosted = dry * preBoost;
             preMidLowState[channel] += midLowAlpha * (preBoosted - preMidLowState[channel]);
             preMidHighState[channel] += midAlpha * (preBoosted - preMidHighState[channel]);
