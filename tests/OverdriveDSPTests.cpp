@@ -197,7 +197,7 @@ void testDriveAndToneControlsProduceDistinctResponses()
     require(toneDifference > 0.1, "Tone knob must alter the filtered response");
 }
 
-void testPostMixBassAndTrebleAlsoShapeTheCleanBlend()
+void testPostClipBassAndTrebleShapeTheWetSignal()
 {
     constexpr int n = 4096;
     std::vector<float> flat(n), shaped(n);
@@ -209,7 +209,7 @@ void testPostMixBassAndTrebleAlsoShapeTheCleanBlend()
     clean.prepare(48000.0, 1); eq.prepare(48000.0, 1);
     ufx::OverdriveDSP::Parameters a;
     a.driveDb = 24.0f; a.tone = 0.65f; a.levelDb = 0.0f;
-    a.mix = 0.0f; a.enabled = true;
+    a.mix = 1.0f; a.enabled = true;
     auto b = a; b.bassDb = 9.0f; b.trebleDb = -6.0f;
     clean.setParameters(a); eq.setParameters(b);
     float* ca[] { flat.data() }; float* ea[] { shaped.data() };
@@ -219,7 +219,7 @@ void testPostMixBassAndTrebleAlsoShapeTheCleanBlend()
         difference += std::abs(static_cast<double>(
             flat[static_cast<std::size_t>(i)] - shaped[static_cast<std::size_t>(i)]));
     require(difference > 1.0,
-        "Post-mix Bass/Treble shelves must also affect the clean signal");
+        "Post-clipping Bass/Treble shelves must shape the wet signal");
 }
 
 void testBoostPreAndPostClippingRoutesAreDistinct()
@@ -307,7 +307,7 @@ int main()
     testSilentInputRemainsSilent();
     testStereoChannelsDoNotLeakIntoEachOther();
     testDriveAndToneControlsProduceDistinctResponses();
-    testPostMixBassAndTrebleAlsoShapeTheCleanBlend();
+    testPostClipBassAndTrebleShapeTheWetSignal();
     testBoostPreAndPostClippingRoutesAreDistinct();
     testProcessingIsIndependentOfHostBlockSplits();
 
