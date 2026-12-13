@@ -76,6 +76,14 @@ void testModelIdBounds()
     require(!gbdv::instance::append(state, "", nullptr), "reject empty model ID");
     require(!gbdv::instance::append(state, "pedal.id.that.is.deliberately.longer.than.the.fixed.storage.buffer",
                                     nullptr), "reject overlong model ID");
+
+    gbdv::instance::ProjectState corrupted;
+    corrupted.count = 1;
+    corrupted.nextInstanceId = 2;
+    corrupted.pedals[0].instanceId = 1;
+    corrupted.pedals[0].modelId.fill('x');
+    require(!gbdv::instance::isValid(corrupted),
+            "reject model IDs without a terminating null byte");
 }
 }
 
