@@ -99,11 +99,15 @@ void OverdriveDSP::prepare(double sampleRate, int maximumChannels) noexcept
     midGain.reset(1.0f);
     trebleGain.reset(1.0f);
     boostGain.reset(1.0f);
+    midBandLowCoefficient.reset(static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * (900.0 / 1.41421356) / currentSampleRate)));
     midBandCoefficient.reset(static_cast<float>(1.0 - std::exp(
-        -2.0 * 3.14159265358979323846 * 900.0 / currentSampleRate)));
+        -2.0 * 3.14159265358979323846 * (900.0 * 1.41421356) / currentSampleRate)));
     gateAmount.reset(0.0f);
     lowBandCoefficient = static_cast<float>(1.0 - std::exp(
         -2.0 * 3.14159265358979323846 * 180.0 / currentSampleRate));
+    postHighPassCoefficient = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 3000.0 / currentSampleRate));
     gateAttackCoefficient = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.005)));
     gateReleaseCoefficient = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.120)));
     reset();
@@ -117,8 +121,10 @@ void OverdriveDSP::reset() noexcept
         previousToneInput[channel] = 0.0f;
         previousHighPassOutput[channel] = 0.0f;
         toneState[channel] = 0.0f;
+        preMidLowState[channel] = 0.0f;
+        preMidHighState[channel] = 0.0f;
         lowBandState[channel] = 0.0f;
-        midBandState[channel] = 0.0f;
+        postHighState[channel] = 0.0f;
         gateEnvelope[channel] = 0.0f;
         gateGain[channel] = 1.0f;
     }
@@ -154,12 +160,19 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     const auto boost = clampFinite(parameters.boostDb, 0.0f, 18.0f, 0.0f);
     const auto midFrequency = clampFinite(parameters.midFrequencyHz, 200.0f, 2500.0f, 900.0f);
     const auto gate = clampFinite(parameters.gate, 0.0f, 100.0f, 0.0f) * 0.01f;
+    constexpr float octaveWidth = 1.41421356f;
+    const auto midLowCutoff = std::max(20.0f, midFrequency / octaveWidth);
+    const auto midHighCutoff = std::min(static_cast<float>(currentSampleRate * 0.45),
+                                        midFrequency * octaveWidth);
+    const auto midLowAlpha = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * midLowCutoff / currentSampleRate));
     const auto midAlpha = static_cast<float>(1.0 - std::exp(
-        -2.0 * 3.14159265358979323846 * midFrequency / currentSampleRate));
+        -2.0 * 3.14159265358979323846 * midHighCutoff / currentSampleRate));
     bassGain.setTarget(decibelsToGain(bass), rampLength);
     midGain.setTarget(decibelsToGain(mid), rampLength);
     trebleGain.setTarget(decibelsToGain(treble), rampLength);
     boostGain.setTarget(decibelsToGain(parameters.boostEnabled ? boost : 0.0f), rampLength);
+    midBandLowCoefficient.setTarget(std::clamp(midLowAlpha, 0.0f, 1.0f), rampLength);
     midBandCoefficient.setTarget(std::clamp(midAlpha, 0.0f, 1.0f), rampLength);
     gateAmount.setTarget(gate, rampLength);
 }
@@ -185,6 +198,7 @@ void OverdriveDSP::processBlock(
         const auto treble = trebleGain.next();
         const auto boost = boostGain.next();
         const auto midAlpha = midBandCoefficient.next();
+        const auto midLowAlpha = midBandLowCoefficient.next();
         const auto gate = gateAmount.next();
         const auto normalisation = std::max(std::tanh(drive), 1.0e-4f);
 
@@ -197,27 +211,38 @@ void OverdriveDSP::processBlock(
             // Evaluate the nonlinear curve at the previous and current input
             // samples, then interpolate between them without allocating memory.
             // This smooths the sample-to-sample transition but is not true oversampling.
+            // The sweepable mid band shapes the signal before clipping.
+            const float preBoost = parameters.boostEnabled && parameters.boostPre ? boost : 1.0f;
+            const float postClipBoost = parameters.boostEnabled && !parameters.boostPre ? boost : 1.0f;
+            const float preBoosted = dry * preBoost;
+            preMidLowState[channel] += midLowAlpha * (preBoosted - preMidLowState[channel]);
+            preMidHighState[channel] += midAlpha * (preBoosted - preMidHighState[channel]);
+            const float midBand = preMidHighState[channel] - preMidLowState[channel];
+            const float preShaped = preBoosted + midBand * (mid - 1.0f);
+
             const auto previous = finiteOrZero(previousInput[channel]);
             const auto shapedA = std::tanh(previous * drive) / normalisation;
-            const auto shapedB = std::tanh(dry * drive) / normalisation;
-            previousInput[channel] = dry;
+            const auto shapedB = std::tanh(preShaped * drive) / normalisation;
+            previousInput[channel] = preShaped;
             const auto shaped = 0.5f * (shapedA + shapedB);
 
             toneState[channel] += toneAlpha * (shaped - toneState[channel]);
-
             const auto highPass = toneState[channel] - previousToneInput[channel]
                 + dcBlockCoefficient * previousHighPassOutput[channel];
-
             previousToneInput[channel] = toneState[channel];
             previousHighPassOutput[channel] = finiteOrZero(highPass);
 
-            const float shapedSignal = previousHighPassOutput[channel];
-            lowBandState[channel] += lowBandCoefficient * (shapedSignal - lowBandState[channel]);
-            midBandState[channel] += midAlpha * (shapedSignal - midBandState[channel]);
+            // Post-clipping boost affects the driven branch before clean blend.
+            const float wet = previousHighPassOutput[channel] * postClipBoost;
+            const float mixed = dry + (wet - dry) * mix;
+
+            // Bass and Treble shelves are post-mix, so they also shape clean audio.
+            lowBandState[channel] += lowBandCoefficient * (mixed - lowBandState[channel]);
+            postHighState[channel] += postHighPassCoefficient * (mixed - postHighState[channel]);
             const float lowBand = lowBandState[channel];
-            const float midBand = midBandState[channel] - lowBand;
-            const float highBand = shapedSignal - midBandState[channel];
-            const float equalised = lowBand * bass + midBand * mid + highBand * treble;
+            const float highBand = mixed - postHighState[channel];
+            const float equalised = mixed + lowBand * (bass - 1.0f)
+                + highBand * (treble - 1.0f);
 
             const float magnitude = std::abs(dry);
             const float envCoefficient = magnitude > gateEnvelope[channel]
@@ -230,8 +255,7 @@ void OverdriveDSP::processBlock(
                 ? gateAttackCoefficient : gateReleaseCoefficient;
             gateGain[channel] += gateCoefficient * (gateTarget - gateGain[channel]);
 
-            const auto wet = equalised * boost * gateGain[channel] * level;
-            const auto output = dry + (wet - dry) * mix;
+            const auto output = equalised * gateGain[channel] * level;
 
             channels[channel][sample] = std::isfinite(output)
                 ? std::clamp(output, -maximumSafeOutput, maximumSafeOutput)

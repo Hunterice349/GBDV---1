@@ -17,6 +17,7 @@ public:
         float bassDb = 0.0f, midDb = 0.0f, trebleDb = 0.0f;
         float boostDb = 0.0f, midFrequencyHz = 900.0f, gate = 0.0f;
         bool boostEnabled = false;
+        bool boostPre = false;
     };
 
     void prepare(double sampleRate, int maximumChannels) noexcept;
@@ -52,9 +53,12 @@ private:
     SmoothedValue toneCoefficient;
     SmoothedValue outputGain;
     SmoothedValue wetMix;
-    SmoothedValue bassGain, midGain, trebleGain, boostGain, midBandCoefficient, gateAmount;
-    float lowBandCoefficient = 0.0f, gateAttackCoefficient = 0.0f, gateReleaseCoefficient = 0.0f;
-    float lowBandState[2] {}, midBandState[2] {}, gateEnvelope[2] {};
+    SmoothedValue bassGain, midGain, trebleGain, boostGain;
+    SmoothedValue midBandCoefficient, midBandLowCoefficient, gateAmount;
+    float lowBandCoefficient = 0.0f, postHighPassCoefficient = 0.0f;
+    float gateAttackCoefficient = 0.0f, gateReleaseCoefficient = 0.0f;
+    float preMidLowState[2] {}, preMidHighState[2] {};
+    float lowBandState[2] {}, postHighState[2] {}, gateEnvelope[2] {};
     float gateGain[2] { 1.0f, 1.0f };
 
     float previousInput[2] {};

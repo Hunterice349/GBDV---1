@@ -180,6 +180,57 @@ void testDriveAndToneControlsProduceDistinctResponses()
     require(toneDifference > 0.1, "Tone knob must alter the filtered response");
 }
 
+void testPostMixBassAndTrebleAlsoShapeTheCleanBlend()
+{
+    constexpr int n = 4096;
+    std::vector<float> flat(n), shaped(n);
+    for (int i = 0; i < n; ++i)
+        flat[static_cast<std::size_t>(i)] = shaped[static_cast<std::size_t>(i)]
+            = 0.25f * std::sin(2.0f * 3.14159265f * 120.0f
+                * static_cast<float>(i) / 48000.0f);
+    ufx::OverdriveDSP clean, eq;
+    clean.prepare(48000.0, 1); eq.prepare(48000.0, 1);
+    ufx::OverdriveDSP::Parameters a;
+    a.driveDb = 24.0f; a.tone = 0.65f; a.levelDb = 0.0f;
+    a.mix = 0.0f; a.enabled = true;
+    auto b = a; b.bassDb = 9.0f; b.trebleDb = -6.0f;
+    clean.setParameters(a); eq.setParameters(b);
+    float* ca[] { flat.data() }; float* ea[] { shaped.data() };
+    clean.processBlock(ca, 1, n); eq.processBlock(ea, 1, n);
+    double difference = 0.0;
+    for (int i = 1024; i < n; ++i)
+        difference += std::abs(static_cast<double>(
+            flat[static_cast<std::size_t>(i)] - shaped[static_cast<std::size_t>(i)]));
+    require(difference > 1.0,
+        "Post-mix Bass/Treble shelves must also affect the clean signal");
+}
+
+void testBoostPreAndPostClippingRoutesAreDistinct()
+{
+    constexpr int n = 4096;
+    std::vector<float> pre(n), post(n);
+    for (int i = 0; i < n; ++i)
+        pre[static_cast<std::size_t>(i)] = post[static_cast<std::size_t>(i)]
+            = 0.2f * std::sin(2.0f * 3.14159265f * 330.0f
+                * static_cast<float>(i) / 48000.0f);
+    ufx::OverdriveDSP a, b;
+    a.prepare(48000.0, 1); b.prepare(48000.0, 1);
+    ufx::OverdriveDSP::Parameters pa;
+    pa.driveDb = 24.0f; pa.tone = 0.65f; pa.levelDb = 0.0f;
+    pa.mix = 1.0f; pa.enabled = true; pa.boostDb = 12.0f;
+    pa.boostEnabled = true; pa.boostPre = true;
+    auto pb = pa; pb.boostPre = false;
+    a.setParameters(pa); b.setParameters(pb);
+    float* ap[] { pre.data() }; float* bp[] { post.data() };
+    a.processBlock(ap, 1, n); b.processBlock(bp, 1, n);
+    double difference = 0.0;
+    for (int i = 1024; i < n; ++i)
+        difference += std::abs(static_cast<double>(
+            pre[static_cast<std::size_t>(i)] - post[static_cast<std::size_t>(i)]));
+    require(difference > 0.1,
+        "Pre-clipping and post-clipping boost modes must sound different");
+}
+
 void testProcessingIsIndependentOfHostBlockSplits()
 {
     constexpr int n = 4096;
@@ -238,6 +289,8 @@ int main()
     testSilentInputRemainsSilent();
     testStereoChannelsDoNotLeakIntoEachOther();
     testDriveAndToneControlsProduceDistinctResponses();
+    testPostMixBassAndTrebleAlsoShapeTheCleanBlend();
+    testBoostPreAndPostClippingRoutesAreDistinct();
     testProcessingIsIndependentOfHostBlockSplits();
 
     std::cout << "All Overdrive DSP tests passed.\n";
