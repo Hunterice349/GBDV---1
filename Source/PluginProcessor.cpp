@@ -561,7 +561,8 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::ParameterID { "chorusEnabled", 1 }, "Chorus Enabled", true));
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { "chorusMode", 1 }, "AT-03 Modulation Mode",
-        juce::StringArray { "Chorus", "Tremolo" }, 0));
+        juce::StringArray { "Chorus", "Tremolo", "Flanger", "Phaser", "Vibrato",
+            "Phase", "Liquid", "Auto-Wah", "Slow Ring", "Lo-Bit" }, 0));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "clipInputGain", 1 }, "Hard Clip Input",
@@ -803,6 +804,9 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     for (auto& fuzzSlot : fuzzSlotDSPs)
         fuzzSlot.setParameters(fuzzParams);
 
+    const int selectedChorusMode = chorusModeParameter != nullptr
+        ? juce::jlimit(0, 9, static_cast<int>(std::lround(
+            chorusModeParameter->load(std::memory_order_relaxed)))) : 0;
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
@@ -811,7 +815,8 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
         chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
         chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
-        chorusModeParameter != nullptr && chorusModeParameter->load(std::memory_order_relaxed) >= 0.5f
+        false,
+        static_cast<ufx::ChorusDSP::Mode>(selectedChorusMode)
     };
     chorus.setParameters(chorusParams);
 
@@ -999,6 +1004,9 @@ void UniversalFXEngineAudioProcessor::processBlock(
     for (auto& fuzzSlot : fuzzSlotDSPs)
         fuzzSlot.setParameters(fuzzParams);
 
+    const int selectedChorusMode = chorusModeParameter != nullptr
+        ? juce::jlimit(0, 9, static_cast<int>(std::lround(
+            chorusModeParameter->load(std::memory_order_relaxed)))) : 0;
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
@@ -1007,7 +1015,8 @@ void UniversalFXEngineAudioProcessor::processBlock(
         chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
         chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
         chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
-        chorusModeParameter != nullptr && chorusModeParameter->load(std::memory_order_relaxed) >= 0.5f
+        false,
+        static_cast<ufx::ChorusDSP::Mode>(selectedChorusMode)
     };
     chorus.setParameters(chorusParams);
 

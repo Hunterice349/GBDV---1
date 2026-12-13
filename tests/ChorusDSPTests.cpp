@@ -203,9 +203,69 @@ void testExtremeSampleRateIsBounded()
         require(std::isfinite(sample), "Extreme sample rate must not destabilise stereo Chorus");
 }
 
+
+void testAllTenAT03ModesProcessSafely()
+{
+    const std::array<ufx::ChorusDSP::Mode, 10> modes {
+        ufx::ChorusDSP::Mode::chorus, ufx::ChorusDSP::Mode::tremolo,
+        ufx::ChorusDSP::Mode::flanger, ufx::ChorusDSP::Mode::phaser,
+        ufx::ChorusDSP::Mode::vibrato, ufx::ChorusDSP::Mode::phase,
+        ufx::ChorusDSP::Mode::liquid, ufx::ChorusDSP::Mode::autoWah,
+        ufx::ChorusDSP::Mode::slowRing, ufx::ChorusDSP::Mode::loBit
+    };
+
+    for (const auto mode : modes)
+    {
+        ufx::ChorusDSP dsp;
+        dsp.prepare(48000.0, 2);
+        dsp.setParameters({ 2.1f, 0.85f, 1.0f, 0.22f, 0.68f, 0.8f,
+                            true, false, mode });
+        std::vector<float> left(12000), right(12000);
+        for (std::size_t i = 0; i < left.size(); ++i)
+        {
+            const float sample = 0.32f * std::sin(6.28318530718f * 220.0f
+                * static_cast<float>(i) / 48000.0f);
+            left[i] = sample;
+            right[i] = sample * 0.83f;
+        }
+        const auto originalLeft = left;
+        float* channels[] { left.data(), right.data() };
+        dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+
+        float difference = 0.0f;
+        for (std::size_t i = 0; i < left.size(); ++i)
+        {
+            require(std::isfinite(left[i]) && std::isfinite(right[i]),
+                    "Every AT-03 mode must produce finite stereo output");
+            require(std::abs(left[i]) <= 16.0f && std::abs(right[i]) <= 16.0f,
+                    "Every AT-03 mode must keep output bounded");
+            difference = std::max(difference, std::abs(left[i] - originalLeft[i]));
+        }
+        require(difference > 1.0e-5f, "Every selectable AT-03 mode must process audio");
+    }
+}
+
+void testAT03ModeSwitchingAndMonoSafety()
+{
+    ufx::ChorusDSP dsp;
+    dsp.prepare(44100.0, 1);
+    std::vector<float> audio(8192, 0.2f);
+    float* channels[] { audio.data() };
+    for (int mode = 0; mode < 10; ++mode)
+    {
+        dsp.setParameters({ 1.7f, 0.7f, 0.8f, 0.15f, 0.6f, 0.5f,
+            true, false, static_cast<ufx::ChorusDSP::Mode>(mode) });
+        dsp.processBlock(channels, 1, static_cast<int>(audio.size()));
+        for (const auto sample : audio)
+            require(std::isfinite(sample), "Live AT-03 mode switching must remain finite");
+    }
+}
+
 int main()
 {
     testExtremeSampleRateIsBounded();
+    testAllTenAT03ModesProcessSafely();
+    testAT03ModeSwitchingAndMonoSafety();
 
     testZeroMixIsTransparent();
     testDisabledChorusIsTransparent();

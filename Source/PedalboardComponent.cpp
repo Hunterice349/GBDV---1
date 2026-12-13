@@ -90,7 +90,7 @@ juce::StringArray parameterIds(int index)
     };
     if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
-    if (index == 2) return { "chorusRate", "chorusDepth", "chorusTone", "chorusWidth", "chorusMix" };
+    if (index == 2) return { "chorusRate", "chorusDepth", "chorusTone", "chorusWidth", "chorusMix", "chorusFeedback" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
         "cabMicBlend", "cabMicPosition", "cabLevel",
@@ -112,7 +112,7 @@ juce::StringArray parameterNames(int index)
 {
     if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE", "TONE", "BODY", "PRESENCE" };
     if (index == 1) return { "FUZZ", "VOLUME", "TRANSISTOR" };
-    if (index == 2) return { "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX" };
+    if (index == 2) return { "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX", "FEEDBACK" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
         "MIC BLEND", "MIC POSITION", "LEVEL",
@@ -969,23 +969,29 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
     {
         const auto* mode = owner.processorRef.getParameterState()
             .getRawParameterValue("chorusMode");
-        const bool tremolo = mode != nullptr
-            && mode->load(std::memory_order_relaxed) >= 0.5f;
+        static const juce::StringArray modeNames {
+            "CHORUS", "TREMOLO", "FLANGER", "PHASER", "VIBRATO",
+            "PHASE", "LIQUID", "AUTO-WAH", "SLOW RING", "LO-BIT"
+        };
+        const int modeIndex = mode != nullptr
+            ? juce::jlimit(0, modeNames.size() - 1,
+                static_cast<int>(std::lround(mode->load(std::memory_order_relaxed)))) : 0;
         const auto modeBounds = juce::Rectangle<float>(
             b.getRight() - 73.0f, b.getY() + 8.0f, 66.0f, 20.0f);
+        const bool digitalMode = modeIndex == 8 || modeIndex == 9;
         g.setColour(juce::Colours::black.withAlpha(0.78f));
         g.fillRoundedRectangle(modeBounds.translated(0.0f, 1.5f), 4.0f);
         g.setGradientFill(juce::ColourGradient(
-            tremolo ? juce::Colour(0xff7c343b) : juce::Colour(0xff286b70),
+            digitalMode ? juce::Colour(0xff7c343b) : juce::Colour(0xff286b70),
             modeBounds.getTopLeft(),
-            tremolo ? juce::Colour(0xff35171e) : juce::Colour(0xff102b31),
+            digitalMode ? juce::Colour(0xff35171e) : juce::Colour(0xff102b31),
             modeBounds.getBottomRight(), false));
         g.fillRoundedRectangle(modeBounds, 4.0f);
         g.setColour(juce::Colours::white.withAlpha(0.66f));
         g.drawRoundedRectangle(modeBounds, 4.0f, 0.8f);
         g.setColour(juce::Colours::white);
-        g.setFont(juce::Font(juce::FontOptions(10.2f).withStyle("Bold")));
-        g.drawFittedText(tremolo ? "TREMOLO" : "CHORUS",
+        g.setFont(juce::Font(juce::FontOptions(9.4f).withStyle("Bold")));
+        g.drawFittedText(modeNames[modeIndex],
             modeBounds.toNearestInt().reduced(2, 1), juce::Justification::centred, 1);
     }
 
@@ -1191,8 +1197,14 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
             {
                 if (auto* mode = owner.processorRef.getParameterState().getParameter("chorusMode"))
                 {
+                    constexpr int modeCount = 10;
+                    const int currentMode = juce::jlimit(0, modeCount - 1,
+                        static_cast<int>(std::lround(mode->getValue()
+                            * static_cast<float>(modeCount - 1))));
+                    const int nextMode = (currentMode + 1) % modeCount;
                     mode->beginChangeGesture();
-                    mode->setValueNotifyingHost(mode->getValue() < 0.5f ? 1.0f : 0.0f);
+                    mode->setValueNotifyingHost(static_cast<float>(nextMode)
+                        / static_cast<float>(modeCount - 1));
                     mode->endChangeGesture();
                 }
                 repaint();

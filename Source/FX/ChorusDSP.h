@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <vector>
 
 namespace ufx
@@ -7,6 +8,12 @@ namespace ufx
 class ChorusDSP final
 {
 public:
+    enum class Mode : int
+    {
+        chorus = 0, tremolo, flanger, phaser, vibrato,
+        phase, liquid, autoWah, slowRing, loBit
+    };
+
     struct Parameters
     {
         float rateHz = 0.8f;
@@ -16,7 +23,8 @@ public:
         float tone = 0.7f;
         float width = 0.9f;
         bool enabled = true;
-        bool tremoloMode = false;
+        bool tremoloMode = false; // Legacy source compatibility.
+        Mode mode = Mode::chorus;
     };
 
     void prepare(double sampleRate, int maximumChannels);
@@ -46,9 +54,17 @@ private:
     int writePosition = 0;
     double lfoPhase = 0.0;
     double lfoIncrement = 0.0;
+    double sampleHoldPhase = 0.0;
+    Mode currentMode = Mode::chorus;
 
     std::vector<float> delayBuffers[2];
     float lowPassState[2] { 0.0f, 0.0f };
+    std::array<std::array<float, 6>, 2> allpassState {};
+    float phaserFeedbackState[2] { 0.0f, 0.0f };
+    float envelopeState[2] { 0.0f, 0.0f };
+    float wahLowState[2] { 0.0f, 0.0f };
+    float wahBandState[2] { 0.0f, 0.0f };
+    float heldSamples[2] { 0.0f, 0.0f };
 
     SmoothedValue rate;
     SmoothedValue depth;
@@ -56,6 +72,5 @@ private:
     SmoothedValue feedback;
     SmoothedValue tone;
     SmoothedValue width;
-    bool tremoloMode = false;
 };
 } // namespace ufx
