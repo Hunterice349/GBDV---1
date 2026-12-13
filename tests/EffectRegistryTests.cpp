@@ -66,12 +66,14 @@ void testStatusFilteringAndCapacity()
     std::array<const ufx::EffectDescriptor*, 32> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
             "Only Drive and Fuzz are marked tested");
-    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 0,
-            "No additional archived pedal may be marked implemented prematurely");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
+            "Only the single AT-03 multi-mode pedal may be marked implemented");
+    require(results[0]->id == "fx.mod.aitone-at03",
+            "The implemented modulation entry must be the archived AiTone AT-03 device");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
             "No archived pedal is currently marked in development");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 30,
-            "The other thirty archived devices must remain planned");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 29,
+            "The remaining twenty-nine archived devices must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
     require(ufx::searchEffects("", small) == small.size(),
