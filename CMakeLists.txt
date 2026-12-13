@@ -79,7 +79,7 @@ juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
         ${GBDV_OPTIMIZED_SKIN_FILES}
-        "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Drive/Drive.png",
+        "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Drive/Drive.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
 )
 
