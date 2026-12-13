@@ -1724,14 +1724,14 @@ void GBDVPedalboardComponent::addSelectedLibraryEffect()
     const int effect = getLibraryNavigationEffectIndex();
     if (effect < 0)
     {
-        libraryStatus.setText("NO AVAILABLE EFFECT HERE  /  CHOOSE ANOTHER",
+        libraryStatus.setText("NO EFFECTS HERE",
                               juce::dontSendNotification);
         return;
     }
 
     if (!processorRef.isEffectInChain(effect) && getChainEffectCount() >= 10)
     {
-        libraryStatus.setText("PEDALBOARD FULL  /  REMOVE A PEDAL FIRST",
+        libraryStatus.setText("PEDALBOARD FULL",
                               juce::dontSendNotification);
         return;
     }
@@ -1745,7 +1745,7 @@ void GBDVPedalboardComponent::addSelectedLibraryEffect()
     }
     else
     {
-        libraryStatus.setText("COULD NOT ADD PEDAL  /  CHECK AVAILABLE SLOTS",
+        libraryStatus.setText("COULD NOT ADD PEDAL",
                               juce::dontSendNotification);
     }
     refreshTiles();
@@ -1832,8 +1832,8 @@ void GBDVPedalboardComponent::selectNextEffect(int direction)
 void GBDVPedalboardComponent::setDisplayMode(bool rack)
 {
     modularRack = rack;
-    sectionTitle.setText(modularRack ? "MODULAR RACK  /  PATCH BAY"
-                                     : "PEDALBOARD  /  SIGNAL FLOW",
+    sectionTitle.setText(modularRack ? "MODULAR RACK"
+                                     : "PEDALBOARD",
                          juce::dontSendNotification);
     updateDisplayText();
     repaint();
@@ -1988,24 +1988,22 @@ void GBDVPedalboardComponent::updateDisplayText()
                 && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size()))
             {
                 const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
-                pageText = item.isCategory
-                    ? "EFFECT LIBRARY  /  CATEGORY  /  " + item.label.toUpperCase()
-                    : "EFFECT LIBRARY  /  " + item.label.toUpperCase();
+                pageText = "LIBRARY  •  " + item.label.toUpperCase();
             }
             else
-                pageText = "EFFECT LIBRARY  /  NO MATCHES";
+                pageText = "LIBRARY  •  NO MATCHES";
             break;
         case 2:
-            pageText = "CHAIN SELECT  /  " + effectName(selectedEffect).toUpperCase();
+            pageText = "CHAIN  •  " + effectName(selectedEffect).toUpperCase();
             break;
         case 3:
-            pageText = "ENGINE STATUS  /  13 DSP MODULES";
+            pageText = "DSP STATUS";
             break;
         case 4:
-            pageText = "VU METER  /  POST-CHAIN L + R";
+            pageText = "VU METER";
             break;
         default:
-            pageText = "SPECTRUM  /  REAL-TIME FFT";
+            pageText = "SPECTRUM";
             break;
     }
 
@@ -2098,7 +2096,7 @@ void GBDVPedalboardComponent::updateLibraryStatus()
     if (selectedLibraryNavigationPosition < 0
         || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
     {
-        libraryStatus.setText("NO MATCHES  /  TRY ANOTHER SEARCH", juce::dontSendNotification);
+        libraryStatus.setText("NO MATCHES", juce::dontSendNotification);
         updateDisplayText();
         return;
     }
@@ -2107,14 +2105,11 @@ void GBDVPedalboardComponent::updateLibraryStatus()
     const auto selectedName = item.label.toUpperCase();
 
     if (item.isCategory)
-        libraryStatus.setText("CATEGORY  /  " + selectedName
-            + "  /  TURN TO BROWSE DEVICES", juce::dontSendNotification);
+        libraryStatus.setText("CATEGORY  •  " + selectedName, juce::dontSendNotification);
     else if (getLibraryNavigationEffectIndex() >= 0)
-        libraryStatus.setText("SELECTED  /  " + selectedName
-            + "  /  READY TO ADD", juce::dontSendNotification);
+        libraryStatus.setText("SELECTED  •  " + selectedName, juce::dontSendNotification);
     else
-        libraryStatus.setText("COMING SOON  /  " + selectedName
-            + "  /  DSP NOT AVAILABLE", juce::dontSendNotification);
+        libraryStatus.setText("COMING SOON  •  " + selectedName, juce::dontSendNotification);
 
     updateDisplayText();
 }
