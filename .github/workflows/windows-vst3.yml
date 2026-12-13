@@ -29,6 +29,7 @@ on:
       - feature/drive-pedal-skin-assets
       - feature/fuzz-face-vector-3d
       - feature/gbdv-pedal-visual-dsp-expansion
+      - feature/pedal-emulation-visual-unification
   pull_request:
     branches:
       - feature/gbdv-foundation-recovery
