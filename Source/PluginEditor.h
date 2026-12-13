@@ -109,10 +109,10 @@ private:
     juce::TextButton masterSwitch { "SWITCH" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> masterPowerAttachment;
     bool lastPowerState = true;
-    std::array<GBDVKnobSlider, 6> encoders;
-    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 6> encoderAttachments;
-    std::array<juce::String, 6> mappedParameterIds {};
-    std::array<juce::Label, 6> encoderLabels;
+    std::array<GBDVKnobSlider, 9> encoders;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 9> encoderAttachments;
+    std::array<juce::String, 9> mappedParameterIds {};
+    std::array<juce::Label, 9> encoderLabels;
     std::array<juce::Slider, 10> slotMixSliders;
     std::array<juce::Label, 10> slotMixLabels;
     std::array<juce::TextButton, 10> slotFootswitches;
