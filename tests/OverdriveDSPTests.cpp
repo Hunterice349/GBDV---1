@@ -224,6 +224,54 @@ void testPostClipBassAndTrebleShapeTheWetSignal()
         "Post-clipping Bass/Treble shelves must shape the wet signal");
 }
 
+void testBodyAndPresenceControlsProduceDistinctResponses()
+{
+    constexpr int n = 8192;
+    std::vector<float> flat(n), body(n), presence(n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = 0.28f * std::sin(2.0f * 3.14159265f * 320.0f
+            * static_cast<float>(i) / 48000.0f);
+        flat[static_cast<std::size_t>(i)] = sample;
+        body[static_cast<std::size_t>(i)] = sample;
+        presence[static_cast<std::size_t>(i)] = sample;
+    }
+
+    ufx::OverdriveDSP reference, bodyDSP, presenceDSP;
+    reference.prepare(48000.0, 1);
+    bodyDSP.prepare(48000.0, 1);
+    presenceDSP.prepare(48000.0, 1);
+    ufx::OverdriveDSP::Parameters neutral;
+    neutral.driveDb = 24.0f; neutral.tone = 0.65f;
+    neutral.levelDb = 0.0f; neutral.mix = 1.0f; neutral.enabled = true;
+    auto bodyParams = neutral; bodyParams.bodyDb = 10.0f;
+    auto presenceParams = neutral; presenceParams.presenceDb = 10.0f;
+    reference.setParameters(neutral);
+    bodyDSP.setParameters(bodyParams);
+    presenceDSP.setParameters(presenceParams);
+    float* refChannels[] { flat.data() };
+    float* bodyChannels[] { body.data() };
+    float* presenceChannels[] { presence.data() };
+    reference.processBlock(refChannels, 1, n);
+    bodyDSP.processBlock(bodyChannels, 1, n);
+    presenceDSP.processBlock(presenceChannels, 1, n);
+
+    double bodyDifference = 0.0;
+    double presenceDifference = 0.0;
+    for (int i = 2048; i < n; ++i)
+    {
+        bodyDifference += std::abs(static_cast<double>(
+            body[static_cast<std::size_t>(i)] - flat[static_cast<std::size_t>(i)]));
+        presenceDifference += std::abs(static_cast<double>(
+            presence[static_cast<std::size_t>(i)] - flat[static_cast<std::size_t>(i)]));
+        require(std::isfinite(body[static_cast<std::size_t>(i)])
+                && std::isfinite(presence[static_cast<std::size_t>(i)]),
+                "Body and Presence controls must remain finite");
+    }
+    require(bodyDifference > 0.1, "Body knob must change the low-mid response");
+    require(presenceDifference > 0.01, "Presence knob must change the upper-mid response");
+}
+
 void testBoostPreAndPostClippingRoutesAreDistinct()
 {
     constexpr int n = 4096;
@@ -310,7 +358,8 @@ int main()
     testStereoChannelsDoNotLeakIntoEachOther();
     testDriveAndToneControlsProduceDistinctResponses();
     testPostClipBassAndTrebleShapeTheWetSignal();
-    testBoostPreAndPostClippingRoutesAreDistinct();
+    testBodyAndPresenceControlsProduceDistinctResponses();
+        testBoostPreAndPostClippingRoutesAreDistinct();
     testProcessingIsIndependentOfHostBlockSplits();
 
     std::cout << "All Overdrive DSP tests passed.\n";
