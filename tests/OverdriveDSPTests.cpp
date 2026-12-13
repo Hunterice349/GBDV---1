@@ -298,6 +298,52 @@ void testBoostPreAndPostClippingRoutesAreDistinct()
         "Pre-clipping and post-clipping boost modes must sound different");
 }
 
+void testEmpressBoostSupportsThirtyDecibels()
+{
+    constexpr int n = 4096;
+    std::vector<float> unboosted(static_cast<std::size_t>(n));
+    std::vector<float> boosted(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = 0.001f * std::sin(2.0f * 3.14159265f * 440.0f
+            * static_cast<float>(i) / 48000.0f);
+        unboosted[static_cast<std::size_t>(i)] = sample;
+        boosted[static_cast<std::size_t>(i)] = sample;
+    }
+
+    ufx::OverdriveDSP clean, boost;
+    clean.prepare(48000.0, 1);
+    boost.prepare(48000.0, 1);
+    ufx::OverdriveDSP::Parameters cleanSettings;
+    cleanSettings.driveDb = 0.0f;
+    cleanSettings.mix = 1.0f;
+    cleanSettings.enabled = true;
+    auto boostSettings = cleanSettings;
+    boostSettings.boostDb = 30.0f;
+    boostSettings.boostEnabled = true;
+    boostSettings.boostPre = false;
+    clean.setParameters(cleanSettings);
+    boost.setParameters(boostSettings);
+
+    float* cleanChannels[] { unboosted.data() };
+    float* boostChannels[] { boosted.data() };
+    clean.processBlock(cleanChannels, 1, n);
+    boost.processBlock(boostChannels, 1, n);
+
+    double cleanEnergy = 0.0;
+    double boostEnergy = 0.0;
+    for (int i = 1200; i < n; ++i)
+    {
+        const auto index = static_cast<std::size_t>(i);
+        require(std::isfinite(unboosted[index]) && std::isfinite(boosted[index]),
+                "Thirty-decibel boost must remain finite");
+        cleanEnergy += static_cast<double>(unboosted[index]) * unboosted[index];
+        boostEnergy += static_cast<double>(boosted[index]) * boosted[index];
+    }
+    require(boostEnergy > cleanEnergy * 400.0,
+            "Empress Drive post-clipping boost must support the full 30 dB range");
+}
+
 void testProcessingIsIndependentOfHostBlockSplits()
 {
     constexpr int n = 4096;
@@ -360,6 +406,7 @@ int main()
     testPostClipBassAndTrebleShapeTheWetSignal();
     testBodyAndPresenceControlsProduceDistinctResponses();
         testBoostPreAndPostClippingRoutesAreDistinct();
+    testEmpressBoostSupportsThirtyDecibels();
     testProcessingIsIndependentOfHostBlockSplits();
 
     std::cout << "All Overdrive DSP tests passed.\n";
