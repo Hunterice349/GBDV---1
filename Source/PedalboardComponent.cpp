@@ -90,7 +90,7 @@ juce::StringArray parameterIds(int index)
     };
     if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
-    if (index == 2) return { "chorusMode", "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth", "chorusMix" };
+    if (index == 2) return { "chorusMode", "chorusRate", "chorusDepth", "chorusTone", "chorusWidth", "chorusMix" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
         "cabMicBlend", "cabMicPosition", "cabLevel",
@@ -112,7 +112,7 @@ juce::StringArray parameterNames(int index)
 {
     if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
-    if (index == 2) return { "MODE", "SPEED", "DEPTH", "CTRL", "TONE", "WIDTH", "MIX" };
+    if (index == 2) return { "MODE", "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
         "MIC BLEND", "MIC POSITION", "LEVEL",
