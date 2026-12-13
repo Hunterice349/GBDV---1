@@ -773,7 +773,8 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        1.0f,
+        driveMixParameter != nullptr
+            ? driveMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
         enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f,
         driveBassParameter != nullptr ? driveBassParameter->load(std::memory_order_relaxed) : 0.0f,
         driveMidParameter != nullptr ? driveMidParameter->load(std::memory_order_relaxed) : 0.0f,
@@ -782,9 +783,9 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         driveMidFrequencyParameter != nullptr ? driveMidFrequencyParameter->load(std::memory_order_relaxed) : 900.0f,
         driveGateParameter != nullptr ? driveGateParameter->load(std::memory_order_relaxed) : 0.0f,
         driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
-        driveBoostPreParameter != nullptr && driveBoostPreParameter->load(std::memory_order_relaxed) >= 0.5f
-        , driveBodyParameter != nullptr ? driveBodyParameter->load(std::memory_order_relaxed) : 0.0f
-        , drivePresenceParameter != nullptr ? drivePresenceParameter->load(std::memory_order_relaxed) : 0.0f
+        driveBoostPreParameter != nullptr && driveBoostPreParameter->load(std::memory_order_relaxed) >= 0.5f,
+        driveBodyParameter != nullptr ? driveBodyParameter->load(std::memory_order_relaxed) : 0.0f,
+        drivePresenceParameter != nullptr ? drivePresenceParameter->load(std::memory_order_relaxed) : 0.0f
     };
     overdrive.setParameters(od);
 
@@ -970,7 +971,8 @@ void UniversalFXEngineAudioProcessor::processBlock(
         driveParameter != nullptr ? driveParameter->load(std::memory_order_relaxed) : 12.0f,
         toneParameter != nullptr ? toneParameter->load(std::memory_order_relaxed) : 0.65f,
         levelParameter != nullptr ? levelParameter->load(std::memory_order_relaxed) : 0.0f,
-        1.0f,
+        driveMixParameter != nullptr
+            ? driveMixParameter->load(std::memory_order_relaxed) * 0.01f : 1.0f,
         enabledParameter == nullptr || enabledParameter->load(std::memory_order_relaxed) >= 0.5f,
         driveBassParameter != nullptr ? driveBassParameter->load(std::memory_order_relaxed) : 0.0f,
         driveMidParameter != nullptr ? driveMidParameter->load(std::memory_order_relaxed) : 0.0f,
@@ -979,9 +981,9 @@ void UniversalFXEngineAudioProcessor::processBlock(
         driveMidFrequencyParameter != nullptr ? driveMidFrequencyParameter->load(std::memory_order_relaxed) : 900.0f,
         driveGateParameter != nullptr ? driveGateParameter->load(std::memory_order_relaxed) : 0.0f,
         driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
-        driveBoostPreParameter != nullptr && driveBoostPreParameter->load(std::memory_order_relaxed) >= 0.5f
-        , driveBodyParameter != nullptr ? driveBodyParameter->load(std::memory_order_relaxed) : 0.0f
-        , drivePresenceParameter != nullptr ? drivePresenceParameter->load(std::memory_order_relaxed) : 0.0f
+        driveBoostPreParameter != nullptr && driveBoostPreParameter->load(std::memory_order_relaxed) >= 0.5f,
+        driveBodyParameter != nullptr ? driveBodyParameter->load(std::memory_order_relaxed) : 0.0f,
+        drivePresenceParameter != nullptr ? drivePresenceParameter->load(std::memory_order_relaxed) : 0.0f
     };
     overdrive.setParameters(od);
 
