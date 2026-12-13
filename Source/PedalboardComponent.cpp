@@ -1472,25 +1472,9 @@ int GBDVPedalboardComponent::getLibraryNavigationEffectIndex() const noexcept
     const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
     const auto catalogue = ufx::getEffectCatalogue();
 
-    // Resolve category headings through the catalogue-to-DSP mapping.
-    // Catalogue positions are not DSP indices, so never index the catalogue
-    // with a processor effect index here.
-    if (item.isCategory)
-    {
-        for (std::size_t i = 0; i < catalogue.size(); ++i)
-        {
-            const auto& descriptor = catalogue[i];
-            if (!ufx::isEffectAvailable(descriptor)
-                || item.label != juce::String(descriptor.category.data()))
-                continue;
-
-            const int effectIndex = effectIndexForCatalogueId(static_cast<int>(i) + 1);
-            if (effectIndex >= 0 && !processorRef.isEffectInChain(effectIndex))
-                return effectIndex;
-        }
-        return -1;
-    }
-
+    // Category entries carry a concrete catalogue ID selected while the
+    // library is built. This avoids re-matching display strings at click time
+    // and guarantees that ADD FX resolves to a real, available DSP module.
     if (item.catalogueId <= 0
         || static_cast<std::size_t>(item.catalogueId) > catalogue.size())
         return -1;
@@ -1499,7 +1483,11 @@ int GBDVPedalboardComponent::getLibraryNavigationEffectIndex() const noexcept
     if (!ufx::isEffectAvailable(descriptor))
         return -1;
 
-    return effectIndexForCatalogueId(item.catalogueId);
+    const int effectIndex = effectIndexForCatalogueId(item.catalogueId);
+    if (effectIndex < 0 || processorRef.isEffectInChain(effectIndex))
+        return -1;
+
+    return effectIndex;
 }
 
 void GBDVPedalboardComponent::selectLibraryNavigationPosition(int position)
@@ -1935,18 +1923,24 @@ void GBDVPedalboardComponent::rebuildLibrary()
 
         if (entry.kind == ufx::LibraryEntryKind::category)
         {
-            bool hasMatches = false;
+            int firstAvailableCatalogueId = 0;
             for (std::size_t i = 0; i < matchCount; ++i)
             {
                 if (matches[i] == nullptr || matches[i]->category != entry.category
                     || !ufx::isEffectAvailable(*matches[i]))
                     continue;
+
                 const int catalogueIndex = static_cast<int>(matches[i] - catalogue.data());
-                if (effectIndexForCatalogueId(catalogueIndex + 1) >= 0)
-                { hasMatches = true; break; }
+                const int catalogueId = catalogueIndex + 1;
+                if (effectIndexForCatalogueId(catalogueId) >= 0)
+                {
+                    firstAvailableCatalogueId = catalogueId;
+                    break;
+                }
             }
-            if (hasMatches)
-                libraryNavigation.push_back({ true, 0, juce::String(entry.category.data()) });
+            if (firstAvailableCatalogueId > 0)
+                libraryNavigation.push_back({ true, firstAvailableCatalogueId,
+                    juce::String(entry.category.data()) });
             continue;
         }
 
