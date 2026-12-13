@@ -134,6 +134,33 @@ float FuzzDSP::processModel(float input, ModelState& state, const ModelSpec& spe
     return std::clamp(state.outputHighPass * outputCalibration, -1.5f, 1.5f);
 }
 
+float FuzzDSP::processBigMuff(float input, BigMuffState& state,
+                               float fuzz, float tone) noexcept
+{
+    // Big Muff-inspired four-stage topology: input coupling, cascaded
+    // high-gain clipping stages, a passive-style low/high tone blend, and
+    // output recovery. Component values are calibrated approximations;
+    // this is not a claim of a measured, component-for-component clone.
+    const float coupled = highPass(input, state.previousInput, state.inputHighPass,
+                                   inputHighPassCoefficient);
+    state.previousInput = input;
+    state.inputHighPass = finiteOrZero(coupled);
+
+    const float sustain = std::clamp(fuzz, 0.0f, 1.0f);
+    const float firstStage = std::tanh(state.inputHighPass * (2.4f + 11.0f * sustain));
+    const float secondStage = std::tanh(firstStage * (2.8f + 17.0f * sustain));
+    const float thirdStage = std::tanh(secondStage * (1.7f + 8.0f * sustain));
+
+    state.toneLowPass += bigMuffToneCoefficient * (thirdStage - state.toneLowPass);
+    const float lowPath = state.toneLowPass;
+    const float highPath = thirdStage - lowPath;
+    const float tonePosition = std::clamp(tone, 0.0f, 1.0f);
+    const float toneBlend = lowPath * (1.0f - tonePosition) + highPath * tonePosition;
+    const float midScoop = 0.72f + 0.28f * std::abs(2.0f * tonePosition - 1.0f);
+    const float recovered = std::tanh(toneBlend * 1.45f) * midScoop;
+    return std::clamp(recovered * (0.78f - 0.12f * sustain), -1.5f, 1.5f);
+}
+
 void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
 {
     currentSampleRate = std::isfinite(sampleRate) && sampleRate >= 8000.0
@@ -149,6 +176,7 @@ void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
     outputHighPassCoefficient = static_cast<float>(std::exp(-twoPi * 14.0 / internalRate));
     germaniumInputLowPass = static_cast<float>(1.0 - std::exp(-twoPi * 6800.0 / internalRate));
     siliconInputLowPass = static_cast<float>(1.0 - std::exp(-twoPi * 8800.0 / internalRate));
+    bigMuffToneCoefficient = static_cast<float>(1.0 - std::exp(-twoPi * 650.0 / internalRate));
     envelopeAttack = static_cast<float>(1.0 - std::exp(-1.0 / (internalRate * 0.0035)));
     envelopeReleaseGermanium = static_cast<float>(1.0 - std::exp(-1.0 / (internalRate * 0.095)));
     envelopeReleaseSilicon = static_cast<float>(1.0 - std::exp(-1.0 / (internalRate * 0.028)));
@@ -157,6 +185,8 @@ void FuzzDSP::prepare(double sampleRate, int maximumChannels) noexcept
     outputGain.reset(1.0f);
     wetMix.reset(0.0f);
     siliconBlend.reset(0.0f);
+    bigMuffBlend.reset(0.0f);
+    bigMuffTone.reset(0.55f);
     reset();
 }
 
@@ -166,6 +196,7 @@ void FuzzDSP::reset() noexcept
     {
         germaniumState[channel] = {};
         siliconState[channel] = {};
+        bigMuffState[channel] = {};
     }
 }
 
@@ -181,6 +212,9 @@ void FuzzDSP::setParameters(const Parameters& parameters) noexcept
     wetMix.setTarget(parameters.enabled ? mix : 0.0f, rampLength);
     siliconBlend.setTarget(parameters.transistorModel == TransistorModel::silicon ? 1.0f : 0.0f,
                            rampLength);
+    bigMuffBlend.setTarget(parameters.circuitModel == CircuitModel::bigMuff ? 1.0f : 0.0f,
+                           rampLength);
+    bigMuffTone.setTarget(clampFinite(parameters.tone, 0.0f, 1.0f, 0.55f), rampLength);
 }
 
 void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSamples) noexcept
@@ -204,6 +238,8 @@ void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSampl
         const float level = outputGain.next();
         const float mix = wetMix.next();
         const float siliconAmount = siliconBlend.next();
+        const float bigMuffAmount = bigMuffBlend.next();
+        const float tone = bigMuffTone.next();
 
         for (int channel = 0; channel < count; ++channel)
         {
@@ -213,6 +249,7 @@ void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSampl
             const float dry = finiteOrZero(channels[channel][sample]);
             auto& geState = germaniumState[channel];
             auto& siState = siliconState[channel];
+            auto& muffState = bigMuffState[channel];
 
             const float geMid = 0.5f * (geState.oversampleInput + dry);
             const float siMid = 0.5f * (siState.oversampleInput + dry);
@@ -224,13 +261,19 @@ void FuzzDSP::processBlock(float* const* channels, int numChannels, int numSampl
                                                 fuzz, siliconInputLowPass);
             const float siSecond = processModel(dry, siState, silicon,
                                                  fuzz, siliconInputLowPass);
+            const float muffMid = 0.5f * (muffState.oversampleInput + dry);
+            const float muffFirst = processBigMuff(muffMid, muffState, fuzz, tone);
+            const float muffSecond = processBigMuff(dry, muffState, fuzz, tone);
             geState.oversampleInput = dry;
             siState.oversampleInput = dry;
+            muffState.oversampleInput = dry;
 
             const float germaniumOut = 0.5f * (geFirst + geSecond);
             const float siliconOut = 0.5f * (siFirst + siSecond);
-            const float wet = (germaniumOut + (siliconOut - germaniumOut) * siliconAmount)
-                            * level;
+            const float fuzzFaceOut = germaniumOut + (siliconOut - germaniumOut) * siliconAmount;
+            const float bigMuffOut = 0.5f * (muffFirst + muffSecond);
+            const float circuitOut = fuzzFaceOut + (bigMuffOut - fuzzFaceOut) * bigMuffAmount;
+            const float wet = circuitOut * level;
             const float output = dry + (wet - dry) * mix;
             channels[channel][sample] = std::isfinite(output)
                 ? std::clamp(output, -16.0f, 16.0f) : 0.0f;
