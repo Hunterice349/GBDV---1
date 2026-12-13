@@ -88,7 +88,7 @@ juce::StringArray parameterIds(int index)
     static const juce::StringArray modPrefixes {
         "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
     };
-    if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
+    if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate", "tone", "driveBody", "drivePresence" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusTone", "chorusWidth", "chorusMix" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
@@ -110,7 +110,7 @@ juce::StringArray parameterIds(int index)
 }
 juce::StringArray parameterNames(int index)
 {
-    if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
+    if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE", "TONE", "BODY", "PRESENCE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
     if (index == 2) return { "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
@@ -391,15 +391,42 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
             g.drawImage(artwork, artBounds);
             g.setColour(juce::Colour(0xff9a9da4).withAlpha(0.62f));
             g.drawRoundedRectangle(artBounds, 4.0f, 0.9f);
-            for (int i = 0; i < 9; ++i)
+            for (int i = 0; i < 12; ++i)
             {
                 auto* parameter = getDriveParameter(i);
                 const float value = parameter != nullptr ? juce::jlimit(0.0f, 1.0f, parameter->getValue()) : 0.5f;
                 const auto knob = getDriveKnobBounds(i);
                 const float d = knob.getWidth();
-                // The archive artwork already contains the correct black
-                // Empress Drive knob caps and their original finish. Do not
-                // repaint their faces: draw only the live position indicator.
+                // The nine original controls are retained from the archive
+                // skin. Three additional tactile rotary caps occupy the lower
+                // chassis row for Tone, Body and Presence.
+                if (i >= 9)
+                {
+                    const auto face = knob.reduced(d * 0.08f);
+                    g.setColour(juce::Colours::black.withAlpha(0.88f));
+                    g.fillEllipse(knob.expanded(d * 0.09f).translated(0.0f, d * 0.10f));
+                    g.setGradientFill(juce::ColourGradient(
+                        juce::Colour(0xff656a70), knob.getTopLeft(),
+                        juce::Colour(0xff111316), knob.getBottomRight(), false));
+                    g.fillEllipse(knob);
+                    g.setColour(juce::Colour(0xffb8bec4).withAlpha(0.78f));
+                    g.drawEllipse(knob, juce::jmax(0.7f, d * 0.035f));
+                    g.setGradientFill(juce::ColourGradient(
+                        juce::Colour(0xff34393d), face.getTopLeft(),
+                        juce::Colour(0xff080a0c), face.getBottomRight(), false));
+                    g.fillEllipse(face);
+                    g.setColour(juce::Colours::white.withAlpha(0.20f));
+                    g.drawEllipse(face, juce::jmax(0.5f, d * 0.018f));
+                    const juce::String label = i == 9 ? "TONE" : i == 10 ? "BODY" : "PRES";
+                    g.setColour(juce::Colour(0xffffe8c5).withAlpha(0.90f));
+                    g.setFont(juce::Font(juce::FontOptions(juce::jmax(7.0f, d * 0.30f))
+                        .withStyle("Bold")));
+                    g.drawFittedText(label,
+                        juce::Rectangle<int>(juce::roundToInt(knob.getX() - d * 0.42f),
+                            juce::roundToInt(knob.getBottom() + d * 0.08f),
+                            juce::roundToInt(d * 1.84f), juce::roundToInt(d * 0.38f)),
+                        juce::Justification::centred, 1);
+                }
                 const float angle = -2.35f + value * 4.70f;
                 const auto centre = knob.getCentre();
                 const juce::Point<float> end(centre.x + std::sin(angle) * d * 0.30f,
@@ -1054,8 +1081,9 @@ juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getFuzzParameter
 juce::RangedAudioParameter* GBDVPedalboardComponent::PedalTile::getDriveParameter(int i) const noexcept
 {
     static const char* ids[] { "drive", "driveMix", "level", "driveBass", "driveMid",
-        "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
-    return i >= 0 && i < 9 ? owner.processorRef.getParameterState().getParameter(ids[i]) : nullptr;
+        "driveTreble", "driveBoost", "driveMidFrequency", "driveGate",
+        "tone", "driveBody", "drivePresence" };
+    return i >= 0 && i < 12 ? owner.processorRef.getParameterState().getParameter(ids[i]) : nullptr;
 }
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveKnobBounds(int i) const noexcept
 {
@@ -1063,10 +1091,13 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveKnobBounds(in
     const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 339.0f) * 0.98f);
     const float w = h * (339.0f / 659.0f);
     const auto art = juce::Rectangle<float>(w, h).withCentre(b.getCentre());
-    static constexpr float x[] { 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f };
-    static constexpr float y[] { 0.155f, 0.155f, 0.155f, 0.327f, 0.327f, 0.327f, 0.452f, 0.452f, 0.452f };
-    const float diameter = w * (i >= 6 ? 0.125f : 0.202f);
-    return juce::Rectangle<float>(diameter, diameter).withCentre({ art.getX() + w * x[i], art.getY() + h * y[i] });
+    static constexpr float x[] { 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f,
+                                  0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f };
+    static constexpr float y[] { 0.155f, 0.155f, 0.155f, 0.327f, 0.327f, 0.327f,
+                                  0.452f, 0.452f, 0.452f, 0.585f, 0.585f, 0.585f };
+    const float diameter = w * (i >= 9 ? 0.115f : (i >= 6 ? 0.125f : 0.202f));
+    return juce::Rectangle<float>(diameter, diameter).withCentre(
+        { art.getX() + w * x[i], art.getY() + h * y[i] });
 }
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveFootswitchBounds(int i) const noexcept
 {
@@ -1137,7 +1168,7 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
                     p->beginChangeGesture();p->setValueNotifyingHost(1.0f);p->endChangeGesture();}
                 owner.processorRef.setSlotEnabled(slot,wasInserted?!owner.processorRef.isSlotEnabled(slot):true);}
             owner.refreshTiles();repaint();return;}
-        for(int i=0;i<9;++i)if(getDriveKnobBounds(i).expanded(2.0f).contains(e.position)){
+        for(int i=0;i<12;++i)if(getDriveKnobBounds(i).expanded(2.0f).contains(e.position)){
             if(auto* p=getDriveParameter(i)){draggedDriveParameter=i;dragStartY=e.position.y;dragStartNormalised=p->getValue();
                 p->beginChangeGesture();setMouseCursor(juce::MouseCursor::UpDownResizeCursor);return;}}
     }
@@ -1284,7 +1315,7 @@ void GBDVPedalboardComponent::PedalTile::mouseUp(const juce::MouseEvent&){
     setMouseCursor(juce::MouseCursor::PointingHandCursor);}
 void GBDVPedalboardComponent::PedalTile::mouseWheelMove(const juce::MouseEvent& e,const juce::MouseWheelDetails& w){
     if(owner.modularRack)return;
-    if(effectIndex==0){for(int i=0;i<9;++i)if(getDriveKnobBounds(i).expanded(3).contains(e.position)){
+    if(effectIndex==0){for(int i=0;i<12;++i)if(getDriveKnobBounds(i).expanded(3).contains(e.position)){
         if(auto* p=getDriveParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*0.035f));p->endChangeGesture();repaint();}return;}}
     if(effectIndex==1){for(int i=0;i<2;++i)if(getFuzzKnobBounds(i).expanded(3).contains(e.position)){
         if(auto* p=getFuzzParameter(i)){p->beginChangeGesture();p->setValueNotifyingHost(juce::jlimit(0.0f,1.0f,p->getValue()+w.deltaY*.035f));p->endChangeGesture();repaint();}return;}return;}
