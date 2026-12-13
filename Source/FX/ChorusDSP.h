@@ -16,6 +16,7 @@ public:
         float tone = 0.7f;
         float width = 0.9f;
         bool enabled = true;
+        bool tremoloMode = false;
     };
 
     void prepare(double sampleRate, int maximumChannels);
@@ -55,5 +56,6 @@ private:
     SmoothedValue feedback;
     SmoothedValue tone;
     SmoothedValue width;
+    bool tremoloMode = false;
 };
 } // namespace ufx
