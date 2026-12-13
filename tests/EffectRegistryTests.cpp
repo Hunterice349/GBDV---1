@@ -43,12 +43,16 @@ void testLookupAndSearch()
 
     const auto* drive = ufx::findEffectById("fx.drive.overdrive");
     const auto* fuzz = ufx::findEffectById("fx.drive.fuzz");
+    const auto* modulation = ufx::findEffectById("fx.mod.aitone-at03");
     require(drive != nullptr && drive->status == ufx::EffectStatus::tested,
             "Empress Drive remains the tested Drive implementation");
     require(fuzz != nullptr && fuzz->status == ufx::EffectStatus::tested,
             "Fuzz Face remains the tested Fuzz implementation");
-    require(ufx::isEffectAvailable(*drive) && ufx::isEffectAvailable(*fuzz),
-            "Only the existing Drive and Fuzz devices are available");
+    require(modulation != nullptr && modulation->status == ufx::EffectStatus::implemented,
+            "AiTone AT-03 must be the one implemented multi-mode modulation pedal");
+    require(ufx::isEffectAvailable(*drive) && ufx::isEffectAvailable(*fuzz)
+                && ufx::isEffectAvailable(*modulation),
+            "Only the tested Drive/Fuzz and implemented AT-03 devices are available");
 
     std::array<const ufx::EffectDescriptor*, 32> results {};
     require(ufx::searchEffects("FUZZ transistor", results) == 1,
