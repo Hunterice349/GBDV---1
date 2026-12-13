@@ -6,6 +6,7 @@
 #include "PluginProcessor.h"
 #include "PedalboardComponent.h"
 #include "SkinGalleryComponent.h"
+#include "AI/AIStudioComponent.h"
 
 class GBDVKnobSlider final : public juce::Slider
 {
@@ -64,6 +65,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent& event) override;
+    void setAIStudioMode(bool shouldShow);
 
 private:
     void timerCallback() override;
@@ -83,6 +85,8 @@ private:
 
     UniversalFXEngineAudioProcessor& processorRef;
     GBDVPedalboardComponent pedalboard;
+    GBDVAIStudioComponent aiStudio;
+    bool aiStudioMode = false;
     GBDVMaterialLookAndFeel materialLookAndFeel;
     GBDVScaleContextListener scaleContextListener;
     float animationPhase = 0.0f;
@@ -93,6 +97,7 @@ private:
                 chainLabel, categoryLabel, screenLabel;
     juce::ComboBox modeSelector, skinSelector, artworkSelector;
     juce::TextButton skinGalleryButton { "SKINS" }, importSkinButton { "LOAD PHOTO" };
+    juce::TextButton aiStudioButton { "AI STUDIO" };
     std::unique_ptr<juce::FileChooser> skinFileChooser;
     juce::Image customSkinImage;
     std::unique_ptr<SkinGalleryComponent> skinGallery;
