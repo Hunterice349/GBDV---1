@@ -1852,10 +1852,9 @@ void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPe
     displayPeakLeft = juce::jmax(safePeak(leftPeak), displayPeakLeft * 0.84f);
     displayPeakRight = juce::jmax(safePeak(rightPeak), displayPeakRight * 0.84f);
     if (displayPage == 4)
-    {
         updateDisplayText();
-        repaint();
-    }
+    // The compact stereo meter is also visible on the pedalboard home page.
+    repaint();
 }
 
 void GBDVPedalboardComponent::updateSpectrumTelemetry()
@@ -2375,9 +2374,34 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         const int installedCount = getChainEffectCount();
         g.setColour(textColour);
         g.setFont(juce::Font(juce::FontOptions(12.2f).withStyle("Bold")));
+        auto statusRow = content.removeFromTop(15.0f).toNearestInt();
+        auto meterArea = statusRow.removeFromRight(104);
+        g.setColour(textColour);
+        g.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
         g.drawText(installedCount == 0 ? "EMPTY PEDALBOARD  /  ADD EFFECTS FROM THE LIBRARY"
             : "SIGNAL FLOW  /  " + juce::String(installedCount) + " ACTIVE PEDALS",
-            content.removeFromTop(15.0f).toNearestInt(), juce::Justification::centred, false);
+            statusRow, juce::Justification::centredLeft, false);
+        for (int channel = 0; channel < 2; ++channel)
+        {
+            const float peak = channel == 0 ? displayPeakLeft : displayPeakRight;
+            const int y = meterArea.getY() + 2 + channel * 7;
+            g.setColour(mutedColour);
+            g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+            g.drawText(channel == 0 ? "L" : "R",
+                juce::Rectangle<int>(meterArea.getX(), y, 8, 6),
+                juce::Justification::centredLeft, false);
+            auto meterBar = juce::Rectangle<float>(
+                static_cast<float>(meterArea.getX() + 10), static_cast<float>(y + 1),
+                88.0f, 4.0f);
+            g.setColour(juce::Colours::white.withAlpha(0.13f));
+            g.fillRoundedRectangle(meterBar, 1.5f);
+            const float level = juce::jlimit(0.0f, 1.0f, peak);
+            if (level > 0.0f)
+            {
+                g.setColour(level > 0.92f ? juce::Colour(0xffff655e) : accent);
+                g.fillRoundedRectangle(meterBar.withWidth(meterBar.getWidth() * level), 1.5f);
+            }
+        }
     }
     else if (displayPage == 1)
     {
