@@ -74,7 +74,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     fuzzLevelParameter = parameters.getRawParameterValue("fuzzLevel");
     fuzzMixParameter = parameters.getRawParameterValue("fuzzMix");
     fuzzEnabledParameter = parameters.getRawParameterValue("fuzzEnabled");
-    fuzzSiliconParameter = parameters.getRawParameterValue("fuzzTransistor");
+    fuzzVoiceParameter = parameters.getRawParameterValue("fuzzTransistor");
 
     chorusRateParameter = parameters.getRawParameterValue("chorusRate");
     chorusDepthParameter = parameters.getRawParameterValue("chorusDepth");
@@ -516,7 +516,7 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::ParameterID { "fuzzEnabled", 1 }, "Fuzz Enabled", true));
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { "fuzzTransistor", 1 }, "Fuzz Transistor",
-        juce::StringArray { "Germanium", "Silicon" }, 0));
+        juce::StringArray { "Germanium Fuzz Face", "Silicon Fuzz Face", "Big Muff" }, 0));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "chorusRate", 1 }, "Chorus Rate",
@@ -774,9 +774,12 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         fuzzLevelParameter != nullptr ? fuzzLevelParameter->load(std::memory_order_relaxed) : 0.0f,
         1.0f,
         fuzzEnabledParameter != nullptr && fuzzEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
-        fuzzSiliconParameter != nullptr && fuzzSiliconParameter->load(std::memory_order_relaxed) >= 0.5f
+        fuzzVoiceParameter != nullptr && fuzzVoiceParameter->load(std::memory_order_relaxed) >= 0.5f
             ? ufx::FuzzDSP::TransistorModel::silicon
-            : ufx::FuzzDSP::TransistorModel::germanium
+            : ufx::FuzzDSP::TransistorModel::germanium,
+        fuzzVoiceParameter != nullptr && fuzzVoiceParameter->load(std::memory_order_relaxed) >= 1.5f
+            ? ufx::FuzzDSP::CircuitModel::bigMuff
+            : ufx::FuzzDSP::CircuitModel::fuzzFace
     };
     for (auto& fuzzSlot : fuzzSlotDSPs)
         fuzzSlot.setParameters(fuzzParams);
@@ -965,9 +968,12 @@ void UniversalFXEngineAudioProcessor::processBlock(
         fuzzLevelParameter != nullptr ? fuzzLevelParameter->load(std::memory_order_relaxed) : 0.0f,
         1.0f,
         fuzzEnabledParameter != nullptr && fuzzEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
-        fuzzSiliconParameter != nullptr && fuzzSiliconParameter->load(std::memory_order_relaxed) >= 0.5f
+        fuzzVoiceParameter != nullptr && fuzzVoiceParameter->load(std::memory_order_relaxed) >= 0.5f
             ? ufx::FuzzDSP::TransistorModel::silicon
-            : ufx::FuzzDSP::TransistorModel::germanium
+            : ufx::FuzzDSP::TransistorModel::germanium,
+        fuzzVoiceParameter != nullptr && fuzzVoiceParameter->load(std::memory_order_relaxed) >= 1.5f
+            ? ufx::FuzzDSP::CircuitModel::bigMuff
+            : ufx::FuzzDSP::CircuitModel::fuzzFace
     };
     for (auto& fuzzSlot : fuzzSlotDSPs)
         fuzzSlot.setParameters(fuzzParams);
