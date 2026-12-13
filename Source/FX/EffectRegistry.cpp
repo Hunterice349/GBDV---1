@@ -7,15 +7,15 @@ namespace ufx
 namespace
 {
 // The factory library is intentionally restricted to the 32 devices recorded
-// in the user's Pedal Skins archive. Only Drive and Fuzz retain an available
-// status here; every other entry stays non-insertable until its own DSP,
-// controls, state handling and tests are implemented.
+// in the user's Pedal Skins archive. Drive, Fuzz and the core AT-03 modes are
+// insertable; remaining devices stay unavailable until their DSP and controls
+// are implemented and validated.
 constexpr std::array<EffectDescriptor, 32> catalogue {{
     { "fx.dynamics.adsr-pigtronix", "Pigtronix Attack Sustain", "DYNAMICS", "Envelope / sustain processor", "ADSR attack sustain envelope guitar", "Archive model: Pigtronix Attack Sustain. Dedicated envelope and sustain DSP is not yet available.", EffectStatus::planned },
     { "fx.amp.nux-amp-academy", "NUX Amp Academy NGS-6", "AMP / CAB", "Amp modeller", "amp academy amplifier cabinet NUX", "Archive model: NUX Amp Academy NGS-6. Dedicated amp-model architecture and state handling are not yet available.", EffectStatus::planned },
     { "fx.amp.sansamp-bass-driver", "Tech 21 SansAmp Bass Driver DI", "AMP / CAB", "Bass preamp / cabinet voicing", "bass amp sansamp bass driver DI Tech 21", "Archive model: Tech 21 SansAmp Bass Driver DI. Dedicated bass preamp voicing is not yet available.", EffectStatus::planned },
     { "fx.vocal.mooer-autuner", "Mooer MVP1 Autuner", "VOCAL", "Pitch correction", "autotune pitch correction Mooer MVP1", "Archive model: Mooer MVP1 Autuner. Dedicated pitch detection and correction are not yet available.", EffectStatus::planned },
-    { "fx.mod.aitone-at03", "AiTone AT-03 Modulation", "MODULATION", "Multi-mode modulation", "chorus flanger phaser modulation AiTone AT-03", "Archive model: AiTone AT-03. Its modes must be implemented as one device, not unrelated generic pedals.", EffectStatus::planned },
+    { "fx.mod.aitone-at03", "AiTone AT-03 Modulation", "MODULATION", "Multi-mode modulation", "chorus tremolo modulation AiTone AT-03", "Core implementation: one AT-03 pedal with selectable Chorus and Tremolo modes. The remaining documented modes are still pending.", EffectStatus::implemented },
     { "fx.dynamics.warm-audio-pedal76", "Warm Audio Pedal76", "DYNAMICS", "FET compressor", "compressor FET 1176 Warm Audio Pedal76", "Archive model: Warm Audio Pedal76. Dedicated FET-style compression is not yet available.", EffectStatus::planned },
     { "fx.time.boss-dd8", "BOSS DD-8", "TIME / SPACE", "Digital delay", "delay echo BOSS DD8", "Archive model: BOSS DD-8. Dedicated delay modes and control mapping are not yet available.", EffectStatus::planned },
     { "fx.time.boss-dd200", "BOSS DD-200", "TIME / SPACE", "Multi-mode digital delay", "delay echo BOSS DD200", "Archive model: BOSS DD-200. Dedicated multi-mode delay DSP is not yet available.", EffectStatus::planned },
