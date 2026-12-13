@@ -1447,8 +1447,36 @@ int GBDVPedalboardComponent::getLibraryNavigationEffectIndex() const noexcept
     if (selectedLibraryNavigationPosition < 0
         || selectedLibraryNavigationPosition >= static_cast<int>(libraryNavigation.size()))
         return -1;
+
     const auto& item = libraryNavigation[static_cast<std::size_t>(selectedLibraryNavigationPosition)];
-    return item.isCategory ? -1 : effectIndexForCatalogueId(item.catalogueId);
+    const auto catalogue = ufx::getEffectCatalogue();
+
+    // A category heading is also an actionable library selection: resolve it
+    // to the first fully tested effect in that category that is not already
+    // on the board. This prevents the hardware ADD key from doing nothing
+    // when the encoder currently rests on a category heading.
+    if (item.isCategory)
+    {
+        for (std::size_t i = 0; i < catalogue.size(); ++i)
+        {
+            const auto& effect = catalogue[i];
+            if (effect.status != ufx::EffectStatus::tested
+                || item.label != juce::String(effect.category.data()))
+                continue;
+
+            const int effectIndex = static_cast<int>(i);
+            if (!processorRef.isEffectInChain(effectIndex))
+                return effectIndex;
+        }
+        return -1;
+    }
+
+    const int effectIndex = effectIndexForCatalogueId(item.catalogueId);
+    if (effectIndex < 0 || static_cast<std::size_t>(effectIndex) >= catalogue.size()
+        || catalogue[static_cast<std::size_t>(effectIndex)].status != ufx::EffectStatus::tested)
+        return -1;
+
+    return effectIndex;
 }
 
 void GBDVPedalboardComponent::selectLibraryNavigationPosition(int position)
@@ -1574,10 +1602,32 @@ void GBDVPedalboardComponent::selectLibraryEffectPosition(int position)
 void GBDVPedalboardComponent::addSelectedLibraryEffect()
 {
     const int effect = getLibraryNavigationEffectIndex();
-    if (effect < 0) return;
+    if (effect < 0)
+    {
+        libraryStatus.setText("NO NEW TESTED PEDAL IN THIS CATEGORY",
+                              juce::dontSendNotification);
+        return;
+    }
+
+    if (!processorRef.isEffectInChain(effect) && getChainEffectCount() >= 10)
+    {
+        libraryStatus.setText("PEDALBOARD FULL  /  REMOVE A PEDAL FIRST",
+                              juce::dontSendNotification);
+        return;
+    }
 
     processorRef.setEffectInChain(effect, true);
-    selectEffect(effect);
+    if (processorRef.isEffectInChain(effect))
+    {
+        selectEffect(effect);
+        libraryStatus.setText("ADDED  /  " + effectName(effect),
+                              juce::dontSendNotification);
+    }
+    else
+    {
+        libraryStatus.setText("COULD NOT ADD PEDAL  /  CHECK AVAILABLE SLOTS",
+                              juce::dontSendNotification);
+    }
     refreshTiles();
 }
 
@@ -1871,15 +1921,16 @@ void GBDVPedalboardComponent::rebuildLibrary()
             continue;
         }
 
-        if (entry.effect == nullptr) continue;
+        if (entry.effect == nullptr
+            || entry.effect->status != ufx::EffectStatus::tested)
+            continue;
+
         const auto matchEnd = matches.begin() + static_cast<std::ptrdiff_t>(matchCount);
         if (std::find(matches.begin(), matchEnd, entry.effect) == matchEnd) continue;
 
         const int catalogueId = static_cast<int>(entry.effect - catalogue.data()) + 1;
-        const auto status = ufx::isEffectAvailable(*entry.effect) ? "  •  READY"
-            : (entry.effect->status == ufx::EffectStatus::inDevelopment ? "  •  IN DEV" : "  •  PLANNED");
         libraryNavigation.push_back({ false, catalogueId,
-            juce::String(entry.effect->name.data()) + status });
+            juce::String(entry.effect->name.data()) + "  •  TESTED" });
     }
 
     selectedLibraryNavigationPosition = -1;
