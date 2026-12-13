@@ -129,7 +129,7 @@ private:
     juce::Rectangle<int> cabinetBounds;
     juce::Rectangle<int> oledBounds;
     juce::Rectangle<float> libraryActionBounds;
-    int displayPage = 0; // 0 = Skin Library, 1 = Chain, 2 = Engine, 3 = VU, 4 = Spectrum
+    int displayPage = 4; // Start on the live post-chain VU meter; other OLED pages remain selectable.
     float displayPeakLeft = 0.0f;
     float displayPeakRight = 0.0f;
     static constexpr int spectrumFftSize = 2048;
