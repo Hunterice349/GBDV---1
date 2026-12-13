@@ -1463,7 +1463,8 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     const auto effectId = catalogue[static_cast<std::size_t>(id - 1)].id;
     if (effectId == "fx.drive.overdrive") return 0;
     if (effectId == "fx.drive.fuzz") return 1;
-    if (effectId == "fx.mod.chorus") return 2;
+    if (effectId == "fx.mod.aitone-at03") return 2;
+    if (effectId == "fx.mod.chorus") return 2; // legacy catalogue compatibility
     if (effectId == "fx.drive.hard-clip") return 3;
     if (effectId == "fx.mod.phaser") return 4;
     if (effectId == "fx.mod.ring-mod") return 5;
