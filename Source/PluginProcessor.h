@@ -143,6 +143,7 @@ private:
     std::atomic<float>* chorusToneParameter = nullptr;
     std::atomic<float>* chorusWidthParameter = nullptr;
     std::atomic<float>* chorusEnabledParameter = nullptr;
+    std::atomic<float>* chorusModeParameter = nullptr;
 
     ufx::OverdriveDSP overdrive;
     // Independent DSP memory/state for each physical fuzz slot.
