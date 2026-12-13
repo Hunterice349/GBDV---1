@@ -143,7 +143,8 @@ private:
     std::atomic<float>* chorusEnabledParameter = nullptr;
 
     ufx::OverdriveDSP overdrive;
-    ufx::FuzzDSP fuzz;
+    // Independent DSP memory/state for each physical fuzz slot.
+    std::array<ufx::FuzzDSP, 10> fuzzSlotDSPs {};
     ufx::ChorusDSP chorus;
     ufx::HardClipDSP hardClip;
 

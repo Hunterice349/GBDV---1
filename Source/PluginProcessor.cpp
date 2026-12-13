@@ -741,7 +741,8 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     for (auto& sample : spectrumSamples)
         sample.store(0.0f, std::memory_order_relaxed);
     overdrive.prepare(sampleRate, getTotalNumOutputChannels());
-    fuzz.prepare(sampleRate, getTotalNumOutputChannels());
+    for (auto& fuzzSlot : fuzzSlotDSPs)
+        fuzzSlot.prepare(sampleRate, getTotalNumOutputChannels());
     chorus.prepare(sampleRate, getTotalNumOutputChannels());
     hardClip.prepare(sampleRate, getTotalNumOutputChannels());
     parametricEQ.prepare(sampleRate, getTotalNumOutputChannels());
@@ -773,7 +774,8 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
             ? ufx::FuzzDSP::TransistorModel::silicon
             : ufx::FuzzDSP::TransistorModel::germanium
     };
-    fuzz.setParameters(fuzzParams);
+    for (auto& fuzzSlot : fuzzSlotDSPs)
+        fuzzSlot.setParameters(fuzzParams);
 
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
@@ -850,7 +852,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
 void UniversalFXEngineAudioProcessor::releaseResources()
 {
     overdrive.reset();
-    fuzz.reset();
+    for (auto& fuzzSlot : fuzzSlotDSPs) fuzzSlot.reset();
     chorus.reset();
     hardClip.reset();
     for (auto& effect : pedalModEffects) effect.reset();
@@ -962,7 +964,8 @@ void UniversalFXEngineAudioProcessor::processBlock(
             ? ufx::FuzzDSP::TransistorModel::silicon
             : ufx::FuzzDSP::TransistorModel::germanium
     };
-    fuzz.setParameters(fuzzParams);
+    for (auto& fuzzSlot : fuzzSlotDSPs)
+        fuzzSlot.setParameters(fuzzParams);
 
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
@@ -1067,7 +1070,7 @@ void UniversalFXEngineAudioProcessor::processBlock(
             switch (effectIndex)
             {
                 case 0: overdrive.processBlock(chunkChannels, channelCount, count); break;
-                case 1: fuzz.processBlock(chunkChannels, channelCount, count); break;
+                case 1: fuzzSlotDSPs[slot].processBlock(chunkChannels, channelCount, count); break;
                 case 2: chorus.processBlock(chunkChannels, channelCount, count); break;
                 case 3: hardClip.processBlock(chunkChannels, channelCount, count); break;
                 case 4: case 5: case 6: case 7: case 8: case 9:
