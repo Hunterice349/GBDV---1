@@ -1289,6 +1289,24 @@ void GBDVPedalboardComponent::PedalTile::mouseWheelMove(const juce::MouseEvent& 
             }
 }
 
+class GBDVPedalboardComponent::PatchCableOverlay final : public juce::Component
+{
+public:
+    explicit PatchCableOverlay(GBDVPedalboardComponent& ownerIn) : owner(ownerIn)
+    {
+        setInterceptsMouseClicks(false, false);
+        setAlwaysOnTop(true);
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        owner.paintPatchCables(g);
+    }
+
+private:
+    GBDVPedalboardComponent& owner;
+};
+
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
     : processorRef(p)
 {
@@ -1413,6 +1431,12 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
     }
+
+    // Draw patch leads in a transparent, always-on-top layer. Parent paint()
+    // is rendered below child components in JUCE, which allowed pedal artwork
+    // to cover the cables even when the geometry was correct.
+    patchCableOverlay = std::make_unique<PatchCableOverlay>(*this);
+    addAndMakeVisible(*patchCableOverlay);
 
     const juce::StringArray switchNames {
         "OD", "FUZZ", "CLIP", "CHORUS", "PHASER",
@@ -2135,9 +2159,100 @@ void GBDVPedalboardComponent::refreshTiles()
     const int libraryIndex = getLibraryNavigationEffectIndex();
     addButton.setEnabled(libraryIndex >= 0 && !processorRef.isEffectInChain(libraryIndex));
     resized();
-    // Patch leads are painted by this parent component, not by the pedal
-    // tiles. Repaint the parent whenever chain membership or order changes.
+    // Keep the cable layer above every pedal tile after bounds/order changes.
+    if (patchCableOverlay != nullptr)
+    {
+        patchCableOverlay->setBounds(getLocalBounds());
+        patchCableOverlay->toFront(false);
+        patchCableOverlay->repaint();
+    }
     repaint();
+}
+
+void GBDVPedalboardComponent::paintPatchCables(juce::Graphics& g)
+{
+    if (displayPage != 0 || modularRack)
+        return;
+
+    // Patch leads follow the actual processor order. The pedal grid is
+    // serpentine, so row transitions stay on the same side and never cross
+    // the other pedals. Cables are painted underneath the pedal tiles.
+    const auto cableEffectOrder = processorRef.getEffectOrder();
+    juce::Array<juce::Rectangle<float>> activePedals;
+    for (const int effect : cableEffectOrder)
+        if (processorRef.isEffectInChain(effect))
+        {
+            const auto tileBounds = tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat();
+            if (!tileBounds.isEmpty())
+                activePedals.add(tileBounds);
+        }
+
+    const float cableWidth = juce::jlimit(3.0f, 6.0f,
+        static_cast<float>(getWidth()) / 150.0f);
+    const auto drawPatchLead = [&g, cableWidth]
+        (juce::Point<float> from, juce::Point<float> to, bool vertical)
+    {
+        juce::Path lead;
+        lead.startNewSubPath(from);
+        if (vertical)
+        {
+            const float bend = juce::jmax(5.0f, std::abs(to.y - from.y) * 0.48f);
+            lead.cubicTo(from.x, from.y + bend, to.x, to.y - bend, to.x, to.y);
+        }
+        else
+        {
+            const float bend = juce::jmax(5.0f, std::abs(to.x - from.x) * 0.48f);
+            const float direction = to.x > from.x ? 1.0f : -1.0f;
+            lead.cubicTo(from.x + direction * bend, from.y,
+                         to.x - direction * bend, to.y, to.x, to.y);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.82f));
+        g.strokePath(lead, juce::PathStrokeType(cableWidth + 2.4f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xff17191d));
+        g.strokePath(lead, juce::PathStrokeType(cableWidth,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xff858b91).withAlpha(0.62f));
+        g.strokePath(lead, juce::PathStrokeType(juce::jmax(0.8f, cableWidth * 0.19f),
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        const float plugRadius = cableWidth * 1.15f;
+        for (const auto point : { from, to })
+        {
+            g.setColour(juce::Colours::black.withAlpha(0.88f));
+            g.fillEllipse(point.x - plugRadius, point.y - plugRadius,
+                          plugRadius * 2.0f, plugRadius * 2.0f);
+            g.setColour(juce::Colour(0xff777e85));
+            g.drawEllipse(point.x - plugRadius * 0.72f, point.y - plugRadius * 0.72f,
+                          plugRadius * 1.44f, plugRadius * 1.44f,
+                          juce::jmax(0.8f, cableWidth * 0.20f));
+        }
+    };
+
+    for (int i = 0; i + 1 < activePedals.size(); ++i)
+    {
+        const auto fromBounds = activePedals.getReference(i);
+        const auto toBounds = activePedals.getReference(i + 1);
+        const bool nextRow = std::abs(fromBounds.getCentreY() - toBounds.getCentreY())
+            > fromBounds.getHeight() * 0.5f;
+        // Put both jack centres just outside the pedal silhouettes. The
+        // parent draws leads before child tiles, so endpoints inside the tile
+        // bounds were previously covered by the artwork and looked unplugged.
+        // Keep the plugs close to the pedal edges so a clearly visible
+        // length of cable remains exposed in the inter-pedal channel.
+        const float jackOffset = juce::jmax(1.5f, cableWidth * 0.42f);
+        if (nextRow)
+            drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() + jackOffset },
+                          { toBounds.getCentreX(), toBounds.getY() - jackOffset }, true);
+        else if (toBounds.getCentreX() > fromBounds.getCentreX())
+            drawPatchLead({ fromBounds.getRight() + jackOffset, fromBounds.getCentreY() },
+                          { toBounds.getX() - jackOffset, toBounds.getCentreY() }, false);
+        else
+            drawPatchLead({ fromBounds.getX() - jackOffset, fromBounds.getCentreY() },
+                          { toBounds.getRight() + jackOffset, toBounds.getCentreY() }, false);
+    }
+
+
 }
 
 void GBDVPedalboardComponent::paint(juce::Graphics& g)
@@ -2235,84 +2350,6 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.drawRoundedRectangle(b.reduced(1.0f), modularRack ? 6.0f : 12.0f, 1.0f);
     g.setColour(screenAccent.withAlpha(0.68f));
     g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
-
-    // Patch leads follow the actual processor order. The pedal grid is
-    // serpentine, so row transitions stay on the same side and never cross
-    // the other pedals. Cables are painted underneath the pedal tiles.
-    const auto cableEffectOrder = processorRef.getEffectOrder();
-    juce::Array<juce::Rectangle<float>> activePedals;
-    for (const int effect : cableEffectOrder)
-        if (processorRef.isEffectInChain(effect))
-        {
-            const auto tileBounds = tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat();
-            if (!tileBounds.isEmpty())
-                activePedals.add(tileBounds);
-        }
-
-    const float cableWidth = juce::jlimit(3.0f, 6.0f,
-        static_cast<float>(getWidth()) / 150.0f);
-    const auto drawPatchLead = [&g, cableWidth]
-        (juce::Point<float> from, juce::Point<float> to, bool vertical)
-    {
-        juce::Path lead;
-        lead.startNewSubPath(from);
-        if (vertical)
-        {
-            const float bend = juce::jmax(5.0f, std::abs(to.y - from.y) * 0.48f);
-            lead.cubicTo(from.x, from.y + bend, to.x, to.y - bend, to.x, to.y);
-        }
-        else
-        {
-            const float bend = juce::jmax(5.0f, std::abs(to.x - from.x) * 0.48f);
-            const float direction = to.x > from.x ? 1.0f : -1.0f;
-            lead.cubicTo(from.x + direction * bend, from.y,
-                         to.x - direction * bend, to.y, to.x, to.y);
-        }
-        g.setColour(juce::Colours::black.withAlpha(0.82f));
-        g.strokePath(lead, juce::PathStrokeType(cableWidth + 2.4f,
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour(juce::Colour(0xff17191d));
-        g.strokePath(lead, juce::PathStrokeType(cableWidth,
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour(juce::Colour(0xff858b91).withAlpha(0.62f));
-        g.strokePath(lead, juce::PathStrokeType(juce::jmax(0.8f, cableWidth * 0.19f),
-            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-        const float plugRadius = cableWidth * 1.15f;
-        for (const auto point : { from, to })
-        {
-            g.setColour(juce::Colours::black.withAlpha(0.88f));
-            g.fillEllipse(point.x - plugRadius, point.y - plugRadius,
-                          plugRadius * 2.0f, plugRadius * 2.0f);
-            g.setColour(juce::Colour(0xff777e85));
-            g.drawEllipse(point.x - plugRadius * 0.72f, point.y - plugRadius * 0.72f,
-                          plugRadius * 1.44f, plugRadius * 1.44f,
-                          juce::jmax(0.8f, cableWidth * 0.20f));
-        }
-    };
-
-    for (int i = 0; i + 1 < activePedals.size(); ++i)
-    {
-        const auto fromBounds = activePedals.getReference(i);
-        const auto toBounds = activePedals.getReference(i + 1);
-        const bool nextRow = std::abs(fromBounds.getCentreY() - toBounds.getCentreY())
-            > fromBounds.getHeight() * 0.5f;
-        // Put both jack centres just outside the pedal silhouettes. The
-        // parent draws leads before child tiles, so endpoints inside the tile
-        // bounds were previously covered by the artwork and looked unplugged.
-        // Keep the plugs close to the pedal edges so a clearly visible
-        // length of cable remains exposed in the inter-pedal channel.
-        const float jackOffset = juce::jmax(1.5f, cableWidth * 0.42f);
-        if (nextRow)
-            drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() + jackOffset },
-                          { toBounds.getCentreX(), toBounds.getY() - jackOffset }, true);
-        else if (toBounds.getCentreX() > fromBounds.getCentreX())
-            drawPatchLead({ fromBounds.getRight() + jackOffset, fromBounds.getCentreY() },
-                          { toBounds.getX() - jackOffset, toBounds.getCentreY() }, false);
-        else
-            drawPatchLead({ fromBounds.getX() - jackOffset, fromBounds.getCentreY() },
-                          { toBounds.getRight() + jackOffset, toBounds.getCentreY() }, false);
-    }
 
     auto cab = cabinetBounds.toFloat();
     if (!cab.isEmpty())
@@ -2834,4 +2871,10 @@ void GBDVPedalboardComponent::resized()
     colourSelector.setBounds({});
     for (auto& footswitch : footswitches)
         footswitch.setBounds({});
+
+    if (patchCableOverlay != nullptr)
+    {
+        patchCableOverlay->setBounds(getLocalBounds());
+        patchCableOverlay->toFront(false);
+    }
 }
