@@ -17,6 +17,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
+# VST3 is the cross-platform DAW format. Add AU only on macOS;
+# never request an Apple-only wrapper from Windows or Linux generators.
+set(GBDV_PLUGIN_FORMATS VST3)
+if(APPLE)
+    list(APPEND GBDV_PLUGIN_FORMATS AU)
+endif()
+
 juce_add_plugin(HuntericeRecordsGBDV1
     COMPANY_NAME "Hunterice Audio"
     BUNDLE_ID "com.hunterice.universalfxengine"
@@ -24,7 +31,7 @@ juce_add_plugin(HuntericeRecordsGBDV1
     PLUGIN_CODE Ufxe
     PRODUCT_NAME "Hunterice Records - GBDV-1"
     DESCRIPTION "Hunterice Records - GBDV-1 modular multi-effects audio processor"
-    FORMATS VST3
+    FORMATS ${GBDV_PLUGIN_FORMATS}
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
