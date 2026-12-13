@@ -1200,7 +1200,7 @@ void UniversalFXEngineAudioProcessor::setStateInformation(const void* data, int 
         const auto restoredWorkspaceMode = juce::jlimit(1, 2, static_cast<int>(
             restoredState.getProperty("workspaceMode", 1)));
         const auto requestedOrderCode = static_cast<std::uint64_t>(
-            juce::jmax<juce::int64>(0,
+            std::max<juce::int64>(static_cast<juce::int64>(0),
                 restoredState.getProperty("effectOrderCode").toString().getLargeIntValue()));
         const auto restoredOrderCode = gbdv::state::normalisePedalOrderCode(requestedOrderCode);
         const auto restoredMask = static_cast<std::uint32_t>(
