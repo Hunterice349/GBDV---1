@@ -34,6 +34,7 @@ on:
       - feature/12-slot-duplicate-pedal-engine
   pull_request:
     branches:
+      - feature/12-slot-duplicate-pedal-engine
       - feature/gbdv-foundation-recovery
       - feature/gbdv-control-deck-rebuild-safe
       - main
