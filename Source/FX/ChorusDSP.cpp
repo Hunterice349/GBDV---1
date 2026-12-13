@@ -157,8 +157,11 @@ void ChorusDSP::processBlock(
                 // without clicks when the mode or depth is automated.
                 const float triangle = static_cast<float>(
                     (2.0 / pi) * std::asin(std::clamp(modulation, -1.0, 1.0)));
+                // CTRL morphs the triangle toward a smooth sine waveform.
+                const float shapedLfo = triangle * (1.0f - toneAmount)
+                    + modulation * toneAmount;
                 const float tremoloGain = 1.0f
-                    - modulationDepth * (0.5f + 0.5f * triangle);
+                    - modulationDepth * (0.5f + 0.5f * shapedLfo);
                 const float tremoloWet = dry * tremoloGain;
                 const float tremoloOutput = dry + (tremoloWet - dry) * mix;
                 delay[static_cast<std::size_t>(writePosition)] = dry;
