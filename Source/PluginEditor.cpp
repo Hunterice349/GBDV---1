@@ -1757,7 +1757,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         label.setJustificationType(juce::Justification::centred);
         label.setColour(juce::Label::textColourId, juce::Colours::white);
         label.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
-        label.setText({}, juce::dontSendNotification);
+        label.setText(juce::String(), juce::dontSendNotification);
         addAndMakeVisible(label);
 
         auto& knob = encoders[static_cast<std::size_t>(i)];
