@@ -653,9 +653,12 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         const auto modelSwitch = getFuzzModelSwitchBounds();
         const auto* transistorMode = owner.processorRef.getParameterState()
             .getRawParameterValue("fuzzTransistor");
-        const int voiceIndex = transistorMode != nullptr
-            ? juce::jlimit(0, 2, static_cast<int>(std::round(
-                transistorMode->load(std::memory_order_relaxed)))) : 0;
+        const auto* circuitMode = owner.processorRef.getParameterState()
+            .getRawParameterValue("fuzzCircuit");
+        const int voiceIndex = circuitMode != nullptr
+            && circuitMode->load(std::memory_order_relaxed) >= 0.5f ? 2
+            : (transistorMode != nullptr
+                && transistorMode->load(std::memory_order_relaxed) >= 0.5f ? 1 : 0);
         const auto track = modelSwitch.reduced(modelSwitch.getWidth() * 0.30f,
                                                 modelSwitch.getHeight() * 0.20f);
         g.setColour(juce::Colours::black.withAlpha(0.78f));
@@ -1098,10 +1101,22 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
     }
     if(effectIndex==1&&!owner.modularRack){
         if(getFuzzModelSwitchBounds().expanded(3).contains(e.position)){
-            if(auto* p=owner.processorRef.getParameterState().getParameter("fuzzTransistor")){
-                const float current = p->getValue();
-                const float next = current < 0.25f ? 0.5f : (current < 0.75f ? 1.0f : 0.0f);
-                p->beginChangeGesture();p->setValueNotifyingHost(next);p->endChangeGesture();}
+            auto& state = owner.processorRef.getParameterState();
+            auto* transistor = state.getParameter("fuzzTransistor");
+            auto* circuit = state.getParameter("fuzzCircuit");
+            if(transistor != nullptr && circuit != nullptr){
+                const auto* transistorRaw = state.getRawParameterValue("fuzzTransistor");
+                const auto* circuitRaw = state.getRawParameterValue("fuzzCircuit");
+                const int current = circuitRaw != nullptr && circuitRaw->load(std::memory_order_relaxed) >= 0.5f
+                    ? 2 : (transistorRaw != nullptr && transistorRaw->load(std::memory_order_relaxed) >= 0.5f ? 1 : 0);
+                const int next = (current + 1) % 3;
+                transistor->beginChangeGesture();
+                circuit->beginChangeGesture();
+                transistor->setValueNotifyingHost(next == 1 ? 1.0f : 0.0f);
+                circuit->setValueNotifyingHost(next == 2 ? 1.0f : 0.0f);
+                circuit->endChangeGesture();
+                transistor->endChangeGesture();
+            }
             repaint();return;}
         if(getFuzzFootswitchBounds().expanded(3).contains(e.position)){
             // The pedal's own footswitch controls the chain slot bypass. If the
