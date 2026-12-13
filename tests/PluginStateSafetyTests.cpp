@@ -91,6 +91,31 @@ void testAppendAndRemoveExactDuplicateSlot()
     require(!removePedalAtSlot(layout, 9), "Out-of-range slot removal must fail safely");
 }
 
+void testAppendKeepsTheTenTypeOrderValid()
+{
+    constexpr std::array<int, 10> order { 0, 1, 3, 2, 4, 5, 6, 7, 8, 9 };
+    constexpr std::array<float, 10> mixes { 11, 22, 33, 44, 55, 66, 77, 88, 99, 100 };
+    auto layout = compactPedalChain(order, 0x0007u, mixes, 0x03ffu);
+
+    // Phaser (effect 4) is reserved at position 4, but the next free slot is 3.
+    // It must be swapped forward rather than copied over the existing entry.
+    require(appendPedal(layout, 4), "An inactive catalogue effect must be appendable");
+    require(layout.order[3] == 4 && layout.order[4] == 3,
+            "Appending a reserved inactive effect must swap it into the next free slot");
+    std::uint64_t encoded = 0;
+    require(encodePedalOrder(layout.order, encoded),
+            "Appending an inactive effect must leave the order encodable");
+    require(isValidPedalOrderCode(encoded),
+            "Appending an inactive effect must not create duplicate effect identities");
+
+    // Effects outside the current ten-entry order replace only the free entry.
+    auto second = compactPedalChain(order, 0x0007u, mixes, 0x03ffu);
+    require(appendPedal(second, 10), "An effect outside the reserved order must be appendable");
+    require(second.order[3] == 10, "A new effect must occupy the next free slot");
+    require(encodePedalOrder(second.order, encoded) && isValidPedalOrderCode(encoded),
+            "Adding an unreserved effect must preserve a valid unique order");
+}
+
 void testLegacyCompactionAndRemoval()
 {
     constexpr std::array<int, 10> order { 0, 3, 1, 2, 4, 5, 6, 7, 8, 9 };
@@ -124,6 +149,7 @@ int main()
     testMalformedOrdersAreRejected();
     testCompactionKeepsDuplicateInstancesAndSlotState();
     testAppendAndRemoveExactDuplicateSlot();
+    testAppendKeepsTheTenTypeOrderValid();
     testLegacyCompactionAndRemoval();
     testMixMigration();
     std::cout << "All plugin state safety tests passed.\n";
