@@ -1751,7 +1751,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(screenKnob);
 
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 9; ++i)
     {
         auto& label = encoderLabels[static_cast<std::size_t>(i)];
         label.setJustificationType(juce::Justification::centred);
@@ -1853,7 +1853,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     parameterPageButton.setLookAndFeel(&materialLookAndFeel);
     parameterPageButton.onClick = [this]
     {
-        const int pageCount = juce::jmax(1, (pedalboard.getSelectedParameterCount() + 5) / 6);
+        const int pageCount = juce::jmax(1, (pedalboard.getSelectedParameterCount() + 8) / 9);
         if (pageCount > 1)
         {
             parameterPage = (parameterPage + 1) % pageCount;
@@ -2013,7 +2013,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     }
 
     const int parameterCount = pedalboard.getSelectedParameterCount();
-    const int pageCount = juce::jmax(1, (parameterCount + 5) / 6);
+    const int pageCount = juce::jmax(1, (parameterCount + 8) / 9);
     parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
     parameterPageButton.setVisible(pageCount > 1);
     screenKnob.setValue(pedalboard.getDisplayPageIndex(), juce::dontSendNotification);
@@ -2095,7 +2095,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
             : "Empty slot — add an effect from the library");
     }
 
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 9; ++i)
     {
         const auto slot = static_cast<std::size_t>(i);
         const auto parameterId = pedalboard.getSelectedParameterId(i, parameterPage);
@@ -2554,16 +2554,16 @@ void UniversalFXEngineAudioProcessorEditor::resized()
     auto hardware = area.removeFromTop(px(176)).reduced(px(4), 0);
     hardware = hardware.withSizeKeepingCentre(contentWidth, hardware.getHeight());
     const auto hardwareBounds = hardware;
-    const int cellWidth = hardware.getWidth() / 8;
+    const int cellWidth = hardware.getWidth() / 11;
     const int labelHeight = px(19);
-    const int knobSize = px(76);
-    const int selectorKnobSize = px(84);
+    const int knobSize = px(58);
+    const int selectorKnobSize = px(66);
     const int groupTop = hardware.getY();
     const int commonKnobCentreY = groupTop + labelHeight + selectorKnobSize / 2;
 
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < 11; ++i)
     {
-        auto col = (i == 7) ? hardware : hardware.removeFromLeft(cellWidth);
+        auto col = (i == 10) ? hardware : hardware.removeFromLeft(cellWidth);
         const auto labelBounds = col.removeFromTop(labelHeight);
 
         if (i == 0)
