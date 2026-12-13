@@ -171,7 +171,7 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     const auto treble = clampFinite(parameters.trebleDb, -12.0f, 12.0f, 0.0f);
     const auto body = clampFinite(parameters.bodyDb, -12.0f, 12.0f, 0.0f);
     const auto presence = clampFinite(parameters.presenceDb, -12.0f, 12.0f, 0.0f);
-    const auto boost = clampFinite(parameters.boostDb, 0.0f, 18.0f, 0.0f);
+    const auto boost = clampFinite(parameters.boostDb, 0.0f, 30.0f, 0.0f);
     const auto midFrequency = clampFinite(parameters.midFrequencyHz, 200.0f, 2500.0f, 900.0f);
     const auto gate = clampFinite(parameters.gate, 0.0f, 100.0f, 0.0f) * 0.01f;
     boostEnabledState = parameters.boostEnabled;
