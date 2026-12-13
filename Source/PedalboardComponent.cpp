@@ -1307,6 +1307,9 @@ private:
     GBDVPedalboardComponent& owner;
 };
 
+// Keep unique_ptr destruction in this translation unit, after the overlay type is complete.
+GBDVPedalboardComponent::~GBDVPedalboardComponent() = default;
+
 GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& p)
     : processorRef(p)
 {
