@@ -488,7 +488,7 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::AudioParameterFloatAttributes().withLabel("dB")));
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "driveBoost", 1 }, "Drive Boost",
-        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 6.0f,
+        juce::NormalisableRange<float>(0.0f, 30.0f, 0.1f), 6.0f,
         juce::AudioParameterFloatAttributes().withLabel("dB")));
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "driveMidFrequency", 1 }, "Drive Mid Frequency",
