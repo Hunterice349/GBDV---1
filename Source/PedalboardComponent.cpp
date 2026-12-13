@@ -9,6 +9,8 @@ namespace
 {
 juce::Image getEmbeddedDrivePedalArtwork()
 {
+    // Match the Fuzz skin-loading path: prefer the artwork embedded in the
+    // plug-in, validate it, then use the installed AppData skin as fallback.
     static const juce::Image image = []
     {
         for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
@@ -21,11 +23,20 @@ juce::Image getEmbeddedDrivePedalArtwork()
                 const auto* imageData = BinaryData::getNamedResource(
                     BinaryData::namedResourceList[resource], imageSize);
                 if (imageData != nullptr && imageSize > 0)
-                    return SkinImageSafety::loadFromData(
+                {
+                    auto embedded = SkinImageSafety::loadFromData(
                         imageData, static_cast<std::size_t>(imageSize));
+                    if (embedded.isValid())
+                        return embedded;
+                }
             }
         }
-        return juce::Image{};
+
+        const auto appData = juce::File::getSpecialLocation(
+            juce::File::userApplicationDataDirectory);
+        const auto artwork = appData.getChildFile("Hunterice Audio")
+            .getChildFile("PedalsSkins").getChildFile("Drive").getChildFile("Drive.png");
+        return SkinImageSafety::loadFromFile(artwork);
     }();
     return image;
 }
@@ -370,9 +381,16 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 bounds.getWidth() * (659.0f / 339.0f) * 0.98f);
             const float artWidth = artHeight * (339.0f / 659.0f);
             const auto artBounds = juce::Rectangle<float>(artWidth, artHeight).withCentre(bounds.getCentre());
-            g.setColour(juce::Colours::black.withAlpha(0.38f));
-            g.fillRoundedRectangle(artBounds.expanded(2.0f).translated(0.0f, 2.0f), 5.0f);
+            // Opaque dark backing prevents transparent pixels in the supplied
+            // PNG from washing out against the chassis. Draw the original skin
+            // at full opacity, just as the Fuzz pedal artwork is composited.
+            g.setColour(juce::Colour(0xff08090c));
+            g.fillRoundedRectangle(artBounds.expanded(1.5f).translated(0.0f, 2.0f), 5.0f);
+            g.setColour(juce::Colours::black.withAlpha(0.70f));
+            g.fillRoundedRectangle(artBounds.expanded(1.0f), 5.0f);
             g.drawImage(artwork, artBounds);
+            g.setColour(juce::Colour(0xff9a9da4).withAlpha(0.62f));
+            g.drawRoundedRectangle(artBounds, 4.0f, 0.9f);
             for (int i = 0; i < 9; ++i)
             {
                 auto* parameter = getDriveParameter(i);
@@ -1792,7 +1810,10 @@ void GBDVPedalboardComponent::updateMeterTelemetry(float leftPeak, float rightPe
     displayPeakLeft = juce::jmax(safePeak(leftPeak), displayPeakLeft * 0.84f);
     displayPeakRight = juce::jmax(safePeak(rightPeak), displayPeakRight * 0.84f);
     if (displayPage == 4)
+    {
         updateDisplayText();
+        repaint();
+    }
 }
 
 void GBDVPedalboardComponent::updateSpectrumTelemetry()
@@ -2234,15 +2255,19 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
         const auto toBounds = activePedals.getReference(i + 1);
         const bool nextRow = std::abs(fromBounds.getCentreY() - toBounds.getCentreY())
             > fromBounds.getHeight() * 0.5f;
+        // Put both jack centres just outside the pedal silhouettes. The
+        // parent draws leads before child tiles, so endpoints inside the tile
+        // bounds were previously covered by the artwork and looked unplugged.
+        const float jackOffset = juce::jmax(3.0f, cableWidth * 0.90f);
         if (nextRow)
-            drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() - 1.0f },
-                          { toBounds.getCentreX(), toBounds.getY() + 1.0f }, true);
+            drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() + jackOffset },
+                          { toBounds.getCentreX(), toBounds.getY() - jackOffset }, true);
         else if (toBounds.getCentreX() > fromBounds.getCentreX())
-            drawPatchLead({ fromBounds.getRight() - 1.0f, fromBounds.getCentreY() },
-                          { toBounds.getX() + 1.0f, toBounds.getCentreY() }, false);
+            drawPatchLead({ fromBounds.getRight() + jackOffset, fromBounds.getCentreY() },
+                          { toBounds.getX() - jackOffset, toBounds.getCentreY() }, false);
         else
-            drawPatchLead({ fromBounds.getX() + 1.0f, fromBounds.getCentreY() },
-                          { toBounds.getRight() - 1.0f, toBounds.getCentreY() }, false);
+            drawPatchLead({ fromBounds.getX() - jackOffset, fromBounds.getCentreY() },
+                          { toBounds.getRight() + jackOffset, toBounds.getCentreY() }, false);
     }
 
     auto cab = cabinetBounds.toFloat();
