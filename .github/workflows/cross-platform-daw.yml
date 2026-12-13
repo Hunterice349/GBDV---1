@@ -39,8 +39,13 @@ jobs:
             libxinerama-dev libxrandr-dev libxrender-dev libgtk-3-dev \
             libwebkit2gtk-4.1-dev libglu1-mesa-dev mesa-common-dev
 
-      - name: Install pinned skin image optimizer
-        run: python3 -m pip install --disable-pip-version-check Pillow==11.1.0
+      - name: Install pinned skin image optimizer in an isolated environment
+        shell: bash
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --disable-pip-version-check Pillow==11.1.0
+          echo "Python3_EXECUTABLE=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
 
       - name: Configure CMake
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
