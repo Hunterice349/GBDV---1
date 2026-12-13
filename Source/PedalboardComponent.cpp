@@ -77,7 +77,7 @@ juce::StringArray parameterIds(int index)
     static const juce::StringArray modPrefixes {
         "phaser", "ring", "flanger", "tremolo", "vibrato", "delay"
     };
-    if (index == 0) return { "drive", "tone", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
+    if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
     if (index == 2) return { "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
@@ -99,7 +99,7 @@ juce::StringArray parameterIds(int index)
 }
 juce::StringArray parameterNames(int index)
 {
-    if (index == 0) return { "GAIN", "TONE", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
+    if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
     if (index == 2) return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
@@ -367,8 +367,8 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         if (artwork.isValid())
         {
             const float artHeight = juce::jmin(bounds.getHeight() * 0.98f,
-                bounds.getWidth() * (659.0f / 334.0f) * 0.98f);
-            const float artWidth = artHeight * (334.0f / 659.0f);
+                bounds.getWidth() * (659.0f / 339.0f) * 0.98f);
+            const float artWidth = artHeight * (339.0f / 659.0f);
             const auto artBounds = juce::Rectangle<float>(artWidth, artHeight).withCentre(bounds.getCentre());
             g.setColour(juce::Colours::black.withAlpha(0.38f));
             g.fillRoundedRectangle(artBounds.expanded(2.0f).translated(0.0f, 2.0f), 5.0f);
@@ -381,10 +381,10 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 const float d = knob.getWidth();
                 g.setColour(juce::Colours::black.withAlpha(0.78f));
                 g.fillEllipse(knob.expanded(d * 0.10f).translated(0.0f, d * 0.05f));
-                g.setGradientFill(juce::ColourGradient(juce::Colour(0xffd5d9dc),
-                    knob.getTopLeft(), juce::Colour(0xff171b20), knob.getBottomRight(), false));
+                g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff5f7f8),
+                    knob.getTopLeft(), juce::Colour(0xff87919a), knob.getBottomRight(), false));
                 g.fillEllipse(knob);
-                g.setColour(juce::Colour(0xffeef0f1).withAlpha(0.78f));
+                g.setColour(juce::Colour(0xfffbfcfd).withAlpha(0.94f));
                 g.drawEllipse(knob.reduced(d * 0.025f), juce::jmax(0.7f, d * 0.025f));
                 for (int tooth = 0; tooth < 24; ++tooth)
                 {
@@ -1022,9 +1022,9 @@ juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveKnobBounds(in
     const float h = juce::jmin(b.getHeight() * 0.98f, b.getWidth() * (659.0f / 334.0f) * 0.98f);
     const float w = h * (334.0f / 659.0f);
     const auto art = juce::Rectangle<float>(w, h).withCentre(b.getCentre());
-    static constexpr float x[] { 0.18f, 0.51f, 0.83f, 0.17f, 0.50f, 0.83f, 0.18f, 0.50f, 0.83f };
-    static constexpr float y[] { 0.15f, 0.15f, 0.15f, 0.33f, 0.33f, 0.33f, 0.46f, 0.46f, 0.46f };
-    const float diameter = w * (i >= 6 ? 0.125f : 0.195f);
+    static constexpr float x[] { 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f, 0.18f, 0.50f, 0.815f };
+    static constexpr float y[] { 0.155f, 0.155f, 0.155f, 0.327f, 0.327f, 0.327f, 0.452f, 0.452f, 0.452f };
+    const float diameter = w * (i >= 6 ? 0.125f : 0.202f);
     return juce::Rectangle<float>(diameter, diameter).withCentre({ art.getX() + w * x[i], art.getY() + h * y[i] });
 }
 juce::Rectangle<float> GBDVPedalboardComponent::PedalTile::getDriveFootswitchBounds(int i) const noexcept
