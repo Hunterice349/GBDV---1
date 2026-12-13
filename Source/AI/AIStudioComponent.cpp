@@ -1,4 +1,4 @@
-#include "AI/AIStudioComponent.h"
+#include "AIStudioComponent.h"
 
 GBDVAIStudioComponent::GBDVAIStudioComponent()
 {
