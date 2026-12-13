@@ -193,6 +193,61 @@ void testGermaniumAndSiliconHaveDistinctVoices()
     require(difference > 2.0, "Germanium and silicon must produce distinct circuit-inspired responses");
 }
 
+void testBigMuffVoiceAndToneAreDistinct()
+{
+    constexpr int n = 8192;
+    std::vector<float> faceAudio(static_cast<std::size_t>(n));
+    std::vector<float> muffDarkAudio(static_cast<std::size_t>(n));
+    std::vector<float> muffBrightAudio(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        const float phase = 6.28318530717958647692f * 110.0f
+                          * static_cast<float>(i) / 48000.0f;
+        const float sample = 0.30f * std::sin(phase)
+                           + 0.08f * std::sin(phase * 2.0f);
+        faceAudio[static_cast<std::size_t>(i)] = sample;
+        muffDarkAudio[static_cast<std::size_t>(i)] = sample;
+        muffBrightAudio[static_cast<std::size_t>(i)] = sample;
+    }
+
+    ufx::FuzzDSP face, muffDark, muffBright;
+    face.prepare(48000.0, 1);
+    muffDark.prepare(48000.0, 1);
+    muffBright.prepare(48000.0, 1);
+    face.setParameters({ 40.0f, 0.55f, 0.0f, 1.0f, true,
+                         ufx::FuzzDSP::TransistorModel::silicon });
+    muffDark.setParameters({ 40.0f, 0.15f, 0.0f, 1.0f, true,
+                             ufx::FuzzDSP::TransistorModel::germanium,
+                             ufx::FuzzDSP::CircuitModel::bigMuff });
+    muffBright.setParameters({ 40.0f, 0.90f, 0.0f, 1.0f, true,
+                               ufx::FuzzDSP::TransistorModel::germanium,
+                               ufx::FuzzDSP::CircuitModel::bigMuff });
+
+    float* faceChannels[] { faceAudio.data() };
+    float* darkChannels[] { muffDarkAudio.data() };
+    float* brightChannels[] { muffBrightAudio.data() };
+    face.processBlock(faceChannels, 1, n);
+    muffDark.processBlock(darkChannels, 1, n);
+    muffBright.processBlock(brightChannels, 1, n);
+
+    double faceDifference = 0.0;
+    double toneDifference = 0.0;
+    for (int i = 1024; i < n; ++i)
+    {
+        const auto index = static_cast<std::size_t>(i);
+        require(std::isfinite(faceAudio[index])
+                && std::isfinite(muffDarkAudio[index])
+                && std::isfinite(muffBrightAudio[index]),
+                "All Fuzz circuit voices must remain finite");
+        faceDifference += std::abs(static_cast<double>(faceAudio[index] - muffDarkAudio[index]));
+        toneDifference += std::abs(static_cast<double>(muffDarkAudio[index] - muffBrightAudio[index]));
+    }
+    require(faceDifference > 2.0,
+            "Big Muff circuit voice must differ from the Fuzz Face transistor voice");
+    require(toneDifference > 0.5,
+            "Big Muff tone control must change the circuit response");
+}
+
 void testTransistorSwitchCrossfadesSafely()
 {
     ufx::FuzzDSP dsp;
@@ -404,6 +459,7 @@ int main()
     testStereoChannelsRemainIndependent();
     testFuzzAndVolumeControlsChangeTheSignal();
     testGermaniumAndSiliconHaveDistinctVoices();
+    testBigMuffVoiceAndToneAreDistinct();
     testTransistorSwitchCrossfadesSafely();
     testGuitarVolumeCleansUpFuzz();
     testProcessingIsIndependentOfHostBlockSplits();
