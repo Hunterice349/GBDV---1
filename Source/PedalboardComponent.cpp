@@ -386,7 +386,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
                 const auto centre = knob.getCentre();
                 const juce::Point<float> end(centre.x + std::sin(angle) * d * 0.30f,
                     centre.y - std::cos(angle) * d * 0.30f);
-                g.setColour(juce::Colours.black.withAlpha(0.82f));
+                g.setColour(juce::Colours::black.withAlpha(0.82f));
                 g.drawLine(centre.x + 0.65f, centre.y + 0.8f,
                     end.x + 0.65f, end.y + 0.8f, juce::jmax(1.4f, d * 0.055f));
                 g.setColour(juce::Colour(0xfffff8e9).withAlpha(0.92f));
