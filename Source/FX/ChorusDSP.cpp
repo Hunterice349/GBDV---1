@@ -156,7 +156,9 @@ void ChorusDSP::processBlock(
                 // at shallow settings and reach full-depth amplitude pulsing
                 // without clicks when the mode or depth is automated.
                 const float triangle = static_cast<float>(
-                    (2.0 / pi) * std::asin(std::clamp(modulation, -1.0, 1.0)));
+                    (2.0 / static_cast<double>(pi))
+                    * std::asin(static_cast<double>(
+                        std::clamp(modulation, -1.0f, 1.0f))));
                 // CTRL morphs the triangle toward a smooth sine waveform.
                 const float shapedLfo = triangle * (1.0f - toneAmount)
                     + modulation * toneAmount;
