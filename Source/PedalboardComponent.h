@@ -10,6 +10,7 @@ class GBDVPedalboardComponent final : public juce::Component
 {
 public:
     explicit GBDVPedalboardComponent(UniversalFXEngineAudioProcessor& processor);
+    ~GBDVPedalboardComponent() override;
     void paint(juce::Graphics&) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
