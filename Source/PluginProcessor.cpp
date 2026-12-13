@@ -84,6 +84,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     chorusToneParameter = parameters.getRawParameterValue("chorusTone");
     chorusWidthParameter = parameters.getRawParameterValue("chorusWidth");
     chorusEnabledParameter = parameters.getRawParameterValue("chorusEnabled");
+    chorusModeParameter = parameters.getRawParameterValue("chorusMode");
 
     clipInputGainParameter = parameters.getRawParameterValue("clipInputGain");
     clipThresholdParameter = parameters.getRawParameterValue("clipThreshold");
@@ -548,6 +549,9 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "chorusEnabled", 1 }, "Chorus Enabled", true));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID { "chorusMode", 1 }, "AT-03 Modulation Mode",
+        juce::StringArray { "Chorus", "Tremolo" }, 0));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "clipInputGain", 1 }, "Hard Clip Input",
@@ -791,11 +795,12 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
-        1.0f,
+        chorusMixParameter != nullptr ? chorusMixParameter->load(std::memory_order_relaxed) * 0.01f : 0.35f,
         chorusFeedbackParameter != nullptr ? chorusFeedbackParameter->load(std::memory_order_relaxed) * 0.01f : 0.12f,
         chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
         chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
-        chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
+        chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
+        chorusModeParameter != nullptr && chorusModeParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     chorus.setParameters(chorusParams);
 
@@ -985,11 +990,12 @@ void UniversalFXEngineAudioProcessor::processBlock(
     const ufx::ChorusDSP::Parameters chorusParams {
         chorusRateParameter != nullptr ? chorusRateParameter->load(std::memory_order_relaxed) : 0.8f,
         chorusDepthParameter != nullptr ? chorusDepthParameter->load(std::memory_order_relaxed) * 0.01f : 0.5f,
-        1.0f,
+        chorusMixParameter != nullptr ? chorusMixParameter->load(std::memory_order_relaxed) * 0.01f : 0.35f,
         chorusFeedbackParameter != nullptr ? chorusFeedbackParameter->load(std::memory_order_relaxed) * 0.01f : 0.12f,
         chorusToneParameter != nullptr ? chorusToneParameter->load(std::memory_order_relaxed) * 0.01f : 0.7f,
         chorusWidthParameter != nullptr ? chorusWidthParameter->load(std::memory_order_relaxed) * 0.01f : 0.9f,
-        chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
+        chorusEnabledParameter != nullptr && chorusEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
+        chorusModeParameter != nullptr && chorusModeParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     chorus.setParameters(chorusParams);
 
