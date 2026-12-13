@@ -798,9 +798,7 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         fuzzVoiceParameter != nullptr && fuzzVoiceParameter->load(std::memory_order_relaxed) >= 0.5f
             ? ufx::FuzzDSP::TransistorModel::silicon
             : ufx::FuzzDSP::TransistorModel::germanium,
-        fuzzCircuitParameter != nullptr && fuzzCircuitParameter->load(std::memory_order_relaxed) >= 0.5f
-            ? ufx::FuzzDSP::CircuitModel::bigMuff
-            : ufx::FuzzDSP::CircuitModel::fuzzFace
+        ufx::FuzzDSP::CircuitModel::fuzzFace
     };
     for (auto& fuzzSlot : fuzzSlotDSPs)
         fuzzSlot.setParameters(fuzzParams);
@@ -996,9 +994,7 @@ void UniversalFXEngineAudioProcessor::processBlock(
         fuzzVoiceParameter != nullptr && fuzzVoiceParameter->load(std::memory_order_relaxed) >= 0.5f
             ? ufx::FuzzDSP::TransistorModel::silicon
             : ufx::FuzzDSP::TransistorModel::germanium,
-        fuzzCircuitParameter != nullptr && fuzzCircuitParameter->load(std::memory_order_relaxed) >= 0.5f
-            ? ufx::FuzzDSP::CircuitModel::bigMuff
-            : ufx::FuzzDSP::CircuitModel::fuzzFace
+        ufx::FuzzDSP::CircuitModel::fuzzFace
     };
     for (auto& fuzzSlot : fuzzSlotDSPs)
         fuzzSlot.setParameters(fuzzParams);
