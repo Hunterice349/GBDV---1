@@ -147,10 +147,19 @@ jobs:
           }
           Write-Host "Validated 114 unique catalogue entries and 114 corresponding artwork files."
 
+      - name: Cache JUCE source and Python wheels
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/_deps/juce-src
+            .cache/pip
+          key: windows-juce-8.0.6-pillow-11.1.0
+
       - name: Install pinned skin image optimizer
         shell: pwsh
         run: |
           $pythonExe = (Get-Command python).Source
+          $env:PIP_CACHE_DIR = Join-Path $env:GITHUB_WORKSPACE ".cache/pip"
           & $pythonExe -m pip install --disable-pip-version-check Pillow==11.1.0
           if ($LASTEXITCODE -ne 0) {
             throw "Could not install Pillow into the selected Python interpreter."
@@ -163,10 +172,10 @@ jobs:
           cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release "-DPython3_EXECUTABLE=$env:GBDV_PYTHON_EXECUTABLE"
 
       - name: Build VST3 and Germanium-Silicon Fuzz DSP tests
-        run: cmake --build build --config Release --parallel 2
+        run: cmake --build build --config Release --parallel 4
 
       - name: Run DSP tests
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --parallel 4 --output-on-failure
 
       - name: Validate VST3 compatibility with pluginval
         shell: pwsh
