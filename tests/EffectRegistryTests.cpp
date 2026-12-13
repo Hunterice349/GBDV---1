@@ -18,7 +18,7 @@ void require(bool condition, const char* message)
 void testCatalogueHasStableUniqueIds()
 {
     const auto catalogue = ufx::getEffectCatalogue();
-    require(catalogue.size() == 20, "Catalogue size must match declared entries");
+    require(catalogue.size() == 32, "Catalogue must contain exactly the 32 archived devices");
     for (std::size_t first = 0; first < catalogue.size(); ++first)
     {
         require(!catalogue[first].id.empty(), "Every effect needs a permanent ID");
@@ -31,41 +31,47 @@ void testCatalogueHasStableUniqueIds()
 
 void testLookupAndSearch()
 {
-    require(ufx::findEffectById("fx.drive.overdrive") != nullptr, "Overdrive ID lookup");
-    require(ufx::findEffectById("fx.drive.fuzz") != nullptr, "Fuzz ID lookup");
-    const auto* chorus = ufx::findEffectById("fx.mod.chorus");
-    require(chorus != nullptr && chorus->status == ufx::EffectStatus::implemented,
-            "Chorus must be registered as implemented");
-    require(ufx::isEffectAvailable(*chorus), "Implemented Chorus must be available");
-    const auto* cabinet = ufx::findEffectById("fx.amp.cabinet");
-    require(cabinet != nullptr && ufx::isEffectAvailable(*cabinet), "Amp & Cabinet must be available");
-    const auto* compressor = ufx::findEffectById("fx.dynamics.compressor");
-    require(compressor != nullptr && compressor->status == ufx::EffectStatus::implemented
-                && ufx::isEffectAvailable(*compressor),
-            "Compressor must be an available catalogue module");
+    require(ufx::findEffectById("fx.drive.overdrive") != nullptr, "Empress Drive ID lookup");
+    require(ufx::findEffectById("fx.drive.fuzz") != nullptr, "Fuzz Face ID lookup");
+    require(ufx::findEffectById("fx.drive.ibanez-ts9") != nullptr, "Ibanez TS9 archive entry");
+    require(ufx::findEffectById("fx.time.boss-dd200") != nullptr, "BOSS DD-200 archive entry");
+    require(ufx::findEffectById("fx.space.strymon-bigsky-mx") != nullptr, "BigSky MX archive entry");
+    require(ufx::findEffectById("fx.mod.chorus") == nullptr,
+            "Generic Chorus must not appear as a separate archive pedal");
+    require(ufx::findEffectById("fx.drive.hard-clip") == nullptr,
+            "Generic Hard Clip must not appear as a separate archive pedal");
 
-    std::array<const ufx::EffectDescriptor*, 20> results {};
-    require(ufx::searchEffects("FUZZ shoegaze", results) == 1,
-            "Case-insensitive multi-term search must find Fuzz");
+    const auto* drive = ufx::findEffectById("fx.drive.overdrive");
+    const auto* fuzz = ufx::findEffectById("fx.drive.fuzz");
+    require(drive != nullptr && drive->status == ufx::EffectStatus::tested,
+            "Empress Drive remains the tested Drive implementation");
+    require(fuzz != nullptr && fuzz->status == ufx::EffectStatus::tested,
+            "Fuzz Face remains the tested Fuzz implementation");
+    require(ufx::isEffectAvailable(*drive) && ufx::isEffectAvailable(*fuzz),
+            "Only the existing Drive and Fuzz devices are available");
+
+    std::array<const ufx::EffectDescriptor*, 32> results {};
+    require(ufx::searchEffects("FUZZ transistor", results) == 1,
+            "Case-insensitive multi-term search must find the transistor Fuzz Face");
     require(results[0]->id == "fx.drive.fuzz", "Fuzz search result ID");
-    require(ufx::searchEffects("modulation chorus", results) == 1,
-            "Chorus metadata search must find the Chorus entry");
+    require(ufx::searchEffects("BOSS DD-200", results) == 1,
+            "Search must find the archived DD-200 model");
+    require(results[0]->id == "fx.time.boss-dd200", "DD-200 search result ID");
     require(ufx::searchEffects("fuzz chorus", results) == 0,
             "Terms from different effects must not form a false match");
 }
 
 void testStatusFilteringAndCapacity()
 {
-    // The result span must hold every catalogue entry so status counts are complete.
-    std::array<const ufx::EffectDescriptor*, 20> results {};
+    std::array<const ufx::EffectDescriptor*, 32> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
-            "Only Overdrive and Fuzz remain user-tested");
-    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 11,
-            "All eleven implemented DSP effects must be returned");
+            "Only Drive and Fuzz are marked tested");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 0,
+            "No additional archived pedal may be marked implemented prematurely");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
-            "No integrated pedal DSP module should remain in development");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 7,
-            "Seven remaining catalogue entries must stay planned");
+            "No archived pedal is currently marked in development");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 30,
+            "The other thirty archived devices must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
     require(ufx::searchEffects("", small) == small.size(),
@@ -74,16 +80,15 @@ void testStatusFilteringAndCapacity()
     require(ufx::searchEffects("", empty) == 0, "Empty result span must be safe");
 }
 
-
 void testSingleEncoderLibrarySequence()
 {
     const auto catalogue = ufx::getEffectCatalogue();
     const auto categoryCount = ufx::getLibraryCategoryCount();
-    require(categoryCount == 9, "Library categories must be derived from catalogue metadata");
+    require(categoryCount == 10, "Library categories must be derived from archived catalogue metadata");
     require(ufx::getLibraryNavigationEntryCount() == categoryCount + catalogue.size(),
             "Library sequence must contain one header per category and every effect");
 
-    std::array<bool, 20> seenEffects {};
+    std::array<bool, 32> seenEffects {};
     std::size_t categoryHeaders = 0;
     std::size_t effectEntries = 0;
     std::string_view previousCategory;
