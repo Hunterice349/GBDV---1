@@ -692,18 +692,14 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         drawLiveKnob(0.19f, "fuzzDrive");
         drawLiveKnob(0.81f, "fuzzLevel");
 
-        // Three-position circuit selector: Germanium Fuzz Face, Silicon Fuzz Face,
-        // and Big Muff-inspired topology. Parameter automation and the switch
-        // share the same APVTS choice value.
+        // The archive's Fuzz pedal is a Fuzz Face Mini. Its voice selector
+        // switches between the two documented transistor variants only.
+        // Big Muff is a separate archive pedal and must not be blended into this model.
         const auto modelSwitch = getFuzzModelSwitchBounds();
         const auto* transistorMode = owner.processorRef.getParameterState()
             .getRawParameterValue("fuzzTransistor");
-        const auto* circuitMode = owner.processorRef.getParameterState()
-            .getRawParameterValue("fuzzCircuit");
-        const int voiceIndex = circuitMode != nullptr
-            && circuitMode->load(std::memory_order_relaxed) >= 0.5f ? 2
-            : (transistorMode != nullptr
-                && transistorMode->load(std::memory_order_relaxed) >= 0.5f ? 1 : 0);
+        const int voiceIndex = transistorMode != nullptr
+            && transistorMode->load(std::memory_order_relaxed) >= 0.5f ? 1 : 0;
         const auto track = modelSwitch.reduced(modelSwitch.getWidth() * 0.30f,
                                                 modelSwitch.getHeight() * 0.20f);
         g.setColour(juce::Colours::black.withAlpha(0.78f));
@@ -725,10 +721,7 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         g.drawFittedText("GE", juce::Rectangle<float>(face.getX() + d * 0.035f,
             modelSwitch.getY(), d * 0.15f, modelSwitch.getHeight()).toNearestInt(),
             juce::Justification::centred, 1);
-        g.drawFittedText("SI", juce::Rectangle<float>(face.getCentreX() - d * 0.075f,
-            modelSwitch.getY(), d * 0.15f, modelSwitch.getHeight()).toNearestInt(),
-            juce::Justification::centred, 1);
-        g.drawFittedText("BM", juce::Rectangle<float>(face.getRight() - d * 0.185f,
+        g.drawFittedText("SI", juce::Rectangle<float>(face.getRight() - d * 0.185f,
             modelSwitch.getY(), d * 0.15f, modelSwitch.getHeight()).toNearestInt(),
             juce::Justification::centred, 1);
 
@@ -1176,18 +1169,12 @@ void GBDVPedalboardComponent::PedalTile::mouseDown(const juce::MouseEvent& e){
         if(getFuzzModelSwitchBounds().expanded(3).contains(e.position)){
             auto& state = owner.processorRef.getParameterState();
             auto* transistor = state.getParameter("fuzzTransistor");
-            auto* circuit = state.getParameter("fuzzCircuit");
-            if(transistor != nullptr && circuit != nullptr){
+            if(transistor != nullptr){
                 const auto* transistorRaw = state.getRawParameterValue("fuzzTransistor");
-                const auto* circuitRaw = state.getRawParameterValue("fuzzCircuit");
-                const int current = circuitRaw != nullptr && circuitRaw->load(std::memory_order_relaxed) >= 0.5f
-                    ? 2 : (transistorRaw != nullptr && transistorRaw->load(std::memory_order_relaxed) >= 0.5f ? 1 : 0);
-                const int next = (current + 1) % 3;
+                const bool isSilicon = transistorRaw != nullptr
+                    && transistorRaw->load(std::memory_order_relaxed) >= 0.5f;
                 transistor->beginChangeGesture();
-                circuit->beginChangeGesture();
-                transistor->setValueNotifyingHost(next == 1 ? 1.0f : 0.0f);
-                circuit->setValueNotifyingHost(next == 2 ? 1.0f : 0.0f);
-                circuit->endChangeGesture();
+                transistor->setValueNotifyingHost(isSilicon ? 0.0f : 1.0f);
                 transistor->endChangeGesture();
             }
             repaint();return;}
