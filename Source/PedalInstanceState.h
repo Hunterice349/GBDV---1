@@ -190,6 +190,8 @@ inline bool setParameter(ProjectState& state, std::uint32_t instanceId,
         auto& pedal = state.pedals[i];
         if (pedal.instanceId != instanceId)
             continue;
+        if (pedal.parameterCount > maximumParametersPerPedal)
+            return false;
         for (std::size_t p = 0; p < pedal.parameterCount; ++p)
             if (pedal.parameters[p].key == key)
             {
@@ -207,16 +209,20 @@ inline bool setParameter(ProjectState& state, std::uint32_t instanceId,
 inline bool getParameter(const ProjectState& state, std::uint32_t instanceId,
                          std::uint32_t key, float& value) noexcept
 {
-    if (state.count > maximumPedals || instanceId == 0 || key == 0)
+    if (state.version != stateVersion || state.count > maximumPedals || instanceId == 0 || key == 0)
         return false;
     for (std::size_t i = 0; i < state.count; ++i)
         if (state.pedals[i].instanceId == instanceId)
+        {
+            if (state.pedals[i].parameterCount > maximumParametersPerPedal)
+                return false;
             for (std::size_t p = 0; p < state.pedals[i].parameterCount; ++p)
                 if (state.pedals[i].parameters[p].key == key)
                 {
                     value = state.pedals[i].parameters[p].value;
                     return true;
                 }
+        }
     return false;
 }
 } // namespace gbdv::instance
