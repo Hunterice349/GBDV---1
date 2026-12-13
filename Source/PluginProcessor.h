@@ -125,6 +125,7 @@ private:
     std::atomic<float>* driveMidFrequencyParameter = nullptr;
     std::atomic<float>* driveGateParameter = nullptr;
     std::atomic<float>* driveBoostEnabledParameter = nullptr;
+    std::atomic<float>* driveBoostPreParameter = nullptr;
     std::atomic<float>* masterEnabledParameter = nullptr;
 
     std::atomic<float>* fuzzDriveParameter = nullptr;

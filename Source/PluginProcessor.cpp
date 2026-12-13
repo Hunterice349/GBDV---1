@@ -67,6 +67,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     driveMidFrequencyParameter = parameters.getRawParameterValue("driveMidFrequency");
     driveGateParameter = parameters.getRawParameterValue("driveGate");
     driveBoostEnabledParameter = parameters.getRawParameterValue("driveBoostEnabled");
+    driveBoostPreParameter = parameters.getRawParameterValue("driveBoostPre");
 
     fuzzDriveParameter = parameters.getRawParameterValue("fuzzDrive");
     fuzzToneParameter = parameters.getRawParameterValue("fuzzTone");
@@ -495,6 +496,8 @@ UniversalFXEngineAudioProcessor::createParameterLayout()
         juce::AudioParameterFloatAttributes().withLabel("%")));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "driveBoostEnabled", 1 }, "Drive Boost Enabled", false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "driveBoostPre", 1 }, "Drive Boost Before Clipping", false));
 
     layout.add(std::make_unique<FloatParameter>(
         juce::ParameterID { "fuzzDrive", 1 }, "Fuzz",
@@ -760,7 +763,8 @@ void UniversalFXEngineAudioProcessor::prepareToPlay(
         driveBoostParameter != nullptr ? driveBoostParameter->load(std::memory_order_relaxed) : 6.0f,
         driveMidFrequencyParameter != nullptr ? driveMidFrequencyParameter->load(std::memory_order_relaxed) : 900.0f,
         driveGateParameter != nullptr ? driveGateParameter->load(std::memory_order_relaxed) : 0.0f,
-        driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
+        driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
+        driveBoostPreParameter != nullptr && driveBoostPreParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     overdrive.setParameters(od);
 
@@ -950,7 +954,8 @@ void UniversalFXEngineAudioProcessor::processBlock(
         driveBoostParameter != nullptr ? driveBoostParameter->load(std::memory_order_relaxed) : 6.0f,
         driveMidFrequencyParameter != nullptr ? driveMidFrequencyParameter->load(std::memory_order_relaxed) : 900.0f,
         driveGateParameter != nullptr ? driveGateParameter->load(std::memory_order_relaxed) : 0.0f,
-        driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f
+        driveBoostEnabledParameter != nullptr && driveBoostEnabledParameter->load(std::memory_order_relaxed) >= 0.5f,
+        driveBoostPreParameter != nullptr && driveBoostPreParameter->load(std::memory_order_relaxed) >= 0.5f
     };
     overdrive.setParameters(od);
 
