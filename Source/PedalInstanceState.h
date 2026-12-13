@@ -72,7 +72,7 @@ inline bool isValid(const ProjectState& state) noexcept
     {
         const auto& pedal = state.pedals[i];
         const auto modelId = getModelId(pedal);
-        if (pedal.instanceId == 0 || modelId.empty()
+        if (pedal.instanceId == 0 || modelId.empty() || modelId.size() >= maximumModelIdLength
             || !std::isfinite(pedal.mixPercent)
             || pedal.mixPercent < 0.0f || pedal.mixPercent > 100.0f
             || pedal.parameterCount > maximumParametersPerPedal)
@@ -97,7 +97,7 @@ inline bool isValid(const ProjectState& state) noexcept
 inline bool append(ProjectState& state, std::string_view modelId,
                    std::uint32_t* createdId = nullptr) noexcept
 {
-    if (state.count >= maximumPedals || state.nextInstanceId == 0
+    if (state.version != stateVersion || state.count > maximumPedals\n        || state.count >= maximumPedals || state.nextInstanceId == 0
         || modelId.empty() || modelId.size() >= maximumModelIdLength)
         return false;
 
@@ -183,7 +183,7 @@ inline bool setEnabled(ProjectState& state, std::uint32_t instanceId, bool enabl
 inline bool setParameter(ProjectState& state, std::uint32_t instanceId,
                          std::uint32_t key, float value) noexcept
 {
-    if (state.count > maximumPedals || instanceId == 0 || key == 0 || !std::isfinite(value))
+    if (state.version != stateVersion || state.count > maximumPedals || instanceId == 0 || key == 0 || !std::isfinite(value))
         return false;
     for (std::size_t i = 0; i < state.count; ++i)
     {
