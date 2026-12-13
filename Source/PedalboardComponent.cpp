@@ -31,10 +31,31 @@ juce::Image getEmbeddedDrivePedalArtwork()
 }
 juce::Image getEmbeddedFuzzPedalArtwork()
 {
-    // Load the user's external pedal skin from the portable PedalsSkins folder.
-    // The bitmap remains outside the VST3 binary to keep the plug-in lightweight.
+    // Prefer the artwork embedded in the VST3. This keeps the pedal face
+    // available on clean installs and on every supported DAW/platform.
+    // The external AppData copy remains a compatibility fallback for users
+    // who have installed a custom replacement skin.
     static const juce::Image image = []
     {
+        for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
+        {
+            const auto* original = BinaryData::originalFilenames[resource];
+            if (original != nullptr
+                && juce::File(original).getFileName().equalsIgnoreCase("Fuzz.png"))
+            {
+                int imageSize = 0;
+                const auto* imageData = BinaryData::getNamedResource(
+                    BinaryData::namedResourceList[resource], imageSize);
+                if (imageData != nullptr && imageSize > 0)
+                {
+                    auto embedded = SkinImageSafety::loadFromData(
+                        imageData, static_cast<std::size_t>(imageSize));
+                    if (embedded.isValid())
+                        return embedded;
+                }
+            }
+        }
+
         const auto appData = juce::File::getSpecialLocation(
             juce::File::userApplicationDataDirectory);
         const auto artwork = appData.getChildFile("Hunterice Audio")
