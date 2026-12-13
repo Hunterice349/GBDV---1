@@ -30,6 +30,7 @@ on:
       - feature/fuzz-face-vector-3d
       - feature/gbdv-pedal-visual-dsp-expansion
       - feature/pedal-emulation-visual-unification
+      - feature/12-slot-duplicate-pedal-engine
   pull_request:
     branches:
       - feature/gbdv-foundation-recovery
