@@ -156,7 +156,7 @@ inline bool move(ProjectState& state, std::size_t from, std::size_t to) noexcept
 
 inline bool setMix(ProjectState& state, std::uint32_t instanceId, float mixPercent) noexcept
 {
-    if (state.count > maximumPedals || instanceId == 0 || !std::isfinite(mixPercent))
+    if (state.version != stateVersion || state.count > maximumPedals || instanceId == 0 || !std::isfinite(mixPercent))
         return false;
     for (std::size_t i = 0; i < state.count; ++i)
         if (state.pedals[i].instanceId == instanceId)
