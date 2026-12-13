@@ -85,6 +85,29 @@ void testStereoWidthControlsChannelMotion()
     require(channelsDiffer, "Full stereo width must create independent L/R modulation");
 }
 
+void testAT03TremoloModeModulatesAmplitude()
+{
+    ufx::ChorusDSP dsp;
+    dsp.prepare(48000.0, 1);
+    // AT-03 Tremolo: SPEED 2 Hz, full DEPTH, CTRL at triangle-wave setting.
+    dsp.setParameters({ 2.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, true, true });
+
+    std::vector<float> audio(12000, 0.25f);
+    float* channels[] { audio.data() };
+    dsp.processBlock(channels, 1, static_cast<int>(audio.size()));
+
+    float minimum = 1.0f;
+    float maximum = 0.0f;
+    for (const auto sample : audio)
+    {
+        require(std::isfinite(sample), "AT-03 Tremolo must remain finite");
+        minimum = std::min(minimum, sample);
+        maximum = std::max(maximum, sample);
+    }
+    require(minimum < 0.02f, "Full-depth AT-03 Tremolo must reach a deep amplitude dip");
+    require(maximum > 0.10f, "AT-03 Tremolo must preserve audible signal between dips");
+}
+
 void testFeedbackCreatesControlledTail()
 {
     constexpr int sampleCount = 12000;
@@ -185,6 +208,7 @@ int main()
     testZeroMixIsTransparent();
     testDisabledChorusIsTransparent();
     testStereoWidthControlsChannelMotion();
+    testAT03TremoloModeModulatesAmplitude();
     testFeedbackCreatesControlledTail();
     testInvalidValuesCannotPropagate();
     testSilenceRemainsSilent();
