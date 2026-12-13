@@ -314,6 +314,52 @@ void testProcessingIsIndependentOfHostBlockSplits()
     }
 }
 
+void testTwoFuzzInstancesKeepIndependentSignalHistory()
+{
+    constexpr int n = 4096;
+    std::vector<float> firstAudio(static_cast<std::size_t>(n));
+    std::vector<float> secondAudio(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        const float phase = 6.28318530717958647692f * 110.0f
+                          * static_cast<float>(i) / 48000.0f;
+        firstAudio[static_cast<std::size_t>(i)] = 0.30f * std::sin(phase);
+        secondAudio[static_cast<std::size_t>(i)] = 0.08f * std::sin(phase * 1.37f + 0.4f);
+    }
+
+    ufx::FuzzDSP first, second;
+    first.prepare(48000.0, 1);
+    second.prepare(48000.0, 1);
+    first.setParameters({ 42.0f, 0.55f, -3.0f, 1.0f, true,
+                          ufx::FuzzDSP::TransistorModel::germanium });
+    second.setParameters({ 18.0f, 0.55f, 2.0f, 1.0f, true,
+                           ufx::FuzzDSP::TransistorModel::silicon });
+
+    float* firstChannels[] { firstAudio.data() };
+    float* secondChannels[] { secondAudio.data() };
+    // Interleave processing as two chain slots would be scheduled. Each DSP
+    // must retain only its own filter, envelope, feedback and smoothing state.
+    for (int offset = 0; offset < n; offset += 256)
+    {
+        first.processBlock(firstChannels, 1, 256);
+        second.processBlock(secondChannels, 1, 256);
+    }
+
+    double firstEnergy = 0.0;
+    double secondEnergy = 0.0;
+    for (int i = 1024; i < n; ++i)
+    {
+        const float a = firstAudio[static_cast<std::size_t>(i)];
+        const float b = secondAudio[static_cast<std::size_t>(i)];
+        require(std::isfinite(a) && std::isfinite(b),
+                "Independent Fuzz instances must both remain finite");
+        firstEnergy += static_cast<double>(a) * a;
+        secondEnergy += static_cast<double>(b) * b;
+    }
+    require(std::abs(firstEnergy - secondEnergy) > 1.0,
+            "Separate Fuzz instances must retain independent settings and signal history");
+}
+
 void testSilenceRemainsSilent()
 {
     ufx::FuzzDSP dsp;
@@ -362,6 +408,7 @@ int main()
     testGuitarVolumeCleansUpFuzz();
     testProcessingIsIndependentOfHostBlockSplits();
     testSilenceRemainsSilent();
+    testTwoFuzzInstancesKeepIndependentSignalHistory();
 
     std::cout << "All Fuzz DSP tests passed.\n";
     return EXIT_SUCCESS;
