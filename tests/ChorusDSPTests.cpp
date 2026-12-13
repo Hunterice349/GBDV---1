@@ -1,5 +1,7 @@
 #include "FX/ChorusDSP.h"
 
+#include <algorithm>
+
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
