@@ -2469,6 +2469,10 @@ void UniversalFXEngineAudioProcessorEditor::setAIStudioMode(bool shouldShow)
     aiStudio.setVisible(shouldShow);
     pedalboard.setVisible(!shouldShow);
 
+    // Keep pedalboard-only skin controls out of the AI workspace.
+    skinGalleryButton.setVisible(!shouldShow);
+    importSkinButton.setVisible(!shouldShow);
+
     for (auto* component : {
         static_cast<juce::Component*>(&scaleLabel),
         static_cast<juce::Component*>(&categoryLabel),
