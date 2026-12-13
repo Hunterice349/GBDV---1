@@ -1266,16 +1266,17 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     addAndMakeVisible(librarySearch);
     librarySearch.setVisible(false); // Search is intentionally replaced by the hardware category selector.
 
-    categorySelector.addItem("ALL CATEGORIES", 1);
-    categorySelector.addItem("DRIVE", 2);
+    categorySelector.addItem("ALL ARCHIVE DEVICES", 1);
+    categorySelector.addItem("DYNAMICS", 2);
     categorySelector.addItem("AMP / CAB", 3);
-    categorySelector.addItem("MODULATION", 4);
-    categorySelector.addItem("TIME / SPACE", 5);
-    categorySelector.addItem("DYNAMICS", 6);
-    categorySelector.addItem("STEREO", 7);
-    categorySelector.addItem("VOCAL", 8);
-    categorySelector.addItem("RESTORATION", 9);
-    categorySelector.addItem("TONE / MASTERING", 10);
+    categorySelector.addItem("VOCAL", 4);
+    categorySelector.addItem("MODULATION", 5);
+    categorySelector.addItem("DRIVE", 6);
+    categorySelector.addItem("TONE / MASTERING", 7);
+    categorySelector.addItem("TIME / SPACE", 8);
+    categorySelector.addItem("FILTER", 9);
+    categorySelector.addItem("PITCH", 10);
+    categorySelector.addItem("SYNTH", 11);
     categorySelector.setSelectedId(1, juce::dontSendNotification);
     categorySelector.onChange = [this] { rebuildLibrary(); };
     addAndMakeVisible(categorySelector);
@@ -1596,7 +1597,7 @@ void GBDVPedalboardComponent::selectChainEffectPosition(int requestedPosition)
 
 void GBDVPedalboardComponent::setLibraryCategoryId(int categoryId)
 {
-    const int safeCategory = juce::jlimit(1, 10, categoryId);
+    const int safeCategory = juce::jlimit(1, 11, categoryId);
     if (categorySelector.getSelectedId() != safeCategory)
         categorySelector.setSelectedId(safeCategory, juce::sendNotificationSync);
     else
