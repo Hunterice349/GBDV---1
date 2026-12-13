@@ -155,13 +155,14 @@ void ChorusDSP::processBlock(
                 // AT-03 tremolo uses a triangle LFO. Keep a small dry floor
                 // at shallow settings and reach full-depth amplitude pulsing
                 // without clicks when the mode or depth is automated.
+                const float sineLfo = static_cast<float>(modulation);
                 const float triangle = static_cast<float>(
                     (2.0 / static_cast<double>(pi))
                     * std::asin(static_cast<double>(
-                        std::clamp(modulation, -1.0f, 1.0f))));
+                        std::clamp(sineLfo, -1.0f, 1.0f))));
                 // CTRL morphs the triangle toward a smooth sine waveform.
                 const float shapedLfo = triangle * (1.0f - toneAmount)
-                    + modulation * toneAmount;
+                    + sineLfo * toneAmount;
                 const float tremoloGain = 1.0f
                     - modulationDepth * (0.5f + 0.5f * shapedLfo);
                 const float tremoloWet = dry * tremoloGain;
