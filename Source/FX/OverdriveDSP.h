@@ -18,6 +18,8 @@ public:
         float boostDb = 0.0f, midFrequencyHz = 900.0f, gate = 0.0f;
         bool boostEnabled = false;
         bool boostPre = false;
+        float bodyDb = 0.0f;
+        float presenceDb = 0.0f;
     };
 
     void prepare(double sampleRate, int maximumChannels) noexcept;
@@ -54,11 +56,16 @@ private:
     SmoothedValue outputGain;
     SmoothedValue wetMix;
     SmoothedValue bassGain, midGain, trebleGain, boostGain;
+    SmoothedValue bodyGain, presenceGain;
     SmoothedValue midBandCoefficient, midBandLowCoefficient, gateAmount;
     float lowBandCoefficient = 0.0f, postHighPassCoefficient = 0.0f;
+    float bodyLowCoefficient = 0.0f, bodyHighCoefficient = 0.0f;
+    float presenceLowCoefficient = 0.0f, presenceHighCoefficient = 0.0f;
     float gateAttackCoefficient = 0.0f, gateReleaseCoefficient = 0.0f;
     float preMidLowState[2] {}, preMidHighState[2] {};
     float lowBandState[2] {}, postHighState[2] {}, gateEnvelope[2] {};
+    float bodyLowState[2] {}, bodyHighState[2] {};
+    float presenceLowState[2] {}, presenceHighState[2] {};
     float gateGain[2] { 1.0f, 1.0f };
 
     bool boostEnabledState = false;
