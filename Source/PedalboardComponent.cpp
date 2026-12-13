@@ -1896,7 +1896,8 @@ void GBDVPedalboardComponent::rebuildLibrary()
     std::vector<const ufx::EffectDescriptor*> matches(catalogue.size());
     const auto query = librarySearch.getText().trim().toStdString();
     const auto matchCount = ufx::searchEffects(
-        query, std::span<const ufx::EffectDescriptor*>(matches.data(), matches.size()));
+        query, ufx::EffectStatus::tested,
+        std::span<const ufx::EffectDescriptor*>(matches.data(), matches.size()));
 
     const int previousCatalogueId = selectedLibraryNavigationPosition >= 0
         && selectedLibraryNavigationPosition < static_cast<int>(libraryNavigation.size())
