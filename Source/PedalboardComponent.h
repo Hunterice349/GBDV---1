@@ -129,7 +129,7 @@ private:
     juce::Rectangle<int> cabinetBounds;
     juce::Rectangle<int> oledBounds;
     juce::Rectangle<float> libraryActionBounds;
-    int displayPage = 4; // Start on the live post-chain VU meter; other OLED pages remain selectable.
+    int displayPage = 0; // Keep the pedalboard visible; stereo VU telemetry is live on the home page and full VU page.
     float displayPeakLeft = 0.0f;
     float displayPeakRight = 0.0f;
     static constexpr int spectrumFftSize = 2048;
