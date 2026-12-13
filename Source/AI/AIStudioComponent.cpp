@@ -250,7 +250,7 @@ void GBDVAIStudioComponent::loadSelectedChat()
 
 void GBDVAIStudioComponent::createNewChat()
 {
-    currentChatFile = {};
+    currentChatFile = juce::File{};
     chatSelector.setSelectedId(0, juce::dontSendNotification);
     conversation.setText(
         "NEW LOCAL CHAT\n\nWrite a prompt below and choose SAVE PROMPT LOCALLY. "
@@ -377,7 +377,7 @@ void GBDVAIStudioComponent::deleteAllChats()
                 if (file.existsAsFile() && !file.deleteFile())
                     allDeleted = false;
 
-            safeThis->currentChatFile = {};
+            safeThis->currentChatFile = juce::File{};
             safeThis->chatFiles.clear();
             safeThis->chatSelector.clear(juce::dontSendNotification);
             safeThis->createNewChat();
