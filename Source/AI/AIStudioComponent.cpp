@@ -224,11 +224,6 @@ void GBDVAIStudioComponent::refreshChatList()
     if (directory.isDirectory())
         directory.findChildFiles(chatFiles, juce::File::findFiles, false, "*.txt");
 
-    chatFiles.sort([](const juce::File& first, const juce::File& second)
-    {
-        return first.getLastModificationTime() > second.getLastModificationTime();
-    });
-
     for (int i = 0; i < chatFiles.size(); ++i)
         chatSelector.addItem(chatFiles.getReference(i).getFileNameWithoutExtension(), i + 1);
 
