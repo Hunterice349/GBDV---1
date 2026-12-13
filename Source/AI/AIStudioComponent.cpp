@@ -132,7 +132,7 @@ void GBDVAIStudioComponent::paint(juce::Graphics& g)
     auto separator = panel.reduced(22.0f);
     separator.removeFromTop(88.0f);
     g.setColour(accent.withAlpha(0.32f));
-    g.drawHorizontalLine(110.0f, separator.getX(), separator.getRight());
+    g.drawHorizontalLine(110, separator.getX(), separator.getRight());
 }
 
 void GBDVAIStudioComponent::resized()
@@ -322,26 +322,36 @@ void GBDVAIStudioComponent::deleteSelectedChat()
         return;
     }
 
-    const bool confirmed = juce::AlertWindow::showOkCancelBox(
-        juce::AlertWindow::WarningIcon, "Delete chat",
+    auto* alert = new juce::AlertWindow(
+        "Delete chat",
         "This deletes only the selected AI chat history. Presets and pedalboard projects are untouched.",
-        "Delete", "Cancel", this);
-    if (!confirmed)
-        return;
+        juce::AlertWindow::WarningIcon);
+    alert->addButton("Delete", 1);
+    alert->addButton("Cancel", 0);
+    juce::Component::SafePointer<GBDVAIStudioComponent> safeThis(this);
+    alert->enterModalState(true, juce::ModalCallbackFunction::create(
+        [safeThis, selected](int result)
+        {
+            if (safeThis == nullptr || result != 1
+                || !juce::isPositiveAndBelow(selected, safeThis->chatFiles.size()))
+                return;
 
-    const auto file = chatFiles.getReference(selected);
-    if (file.deleteFile())
-    {
-        if (file == currentChatFile)
-            createNewChat();
-        refreshChatList();
-        runtimeStatus.setText("SELECTED CHAT DELETED. PROJECTS AND PRESETS WERE NOT CHANGED.",
-                              juce::dontSendNotification);
-    }
-    else
-    {
-        runtimeStatus.setText("COULD NOT DELETE THE SELECTED CHAT.", juce::dontSendNotification);
-    }
+            const auto file = safeThis->chatFiles.getReference(selected);
+            if (file.deleteFile())
+            {
+                if (file == safeThis->currentChatFile)
+                    safeThis->createNewChat();
+                safeThis->refreshChatList();
+                safeThis->runtimeStatus.setText(
+                    "SELECTED CHAT DELETED. PROJECTS AND PRESETS WERE NOT CHANGED.",
+                    juce::dontSendNotification);
+            }
+            else
+            {
+                safeThis->runtimeStatus.setText(
+                    "COULD NOT DELETE THE SELECTED CHAT.", juce::dontSendNotification);
+            }
+        }), true);
 }
 
 void GBDVAIStudioComponent::deleteAllChats()
@@ -352,24 +362,31 @@ void GBDVAIStudioComponent::deleteAllChats()
         return;
     }
 
-    const bool confirmed = juce::AlertWindow::showOkCancelBox(
-        juce::AlertWindow::WarningIcon, "Delete all chats",
+    auto* alert = new juce::AlertWindow(
+        "Delete all chats",
         "This permanently deletes all AI chat history in this folder. Presets and pedalboard projects are untouched.",
-        "Delete all", "Cancel", this);
-    if (!confirmed)
-        return;
+        juce::AlertWindow::WarningIcon);
+    alert->addButton("Delete all", 1);
+    alert->addButton("Cancel", 0);
+    juce::Component::SafePointer<GBDVAIStudioComponent> safeThis(this);
+    alert->enterModalState(true, juce::ModalCallbackFunction::create(
+        [safeThis](int result)
+        {
+            if (safeThis == nullptr || result != 1)
+                return;
 
-    bool allDeleted = true;
-    for (const auto& file : chatFiles)
-        if (file.existsAsFile() && !file.deleteFile())
-            allDeleted = false;
+            bool allDeleted = true;
+            for (const auto& file : safeThis->chatFiles)
+                if (file.existsAsFile() && !file.deleteFile())
+                    allDeleted = false;
 
-    currentChatFile = {};
-    chatFiles.clear();
-    chatSelector.clear(juce::dontSendNotification);
-    createNewChat();
-    runtimeStatus.setText(allDeleted
-        ? "ALL CHAT HISTORY DELETED. PRESETS AND PROJECTS WERE NOT CHANGED."
-        : "SOME CHAT FILES COULD NOT BE DELETED.",
-        juce::dontSendNotification);
+            safeThis->currentChatFile = {};
+            safeThis->chatFiles.clear();
+            safeThis->chatSelector.clear(juce::dontSendNotification);
+            safeThis->createNewChat();
+            safeThis->runtimeStatus.setText(allDeleted
+                ? "ALL CHAT HISTORY DELETED. PRESETS AND PROJECTS WERE NOT CHANGED."
+                : "SOME CHAT FILES COULD NOT BE DELETED.",
+                juce::dontSendNotification);
+        }), true);
 }
