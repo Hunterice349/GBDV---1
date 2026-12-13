@@ -45,6 +45,23 @@ void testEnabledSwitchBypassesWetSignal()
         require(std::abs(audio[i] - 0.35f) < 1.0e-6f, "Disabled effect must pass dry signal");
 }
 
+void testDisabledPedalBypassesAllPostMixProcessing()
+{
+    ufx::OverdriveDSP dsp;
+    dsp.prepare(48000.0, 1);
+    ufx::OverdriveDSP::Parameters p;
+    p.driveDb = 24.0f; p.tone = 0.5f; p.levelDb = 8.0f;
+    p.mix = 0.0f; p.enabled = false; p.bassDb = 12.0f; p.trebleDb = -12.0f;
+    p.boostEnabled = true; p.boostDb = 18.0f; p.boostPre = true;
+    dsp.setParameters(p);
+    std::vector<float> audio(2048, 0.125f);
+    float* channels[] { audio.data() };
+    dsp.processBlock(channels, 1, static_cast<int>(audio.size()));
+    for (const auto sample : audio)
+        require(std::abs(sample - 0.125f) < 1.0e-6f,
+            "Pedal bypass must bypass post-mix EQ, boost and output gain too");
+}
+
 void testDriveChangesSignalAndRemainsFinite()
 {
     ufx::OverdriveDSP dsp;
@@ -283,6 +300,7 @@ int main()
 
     testDryWetZeroIsTransparent();
     testEnabledSwitchBypassesWetSignal();
+    testDisabledPedalBypassesAllPostMixProcessing();
     testDriveChangesSignalAndRemainsFinite();
     testInvalidInputCannotPropagateNan();
     testEmpressDriveControlsRemainFinite();

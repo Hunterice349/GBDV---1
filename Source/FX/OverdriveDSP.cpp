@@ -160,6 +160,7 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     const auto boost = clampFinite(parameters.boostDb, 0.0f, 18.0f, 0.0f);
     const auto midFrequency = clampFinite(parameters.midFrequencyHz, 200.0f, 2500.0f, 900.0f);
     const auto gate = clampFinite(parameters.gate, 0.0f, 100.0f, 0.0f) * 0.01f;
+    effectEnabledState = parameters.enabled;
     boostEnabledState = parameters.boostEnabled;
     boostPreState = parameters.boostPre;
     constexpr float octaveWidth = 1.41421356f;
@@ -257,7 +258,9 @@ void OverdriveDSP::processBlock(
                 ? gateAttackCoefficient : gateReleaseCoefficient;
             gateGain[channel] += gateCoefficient * (gateTarget - gateGain[channel]);
 
-            const auto output = equalised * gateGain[channel] * level;
+            const auto output = effectEnabledState
+                ? equalised * gateGain[channel] * level
+                : dry;
 
             channels[channel][sample] = std::isfinite(output)
                 ? std::clamp(output, -maximumSafeOutput, maximumSafeOutput)

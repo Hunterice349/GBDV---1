@@ -61,6 +61,7 @@ private:
     float lowBandState[2] {}, postHighState[2] {}, gateEnvelope[2] {};
     float gateGain[2] { 1.0f, 1.0f };
 
+    bool effectEnabledState = true;
     bool boostEnabledState = false;
     bool boostPreState = false;
     float previousInput[2] {};
