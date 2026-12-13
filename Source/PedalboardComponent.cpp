@@ -78,8 +78,8 @@ juce::Image getEmbeddedFuzzPedalArtwork()
 juce::String effectName(int index)
 {
     static const juce::StringArray names {
-        "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
-        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ", "COMPRESSOR"
+        "OVERDRIVE", "FUZZ", "AT-03 MODULATION", "HARD CLIP", "PHASER",
+        "RING MOD", "FLANGER", "TREM (LEGACY)", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ", "COMPRESSOR"
     };
     return names[juce::jlimit(0, names.size() - 1, index)];
 }
@@ -90,7 +90,7 @@ juce::StringArray parameterIds(int index)
     };
     if (index == 0) return { "drive", "driveMix", "level", "driveBass", "driveMid", "driveTreble", "driveBoost", "driveMidFrequency", "driveGate" };
     if (index == 1) return { "fuzzDrive", "fuzzLevel", "fuzzTransistor" };
-    if (index == 2) return { "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth" };
+    if (index == 2) return { "chorusMode", "chorusRate", "chorusDepth", "chorusFeedback", "chorusTone", "chorusWidth", "chorusMix" };
     if (index == 3) return { "clipInputGain", "clipThreshold", "clipLevel" };
     if (index == 10) return { "cabDrive", "cabLowCut", "cabHighCut", "cabPresence",
         "cabMicBlend", "cabMicPosition", "cabLevel",
@@ -112,7 +112,7 @@ juce::StringArray parameterNames(int index)
 {
     if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE" };
     if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
-    if (index == 2) return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
+    if (index == 2) return { "MODE", "SPEED", "DEPTH", "CTRL", "TONE", "WIDTH", "MIX" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
         "MIC BLEND", "MIC POSITION", "LEVEL",
@@ -1983,7 +1983,11 @@ void GBDVPedalboardComponent::rebuildLibrary()
 
                 const int catalogueIndex = static_cast<int>(matches[i] - catalogue.data());
                 const int catalogueId = catalogueIndex + 1;
-                if (effectIndexForCatalogueId(catalogueId) >= 0)
+                const int mappedEffectIndex = effectIndexForCatalogueId(catalogueId);
+                // Chorus and tremolo are one physical AT-03 modulation pedal.
+                // Keep the old tremolo processor index for preset compatibility,
+                // but do not offer it as a second pedal in the effect library.
+                if (mappedEffectIndex >= 0 && mappedEffectIndex != 7)
                 {
                     firstAvailableCatalogueId = catalogueId;
                     break;
@@ -1999,7 +2003,8 @@ void GBDVPedalboardComponent::rebuildLibrary()
             continue;
 
         const int catalogueIndex = static_cast<int>(entry.effect - catalogue.data());
-        if (effectIndexForCatalogueId(catalogueIndex + 1) < 0)
+        const int mappedEffectIndex = effectIndexForCatalogueId(catalogueIndex + 1);
+        if (mappedEffectIndex < 0 || mappedEffectIndex == 7)
             continue;
 
         const auto matchEnd = matches.begin() + static_cast<std::ptrdiff_t>(matchCount);
@@ -2074,8 +2079,8 @@ void GBDVPedalboardComponent::refreshTiles()
     moveLaterButton.setEnabled(selectedActivePosition >= 0
         && selectedActivePosition + 1 < activeEffectCount);
     static const juce::StringArray shortNames {
-        "OD", "FUZZ", "CHORUS", "CLIP", "PHASER",
-        "RING", "FLANGE", "TREM", "VIBE", "DELAY", "CAB", "EQ", "COMP"
+        "OD", "FUZZ", "AT-03", "CLIP", "PHASER",
+        "RING", "FLANGE", "TREM*", "VIBE", "DELAY", "CAB", "EQ", "COMP"
     };
     for (int slot = 0; slot < 10; ++slot)
     {
@@ -2520,8 +2525,8 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     else if (displayPage == 3)
     {
         static constexpr std::array<const char*, 13> moduleNames {
-            "OD", "FUZZ", "CHORUS", "CLIP", "PHASER", "RING", "FLANGE",
-            "TREM", "VIBE", "DELAY", "CAB", "EQ", "COMP"
+            "OD", "FUZZ", "AT-03", "CLIP", "PHASER", "RING", "FLANGE",
+            "TREM*", "VIBE", "DELAY", "CAB", "EQ", "COMP"
         };
         const float gap = 3.0f;
         const float cellWidth = (content.getWidth() - gap * 6.0f) / 7.0f;
