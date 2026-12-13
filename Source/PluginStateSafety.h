@@ -172,6 +172,25 @@ inline constexpr bool appendPedal(PedalChainLayout& layout, int effect) noexcept
     if (effect < 0 || effect >= 13 || layout.activeCount >= layout.order.size())
         return false;
     const auto slot = layout.activeCount;
+
+    // The order array contains both occupied and free effect identities.
+    // If the requested effect already has a reserved inactive position, move
+    // that identity into the next free chain slot instead of duplicating it.
+    // If it is not represented in the ten-entry order yet, replace the free
+    // entry at this slot (the processor currently supports ten unique types).
+    for (std::size_t existing = slot; existing < layout.order.size(); ++existing)
+    {
+        if (layout.order[existing] != effect)
+            continue;
+
+        if (existing != slot)
+        {
+            std::swap(layout.order[slot], layout.order[existing]);
+            std::swap(layout.mixValues[slot], layout.mixValues[existing]);
+        }
+        break;
+    }
+
     layout.order[slot] = effect;
     layout.mixValues[slot] = defaultEffectMixPercent(effect);
     layout.enabledMask |= static_cast<std::uint16_t>(1u << slot);
