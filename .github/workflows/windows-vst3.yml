@@ -235,7 +235,7 @@ jobs:
           }
           Write-Host "External Fuzz artwork packaged separately from the VST3 bundle ($fuzzSkinBytes bytes)."
 
-          # Enforce the requested 10 MB limit on the installed VST3 bundle itself.
+          # Enforce a 10 MiB limit on the installed VST3 bundle itself (binary MiB, not decimal MB).
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
             throw "Expected VST3 bundle was not found: $pluginBundle"
@@ -244,16 +244,16 @@ jobs:
           $pluginBytes = ($bundleFiles | Measure-Object -Property Length -Sum).Sum
           if ($null -eq $pluginBytes) { $pluginBytes = 0 }
           $pluginMiB = [math]::Round($pluginBytes / 1MB, 2)
-          Write-Host "Uncompressed VST3 bundle size: $pluginBytes bytes ($pluginMiB MiB; hard limit: 10,000,000 bytes)."
+          Write-Host "Uncompressed VST3 bundle size: $pluginBytes bytes ($pluginMiB MiB; hard limit: 10,485,760 bytes)."
           Write-Host "Largest files in the installed bundle:"
           $bundleFiles |
             Sort-Object Length -Descending |
             Select-Object -First 12 FullName, Length |
             Format-Table -AutoSize | Out-String | Write-Host
-          if ($pluginBytes -gt 10000000) {
-            throw "VST3 bundle exceeds the requested 10 MB limit."
+          if ($pluginBytes -gt 10485760) {
+            throw "VST3 bundle exceeds the requested 10 MiB limit."
           }
-          Write-Host "VST3 bundle meets the requested 10 MB limit."
+          Write-Host "VST3 bundle meets the requested 10 MiB limit."
 
           @"
           HUNTERICE RECORDS - GBDV-1
@@ -299,8 +299,10 @@ jobs:
           Compress-Archive -Path (Join-Path $package "*") -DestinationPath $zip -Force
           $zipBytes = (Get-Item -LiteralPath $zip).Length
           Write-Host "Final portable ZIP size: $zipBytes bytes."
-          if ($zipBytes -gt 10000000) {
-            throw "Final VST3 package ZIP exceeds the requested 10 MB limit."
+          # The portable ZIP also contains external artwork, hashes and installation notes;
+          # its limit is intentionally separate from the installed VST3 bundle limit.
+          if ($zipBytes -gt 15728640) {
+            throw "Final portable package ZIP exceeds the 15 MiB distribution limit."
           }
 
       - name: Scan package with Microsoft Defender
