@@ -16,13 +16,13 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     addAndMakeVisible(heading);
 
     subheading.setText(
-        "CREATE PEDALS  •  ANALYSE AUDIO  •  RESTORE IMAGES  •  BUILD PROJECTS",
+        "Describe what you want to make.",
         juce::dontSendNotification);
     subheading.setColour(juce::Label::textColourId, secondaryText);
-    addAndMakeVisible(subheading);
+    subheading.setVisible(false);
 
     runtimeStatus.setText(
-        "LOCAL AI RUNTIME  /  NOT CONNECTED  —  AUDIO ENGINE RUNS INDEPENDENTLY",
+        "AI OFFLINE  •  LOCAL NOTES AVAILABLE",
         juce::dontSendNotification);
     runtimeStatus.setColour(juce::Label::textColourId, juce::Colour(0xffffbd72));
     runtimeStatus.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
@@ -35,16 +35,12 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     conversation.setColour(juce::TextEditor::textColourId, primaryText);
     conversation.setColour(juce::TextEditor::outlineColourId, accent);
     conversation.setText(
-        "WELCOME TO GBDV AI STUDIO\n\n"
-        "Your AI workspace lives inside the plug-in. Local chat history is stored "
-        "on this computer and is separate from presets and pedalboard projects.\n\n"
-        "The local AI runtime is not connected in this build. You can save prompts "
-        "and reference files locally, but this version does not generate AI replies "
-        "or contact a cloud service. Audio processing remains independent.",
+        "AI runtime is not connected.\n\n"
+        "You can save prompts and reference files locally. AI generation is not available yet.",
         juce::dontSendNotification);
     addAndMakeVisible(conversation);
 
-    chatHeading.setText("LOCAL CHAT HISTORY", juce::dontSendNotification);
+    chatHeading.setText("CHATS", juce::dontSendNotification);
     chatHeading.setColour(juce::Label::textColourId, juce::Colour(0xffff9298));
     chatHeading.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(chatHeading);
@@ -68,6 +64,7 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     configureButton(deleteChatButton);
     configureButton(deleteAllChatsButton);
     configureButton(addReferenceButton);
+    savePromptButton.setButtonText("SAVE PROMPT");
     configureButton(savePromptButton);
 
     newChatButton.onClick = [this] { createNewChat(); };
@@ -76,12 +73,12 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     addReferenceButton.onClick = [this] { chooseReferenceFiles(); };
     savePromptButton.onClick = [this] { savePromptLocally(); };
 
-    referenceHeading.setText("REFERENCE FILES", juce::dontSendNotification);
+    referenceHeading.setText("FILES", juce::dontSendNotification);
     referenceHeading.setColour(juce::Label::textColourId, juce::Colour(0xffff9298));
     referenceHeading.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     addAndMakeVisible(referenceHeading);
 
-    referenceList.setText("No reference files selected.", juce::dontSendNotification);
+    referenceList.setText("No files selected.", juce::dontSendNotification);
     referenceList.setColour(juce::Label::textColourId, secondaryText);
     referenceList.setJustificationType(juce::Justification::topLeft);
     addAndMakeVisible(referenceList);
@@ -89,13 +86,14 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     promptEditor.setMultiLine(true);
     promptEditor.setReturnKeyStartsNewLine(true);
     promptEditor.setTextToShowWhenEmpty(
-        "Describe the pedal, sound, image or project you want to create...",
+        "Describe what you want to create...",
         juce::Colour(0xff8f8289));
     promptEditor.setColour(juce::TextEditor::backgroundColourId, panelBackground);
     promptEditor.setColour(juce::TextEditor::textColourId, primaryText);
     promptEditor.setColour(juce::TextEditor::outlineColourId, accent);
     addAndMakeVisible(promptEditor);
 
+    sendButton.setButtonText("SEND");
     sendButton.setEnabled(false);
     sendButton.setTooltip("Available after a local AI runtime is installed and connected.");
     sendButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff38202a));
@@ -139,8 +137,7 @@ void GBDVAIStudioComponent::resized()
 {
     auto area = getLocalBounds().reduced(22);
     heading.setBounds(area.removeFromTop(38));
-    subheading.setBounds(area.removeFromTop(25));
-    runtimeStatus.setBounds(area.removeFromTop(28));
+    runtimeStatus.setBounds(area.removeFromTop(24));
     area.removeFromTop(10);
 
     auto sidebar = area.removeFromRight(juce::jmax(205, area.getWidth() / 4));
@@ -318,7 +315,7 @@ void GBDVAIStudioComponent::deleteSelectedChat()
     const int selected = chatSelector.getSelectedId() - 1;
     if (!juce::isPositiveAndBelow(selected, chatFiles.size()))
     {
-        runtimeStatus.setText("SELECT A SAVED CHAT FIRST.", juce::dontSendNotification);
+        runtimeStatus.setText("Choose a chat first.", juce::dontSendNotification);
         return;
     }
 
@@ -358,7 +355,7 @@ void GBDVAIStudioComponent::deleteAllChats()
 {
     if (chatFiles.isEmpty())
     {
-        runtimeStatus.setText("THERE ARE NO SAVED CHATS TO DELETE.", juce::dontSendNotification);
+        runtimeStatus.setText("No saved chats.", juce::dontSendNotification);
         return;
     }
 
