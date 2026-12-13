@@ -97,7 +97,8 @@ inline bool isValid(const ProjectState& state) noexcept
 inline bool append(ProjectState& state, std::string_view modelId,
                    std::uint32_t* createdId = nullptr) noexcept
 {
-    if (state.version != stateVersion || state.count > maximumPedals\n        || state.count >= maximumPedals || state.nextInstanceId == 0
+    if (state.version != stateVersion || state.count > maximumPedals
+        || state.count >= maximumPedals || state.nextInstanceId == 0
         || modelId.empty() || modelId.size() >= maximumModelIdLength)
         return false;
 
