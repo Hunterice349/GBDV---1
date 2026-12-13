@@ -99,6 +99,8 @@ void OverdriveDSP::prepare(double sampleRate, int maximumChannels) noexcept
     midGain.reset(1.0f);
     trebleGain.reset(1.0f);
     boostGain.reset(1.0f);
+    bodyGain.reset(1.0f);
+    presenceGain.reset(1.0f);
     midBandLowCoefficient.reset(static_cast<float>(1.0 - std::exp(
         -2.0 * 3.14159265358979323846 * (900.0 / 1.41421356) / currentSampleRate)));
     midBandCoefficient.reset(static_cast<float>(1.0 - std::exp(
@@ -108,6 +110,14 @@ void OverdriveDSP::prepare(double sampleRate, int maximumChannels) noexcept
         -2.0 * 3.14159265358979323846 * 180.0 / currentSampleRate));
     postHighPassCoefficient = static_cast<float>(1.0 - std::exp(
         -2.0 * 3.14159265358979323846 * 3000.0 / currentSampleRate));
+    bodyLowCoefficient = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 140.0 / currentSampleRate));
+    bodyHighCoefficient = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 420.0 / currentSampleRate));
+    presenceLowCoefficient = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 2200.0 / currentSampleRate));
+    presenceHighCoefficient = static_cast<float>(1.0 - std::exp(
+        -2.0 * 3.14159265358979323846 * 6200.0 / currentSampleRate));
     gateAttackCoefficient = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.005)));
     gateReleaseCoefficient = static_cast<float>(1.0 - std::exp(-1.0 / (currentSampleRate * 0.120)));
     reset();
@@ -125,6 +135,8 @@ void OverdriveDSP::reset() noexcept
         preMidHighState[channel] = 0.0f;
         lowBandState[channel] = 0.0f;
         postHighState[channel] = 0.0f;
+        bodyLowState[channel] = bodyHighState[channel] = 0.0f;
+        presenceLowState[channel] = presenceHighState[channel] = 0.0f;
         gateEnvelope[channel] = 0.0f;
         gateGain[channel] = 1.0f;
     }
@@ -157,6 +169,8 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     const auto bass = clampFinite(parameters.bassDb, -12.0f, 12.0f, 0.0f);
     const auto mid = clampFinite(parameters.midDb, -12.0f, 12.0f, 0.0f);
     const auto treble = clampFinite(parameters.trebleDb, -12.0f, 12.0f, 0.0f);
+    const auto body = clampFinite(parameters.bodyDb, -12.0f, 12.0f, 0.0f);
+    const auto presence = clampFinite(parameters.presenceDb, -12.0f, 12.0f, 0.0f);
     const auto boost = clampFinite(parameters.boostDb, 0.0f, 18.0f, 0.0f);
     const auto midFrequency = clampFinite(parameters.midFrequencyHz, 200.0f, 2500.0f, 900.0f);
     const auto gate = clampFinite(parameters.gate, 0.0f, 100.0f, 0.0f) * 0.01f;
@@ -173,6 +187,8 @@ void OverdriveDSP::setParameters(const Parameters& parameters) noexcept
     bassGain.setTarget(decibelsToGain(bass), rampLength);
     midGain.setTarget(decibelsToGain(mid), rampLength);
     trebleGain.setTarget(decibelsToGain(treble), rampLength);
+    bodyGain.setTarget(decibelsToGain(body), rampLength);
+    presenceGain.setTarget(decibelsToGain(presence), rampLength);
     boostGain.setTarget(decibelsToGain(parameters.boostEnabled ? boost : 0.0f), rampLength);
     midBandLowCoefficient.setTarget(std::clamp(midLowAlpha, 0.0f, 1.0f), rampLength);
     midBandCoefficient.setTarget(std::clamp(midAlpha, 0.0f, 1.0f), rampLength);
@@ -198,6 +214,8 @@ void OverdriveDSP::processBlock(
         const auto bass = bassGain.next();
         const auto mid = midGain.next();
         const auto treble = trebleGain.next();
+        const auto body = bodyGain.next();
+        const auto presence = presenceGain.next();
         const auto boost = boostGain.next();
         const auto midAlpha = midBandCoefficient.next();
         const auto midLowAlpha = midBandLowCoefficient.next();
@@ -243,8 +261,25 @@ void OverdriveDSP::processBlock(
             postHighState[channel] += postHighPassCoefficient * (boostedWet - postHighState[channel]);
             const float lowBand = lowBandState[channel];
             const float highBand = boostedWet - postHighState[channel];
+
+            // Dedicated broad Body and Presence bands sit between the main
+            // Bass/Treble shelves. All filter states are per-channel and
+            // sample-rate aware; gains are smoothed above to avoid zipper noise.
+            bodyLowState[channel] += bodyLowCoefficient
+                * (boostedWet - bodyLowState[channel]);
+            bodyHighState[channel] += bodyHighCoefficient
+                * (boostedWet - bodyHighState[channel]);
+            presenceLowState[channel] += presenceLowCoefficient
+                * (boostedWet - presenceLowState[channel]);
+            presenceHighState[channel] += presenceHighCoefficient
+                * (boostedWet - presenceHighState[channel]);
+            const float bodyBand = bodyLowState[channel] - bodyHighState[channel];
+            const float presenceBand = presenceHighState[channel] - presenceLowState[channel];
+
             const float equalisedWet = boostedWet + lowBand * (bass - 1.0f)
-                + highBand * (treble - 1.0f);
+                + highBand * (treble - 1.0f)
+                + bodyBand * (body - 1.0f)
+                + presenceBand * (presence - 1.0f);
 
             const float magnitude = std::abs(dry);
             const float envCoefficient = magnitude > gateEnvelope[channel]
