@@ -133,6 +133,83 @@ void testSilentInputRemainsSilent()
     for (const auto sample : right)
         require(std::abs(sample) < 1.0e-7f, "Stereo silence must remain silent");
 }
+
+void testStereoChannelsDoNotLeakIntoEachOther()
+{
+    ufx::OverdriveDSP dsp;
+    dsp.prepare(48000.0, 2);
+    dsp.setParameters({ 28.0f, 0.7f, 0.0f, 1.0f, true });
+    std::vector<float> left(2048, 0.4f), right(2048, 0.0f);
+    float* channels[] { left.data(), right.data() };
+    dsp.processBlock(channels, 2, static_cast<int>(left.size()));
+    for (const auto sample : right)
+        require(std::abs(sample) < 1.0e-7f,
+                "Overdrive must not leak the left channel into the right channel");
+}
+
+void testDriveAndToneControlsProduceDistinctResponses()
+{
+    constexpr int n = 4096;
+    std::vector<float> lowDrive(n), highDrive(n), darkTone(n), brightTone(n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float sample = 0.28f * std::sin(2.0f * 3.14159265f * 220.0f
+            * static_cast<float>(i) / 48000.0f);
+        lowDrive[static_cast<std::size_t>(i)] = highDrive[static_cast<std::size_t>(i)] = sample;
+        darkTone[static_cast<std::size_t>(i)] = brightTone[static_cast<std::size_t>(i)] = sample;
+    }
+    ufx::OverdriveDSP a, b, c, d;
+    for (auto* dsp : { &a, &b, &c, &d }) dsp->prepare(48000.0, 1);
+    a.setParameters({ 6.0f, 0.65f, 0.0f, 1.0f, true });
+    b.setParameters({ 36.0f, 0.65f, 0.0f, 1.0f, true });
+    c.setParameters({ 24.0f, 0.0f, 0.0f, 1.0f, true });
+    d.setParameters({ 24.0f, 1.0f, 0.0f, 1.0f, true });
+    float* ap[] { lowDrive.data() }; float* bp[] { highDrive.data() };
+    float* cp[] { darkTone.data() }; float* dp[] { brightTone.data() };
+    a.processBlock(ap, 1, n); b.processBlock(bp, 1, n);
+    c.processBlock(cp, 1, n); d.processBlock(dp, 1, n);
+    double driveDifference = 0.0, toneDifference = 0.0;
+    for (int i = 1024; i < n; ++i)
+    {
+        driveDifference += std::abs(static_cast<double>(lowDrive[static_cast<std::size_t>(i)]
+                                                        - highDrive[static_cast<std::size_t>(i)]));
+        toneDifference += std::abs(static_cast<double>(darkTone[static_cast<std::size_t>(i)]
+                                                       - brightTone[static_cast<std::size_t>(i)]));
+    }
+    require(driveDifference > 1.0, "Drive knob must alter the nonlinear response");
+    require(toneDifference > 0.1, "Tone knob must alter the filtered response");
+}
+
+void testProcessingIsIndependentOfHostBlockSplits()
+{
+    constexpr int n = 4096;
+    std::vector<float> whole(static_cast<std::size_t>(n));
+    std::vector<float> split(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+        whole[static_cast<std::size_t>(i)] = split[static_cast<std::size_t>(i)]
+            = 0.31f * std::sin(2.0f * 3.14159265f * 196.0f
+                * static_cast<float>(i) / 48000.0f);
+    ufx::OverdriveDSP wholeDsp, splitDsp;
+    wholeDsp.prepare(48000.0, 1); splitDsp.prepare(48000.0, 1);
+    const ufx::OverdriveDSP::Parameters settings { 25.0f, 0.72f, -1.0f, 1.0f, true };
+    wholeDsp.setParameters(settings); splitDsp.setParameters(settings);
+    float* wholeChannels[] { whole.data() };
+    wholeDsp.processBlock(wholeChannels, 1, n);
+    constexpr int chunks[] { 127, 256, 511, 64, 1024, 333, 700, 1081 };
+    int offset = 0;
+    for (const int chunk : chunks)
+    {
+        float* splitChannels[] { split.data() + offset };
+        splitDsp.processBlock(splitChannels, 1, chunk);
+        offset += chunk;
+    }
+    require(offset == n, "Chunk test must cover the entire signal");
+    for (int i = 0; i < n; ++i)
+        require(std::abs(whole[static_cast<std::size_t>(i)]
+                         - split[static_cast<std::size_t>(i)]) < 1.0e-6f,
+                "Overdrive output must not depend on host block boundaries");
+}
+
 } // namespace
 
 void testExtremeSampleRateIsBounded()
@@ -159,6 +236,9 @@ int main()
     testInvalidInputCannotPropagateNan();
     testEmpressDriveControlsRemainFinite();
     testSilentInputRemainsSilent();
+    testStereoChannelsDoNotLeakIntoEachOther();
+    testDriveAndToneControlsProduceDistinctResponses();
+    testProcessingIsIndependentOfHostBlockSplits();
 
     std::cout << "All Overdrive DSP tests passed.\n";
     return EXIT_SUCCESS;
