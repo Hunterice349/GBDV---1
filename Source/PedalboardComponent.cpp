@@ -1509,8 +1509,11 @@ juce::String GBDVPedalboardComponent::getSelectedParameterId(int index, int page
     if (!processorRef.isEffectInChain(selectedEffect))
         return {};
     const auto ids = parameterIds(selectedEffect);
-    const int parameterIndex = page * 6 + index;
-    return index < 0 || index >= 6 || page < 0 || parameterIndex >= ids.size()
+    // The processor chassis has nine hardware encoders. Keep the lookup
+    // stride and bounds aligned with refreshHardwareControls() and the page
+    // count calculation so encoders 7-9 receive real APVTS attachments.
+    const int parameterIndex = page * 9 + index;
+    return index < 0 || index >= 9 || page < 0 || parameterIndex >= ids.size()
         ? juce::String() : ids[parameterIndex];
 }
 
@@ -1519,8 +1522,8 @@ juce::String GBDVPedalboardComponent::getSelectedParameterName(int index, int pa
     if (!processorRef.isEffectInChain(selectedEffect))
         return "--";
     const auto names = parameterNames(selectedEffect);
-    const int parameterIndex = page * 6 + index;
-    return index >= 0 && index < 6 && page >= 0 && parameterIndex < names.size()
+    const int parameterIndex = page * 9 + index;
+    return index >= 0 && index < 9 && page >= 0 && parameterIndex < names.size()
         ? names[parameterIndex] : juce::String("--");
 }
 
