@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - feature/pedal-emulation-visual-unification
+      - feature/12-slot-duplicate-pedal-engine
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Cache JUCE source and Python wheels
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/_deps/juce-src
+            .cache/pip
+          key: ${{ runner.os }}-juce-8.0.6-pillow-11.1.0
+
       - name: Install Linux audio and GUI build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -45,16 +54,17 @@ jobs:
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
+          export PIP_CACHE_DIR="$PWD/.cache/pip"
           python -m pip install --disable-pip-version-check Pillow==11.1.0
 
       - name: Configure CMake
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
 
       - name: Build DAW plug-in formats and DSP tests
-        run: cmake --build build --config Release --parallel 2
+        run: cmake --build build --config Release --parallel 4
 
       - name: Run DSP tests
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --parallel 4 --output-on-failure
 
       - name: Upload plug-in builds
         uses: actions/upload-artifact@v4
