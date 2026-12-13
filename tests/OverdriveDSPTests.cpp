@@ -57,9 +57,11 @@ void testDisabledPedalBypassesAllPostMixProcessing()
     std::vector<float> audio(2048, 0.125f);
     float* channels[] { audio.data() };
     dsp.processBlock(channels, 1, static_cast<int>(audio.size()));
-    for (const auto sample : audio)
-        require(std::abs(sample - 0.125f) < 1.0e-6f,
-            "Pedal bypass must bypass post-mix EQ, boost and output gain too");
+    // Bypass is intentionally smoothed over 20 ms. Verify the settled
+    // output, not the transition samples at the start of the block.
+    for (std::size_t i = 1200; i < audio.size(); ++i)
+        require(std::abs(audio[i] - 0.125f) < 1.0e-6f,
+            "Settled pedal bypass must bypass post-mix EQ, boost and output gain");
 }
 
 void testDriveChangesSignalAndRemainsFinite()
