@@ -32,7 +32,7 @@ UniversalFXEngineAudioProcessor::UniversalFXEngineAudioProcessor()
     oledFrameVisible.store(uiSettingsFile->getBoolValue("oledFrameVisible", true),
                            std::memory_order_relaxed);
     const auto storedOrderText = uiSettingsFile->getValue("effectOrderCode", "654820254480");
-    const auto storedOrder = static_cast<std::uint64_t>(juce::jmax<juce::int64>(0, storedOrderText.getLargeIntValue()));
+    const auto storedOrder = static_cast<std::uint64_t>(std::max<juce::int64>(static_cast<juce::int64>(0), storedOrderText.getLargeIntValue()));
     effectOrderCode.store(storedOrder <= 0xffULL || !gbdv::state::isValidPedalOrderCode(storedOrder) ? defaultPedalOrderCode : storedOrder,
                           std::memory_order_relaxed);
     activeEffectMask.store(static_cast<std::uint32_t>(uiSettingsFile->getIntValue("activeEffectMask", 0x03)) & 0x1fffu,
