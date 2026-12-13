@@ -71,6 +71,7 @@ public:
     void moveSelectedEffect(int direction);
 
 private:
+    class PatchCableOverlay;
     class PedalTile final : public juce::Component, private juce::Timer
     {
     public:
@@ -103,6 +104,7 @@ private:
 
     void selectEffect(int effectIndex);
     void refreshTiles();
+    void paintPatchCables(juce::Graphics& g);
     void rebuildLibrary();
     void updateLibraryStatus();
     void updateDisplayText();
@@ -119,6 +121,7 @@ private:
     juce::TextButton moveEarlierButton { "MOVE  ←" }, moveLaterButton { "MOVE  →" };
     std::array<juce::TextButton, 10> footswitches;
     std::array<std::unique_ptr<PedalTile>, 13> tiles;
+    std::unique_ptr<PatchCableOverlay> patchCableOverlay;
     int selectedEffect = 0;
     // Stable catalogue-index mapping: the rotary position is never inferred from ComboBox internals.
     std::vector<int> libraryEffectIds;
