@@ -111,7 +111,7 @@ juce::StringArray parameterIds(int index)
 juce::StringArray parameterNames(int index)
 {
     if (index == 0) return { "GAIN", "MIX", "OUTPUT", "BASS", "MIDRANGE", "TREBLE", "BOOST", "MID FREQ", "GATE", "TONE", "BODY", "PRESENCE" };
-    if (index == 1) return { "FUZZ", "VOLUME", "FUZZ FACE / FFM1" };
+    if (index == 1) return { "FUZZ", "VOLUME", "TRANSISTOR" };
     if (index == 2) return { "SPEED", "DEPTH", "CTRL", "WIDTH", "MIX" };
     if (index == 3) return { "INPUT", "THRESH", "LEVEL" };
     if (index == 10) return { "DRIVE", "LOW CUT", "HIGH CUT", "PRESENCE",
