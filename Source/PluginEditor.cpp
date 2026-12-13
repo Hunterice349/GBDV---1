@@ -1518,7 +1518,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         showScaleContextMenu(event);
     };
     addMouseListener(&scaleContextListener, true);
-    titleLabel.setText("HUNTERICE RECORDS   /   GBDV-1", juce::dontSendNotification);
+    titleLabel.setText("GBDV-1", juce::dontSendNotification);
     titleLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(titleLabel);
 
@@ -1697,7 +1697,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         addAndMakeVisible(b);
     }
 
-    categoryLabel.setText("ALL CATEGORIES", juce::dontSendNotification);
+    categoryLabel.setText("BROWSE", juce::dontSendNotification);
     categoryLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(categoryLabel);
     categoryKnob.setName("library-selector");
@@ -1716,7 +1716,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     categoryKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(0));
     categoryKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
-    chainLabel.setText("CHAIN SELECT", juce::dontSendNotification);
+    chainLabel.setText("CHAIN", juce::dontSendNotification);
     chainLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(chainLabel);
     chainKnob.setName("chain-selector");
@@ -1734,7 +1734,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     chainKnob.getProperties().set("knobStyle", processorRef.getKnobStyle(2));
     chainKnob.onContextMenu = [this](GBDVKnobSlider& knob) { showKnobStyleMenu(knob); };
 
-    screenLabel.setText("SCREEN", juce::dontSendNotification);
+    screenLabel.setText("PAGE", juce::dontSendNotification);
     screenLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(screenLabel);
     screenKnob.setName("screen-page-selector");
@@ -1757,7 +1757,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
         label.setJustificationType(juce::Justification::centred);
         label.setColour(juce::Label::textColourId, juce::Colours::white);
         label.setFont(juce::Font(juce::FontOptions(11.5f).withStyle("Bold")));
-        label.setText(juce::String::charToString(static_cast<juce::juce_wchar>('A' + i)), juce::dontSendNotification);
+        label.setText({}, juce::dontSendNotification);
         addAndMakeVisible(label);
 
         auto& knob = encoders[static_cast<std::size_t>(i)];
@@ -1862,7 +1862,7 @@ UniversalFXEngineAudioProcessorEditor::UniversalFXEngineAudioProcessorEditor(Uni
     };
     addAndMakeVisible(parameterPageButton);
 
-    statusLabel.setText("MASTER POWER  /  ACTIVE", juce::dontSendNotification);
+    statusLabel.setText("ACTIVE", juce::dontSendNotification);
     statusLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(statusLabel);
 
@@ -2017,7 +2017,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     parameterPage = juce::jlimit(0, pageCount - 1, parameterPage);
     parameterPageButton.setVisible(pageCount > 1);
     screenKnob.setValue(pedalboard.getDisplayPageIndex(), juce::dontSendNotification);
-    parameterPageButton.setButtonText("PARAMS " + juce::String(parameterPage + 1)
+    parameterPageButton.setButtonText("PAGE " + juce::String(parameterPage + 1)
                                       + "/" + juce::String(pageCount));
 
     const int libraryCount = pedalboard.getLibraryNavigationCount();
@@ -2044,9 +2044,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
     chainKnob.setTooltip(chainCount > 0
         ? "Select an effect already inserted in the signal chain"
         : "The active effect chain is empty");
-    chainLabel.setText(chainCount > 0
-        ? "CHAIN SELECT  /  " + pedalboard.getSelectedEffectName()
-        : "CHAIN SELECT  /  EMPTY", juce::dontSendNotification);
+    chainLabel.setText("CHAIN", juce::dontSendNotification);
     if (chainKnob.getMinimum() != 0.0
         || chainKnob.getMaximum() != static_cast<double>(juce::jmax(0, chainCount - 1)))
         chainKnob.setRange(0.0, static_cast<double>(juce::jmax(0, chainCount - 1)), 1.0);
@@ -2101,8 +2099,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshHardwareControls()
         const auto parameterId = pedalboard.getSelectedParameterId(i, parameterPage);
         auto& label = encoderLabels[slot];
         auto& knob = encoders[slot];
-        label.setText(juce::String::charToString(static_cast<juce::juce_wchar>('A' + i))
-                      + "  " + pedalboard.getSelectedParameterName(i, parameterPage),
+        label.setText(pedalboard.getSelectedParameterName(i, parameterPage),
                       juce::dontSendNotification);
 
         if (mappedParameterIds[slot] != parameterId)
@@ -2343,7 +2340,7 @@ void UniversalFXEngineAudioProcessorEditor::refreshPowerState()
     for (auto& knob : encoders) knob.setVisible(true);
     for (auto& footswitch : slotFootswitches) footswitch.setVisible(true);
     masterSwitch.setVisible(true);
-    statusLabel.setText(powered ? "MASTER POWER  /  ACTIVE" : "MASTER POWER  /  BYPASS",
+    statusLabel.setText(powered ? "ACTIVE" : "BYPASS",
                         juce::dontSendNotification);
     repaint();
 }
@@ -2445,10 +2442,8 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
     auto selectorHeadingBounds = categoryLabel.getBounds();
     selectorHeadingBounds.setRight(chainLabel.getBounds().getRight());
     selectorHeadingBounds.setY(selectorHeadingBounds.getY() - 13);
-    g.drawText("LIBRARY  /  ACTIVE CHAIN",
+    g.drawText("EFFECTS",
                selectorHeadingBounds, juce::Justification::centred, false);
-    g.drawText("CHASSIS CONTROL  /  SIGNAL ROUTING", deck.removeFromRight(350.0f * scaleFactor),
-               juce::Justification::centred, false);
 
     if (!powered)
     {
@@ -2457,7 +2452,7 @@ void UniversalFXEngineAudioProcessorEditor::paint(juce::Graphics& g)
         g.fillRoundedRectangle(darkScreen, 16.0f * scaleFactor);
         g.setColour(juce::Colour(0xff77717b));
         g.setFont(juce::Font(juce::FontOptions(15.0f * scaleFactor).withStyle("Bold")));
-        g.drawText("POWER OFF  /  PRESS SWITCH", darkScreen.toNearestInt(),
+        g.drawText("POWER OFF  •  PRESS SWITCH", darkScreen.toNearestInt(),
                    juce::Justification::centred, false);
     }
 }
