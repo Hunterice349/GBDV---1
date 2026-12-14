@@ -160,7 +160,8 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
         phase+=twoPi*static_cast<double>(speed)/sampleRateHz;
         rotaryPhase+=twoPi*(0.25+static_cast<double>(speed)*0.7)/sampleRateHz;
         if(phase>=twoPi)phase=std::fmod(phase,twoPi);
-        if(rotaryPhase>=twoPi)rotaryPhase=std::fmod(rotaryPhase,twoPi);\n        ++sampleCounter;
+        if(rotaryPhase>=twoPi)rotaryPhase=std::fmod(rotaryPhase,twoPi);
+        ++sampleCounter;
     }
     for(int ch=count;ch<numChannels;++ch) if(channels[ch]!=nullptr) std::fill_n(channels[ch],numSamples,0.0f);
 }
