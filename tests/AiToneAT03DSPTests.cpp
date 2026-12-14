@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <vector>
 namespace
 {
@@ -36,10 +37,13 @@ void testAllModes()
         const auto bypassReference=bypassInput;
         float* bypassChannels[]{bypassInput[0].data(),bypassInput[1].data()};
         fx.processBlock(bypassChannels,2,n);
-        for(int c=0;c<2;++c)for(int i=0;i<n;++i)
+        // Bypass is click-free: it reaches exact dry transparency after the
+        // 20 ms transition ramp, rather than switching abruptly at a block edge.
+        const int settledStart = static_cast<int>(sr * 0.025);
+        for(int c=0;c<2;++c)for(int i=settledStart;i<n;++i)
             require(std::abs(bypassInput[c][static_cast<std::size_t>(i)]-
                              bypassReference[c][static_cast<std::size_t>(i)])<1.0e-6f,
-                    "bypass is transparent");
+                    "bypass settles to transparent dry signal");
     }
 }
 void testBlockBoundaryContinuity()
@@ -63,6 +67,82 @@ void testBlockBoundaryContinuity()
         for(int c=0;c<2;++c)for(int i=0;i<n;++i)require(std::abs(a[c][static_cast<std::size_t>(i)]-b[c][static_cast<std::size_t>(i)])<2.0e-5f,"DSP state must remain continuous across host blocks");
     }
 }
+void testSampleRateAndNonFiniteSafety()
+{
+    constexpr std::array<double, 6> rates { 8000.0, 44100.0, 48000.0, 96000.0, 192000.0, 384000.0 };
+    for (const double sr : rates)
+    {
+        for (int mode = 0; mode < 11; ++mode)
+        {
+            ufx::AiToneAT03DSP fx;
+            fx.prepare(sr, 2);
+            ufx::AiToneAT03DSP::Parameters p;
+            p.speed = 19.5f;
+            p.depth = 1.0f;
+            p.control = 1.0f;
+            p.mode = static_cast<ufx::AiToneAT03DSP::Mode>(mode);
+            p.routing = ufx::AiToneAT03DSP::Routing::parallel;
+            p.enabled = true;
+            fx.setParameters(p);
+            std::array<std::vector<float>, 2> x {
+                makeInput(4096, sr, 0.95f), makeInput(4096, sr, 0.85f)
+            };
+            x[0][31] = std::numeric_limits<float>::quiet_NaN();
+            x[0][127] = std::numeric_limits<float>::infinity();
+            x[1][255] = -std::numeric_limits<float>::infinity();
+            float* channels[] { x[0].data(), x[1].data() };
+            fx.processBlock(channels, 2, 4096);
+            for (const auto& channel : x)
+                for (const float sample : channel)
+                    require(std::isfinite(sample) && std::abs(sample) <= 8.0f,
+                            "all sample rates and extreme inputs remain finite and bounded");
+        }
+    }
+}
+
+void testModeSwitchAndBypassTransitions()
+{
+    constexpr double sr = 48000.0;
+    ufx::AiToneAT03DSP fx;
+    fx.prepare(sr, 2);
+    ufx::AiToneAT03DSP::Parameters p;
+    p.mode = ufx::AiToneAT03DSP::Mode::chorus;
+    p.enabled = true;
+    fx.setParameters(p);
+    auto first = makeInput(4096, sr, 0.25f);
+    float* firstChannels[] { first.data() };
+    fx.processBlock(firstChannels, 1, 4096);
+
+    p.mode = ufx::AiToneAT03DSP::Mode::ring;
+    fx.setParameters(p);
+    auto second = makeInput(4096, sr, 0.25f);
+    float* secondChannels[] { second.data() };
+    fx.processBlock(secondChannels, 1, 4096);
+    for (const float sample : second)
+        require(std::isfinite(sample) && std::abs(sample) <= 8.0f,
+                "mode transition remains finite and bounded");
+
+    p.enabled = false;
+    fx.setParameters(p);
+    auto bypass = makeInput(4096, sr, 0.25f);
+    const auto reference = bypass;
+    float* bypassChannels[] { bypass.data() };
+    fx.processBlock(bypassChannels, 1, 4096);
+    for (int i = static_cast<int>(sr * 0.025); i < 4096; ++i)
+        require(std::abs(bypass[static_cast<std::size_t>(i)] -
+                         reference[static_cast<std::size_t>(i)]) < 1.0e-6f,
+                "bypass transition settles to dry");
+
+    p.enabled = true;
+    fx.setParameters(p);
+    auto reenabled = makeInput(4096, sr, 0.25f);
+    float* reenabledChannels[] { reenabled.data() };
+    fx.processBlock(reenabledChannels, 1, 4096);
+    for (const float sample : reenabled)
+        require(std::isfinite(sample) && std::abs(sample) <= 8.0f,
+                "re-enable transition remains finite and bounded");
+}
+
 void testMonoAndParallel()
 {
     ufx::AiToneAT03DSP fx;fx.prepare(44100.0,1);
@@ -71,4 +151,4 @@ void testMonoAndParallel()
     for(float v:x)require(std::isfinite(v),"mono parallel output finite");
 }
 }
-int main(){testAllModes();testBlockBoundaryContinuity();testMonoAndParallel();std::cout<<"AiTone AT-03 DSP safety tests passed.\n";return EXIT_SUCCESS;}
+int main(){testAllModes();testBlockBoundaryContinuity();testSampleRateAndNonFiniteSafety();testModeSwitchAndBypassTransitions();testMonoAndParallel();std::cout<<"AiTone AT-03 DSP safety tests passed.\n";return EXIT_SUCCESS;}
