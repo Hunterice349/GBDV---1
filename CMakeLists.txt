@@ -72,7 +72,7 @@ list(SORT GBDV_OPTIMIZED_SKIN_FILES)
 list(LENGTH GBDV_OPTIMIZED_SKIN_FILES GBDV_OPTIMIZED_SKIN_COUNT)
 if(NOT GBDV_OPTIMIZED_SKIN_COUNT EQUAL 154)
     message(FATAL_ERROR
-        "Expected exactly 154 optimized embedded skins, found ${GBDV_OPTIMIZED_SKIN_COUNT}.")
+        "Expected exactly 154 optimized external skins, found ${GBDV_OPTIMIZED_SKIN_COUNT}.")
 endif()
 
 # Keep only the compact catalogue and the two essential pedal faces in the
