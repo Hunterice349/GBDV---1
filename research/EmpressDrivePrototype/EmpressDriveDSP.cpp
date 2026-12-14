@@ -25,7 +25,7 @@ float EmpressDriveDSP::clip(float x,float bias,float biasOffset) noexcept {
 }
 void EmpressDriveDSP::buildOversamplingFilter() noexcept {
  // 2x interpolation/decimation low-pass, Blackman-windowed half-band FIR.
- // 33 taps give 16 high-rate samples = exactly 8 host samples of group delay.
+ // 65 taps give 32 high-rate samples = exactly 16 host samples of group delay.
  constexpr float cutoff=0.25f;
  float sum=0.0f;
  for(int n=0;n<firSize;++n){
