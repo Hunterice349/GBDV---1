@@ -52,3 +52,17 @@ must remain completely unaware of the runtime. Runtime absence must leave the
 plug-in fully usable. Model inference, model packaging and AI-driven parameter
 writes remain future stages requiring separate validation and explicit user
 approval.
+
+
+## JUCE AI Studio integration (research branch)
+
+The isolated JUCE workspace now exposes an `ANALYZE WAV` action. It sends the
+first selected `.wav` reference to the fixed loopback endpoint using a single
+background ThreadPool worker. Requests are limited to 32 MiB, use a 2.5 s
+connection timeout, follow no redirects, and cap responses at 256 KiB.
+
+The result is rendered as text in the AI Studio conversation. Runtime failures
+are shown in the UI. No request is made from the audio callback, and analysis
+does not write plug-in parameters, presets, pedalboard state or DSP state.
+Only the research branch is wired to this client until Windows build and
+pluginval checks pass.
