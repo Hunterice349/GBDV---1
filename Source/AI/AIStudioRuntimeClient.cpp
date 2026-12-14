@@ -7,6 +7,14 @@ constexpr std::size_t maximumResponseBytes = 256U * 1024U;
 constexpr int connectionTimeoutMs = 2500;
 constexpr int socketWaitTimeoutMs = 15000;
 
+juce::ThreadPool& getRuntimeWorkerPool()
+{
+    // Shared for the plug-in module lifetime so closing an editor never waits
+    // for a file read or local IPC request to finish.
+    static juce::ThreadPool pool { 1 };
+    return pool;
+}
+
 void finish(const AIStudioRuntimeClient::Completion& completion,
             bool success,
             const juce::String& message)
@@ -93,14 +101,6 @@ bool readHttpResponse(juce::StreamingSocket& socket, juce::String& body, int& st
 }
 }
 
-AIStudioRuntimeClient::AIStudioRuntimeClient() = default;
-
-AIStudioRuntimeClient::~AIStudioRuntimeClient()
-{
-    // All socket I/O is confined to this worker pool, never the audio callback.
-    workerPool.removeAllJobs(true, 3500);
-}
-
 void AIStudioRuntimeClient::analyseWavAsync(juce::File wavFile, Completion completion)
 {
     if (!wavFile.existsAsFile())
@@ -122,7 +122,7 @@ void AIStudioRuntimeClient::analyseWavAsync(juce::File wavFile, Completion compl
         return;
     }
 
-    workerPool.addJob([wavFile = std::move(wavFile),
+    getRuntimeWorkerPool().addJob([wavFile = std::move(wavFile),
                        completion = std::move(completion)]() mutable
     {
         juce::MemoryBlock audioData;
