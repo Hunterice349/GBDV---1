@@ -23,6 +23,7 @@ private:
  static float clampFinite(float,float,float,float) noexcept;
  static float dbToGain(float) noexcept;
  static float onePoleAlpha(float,double) noexcept;
+ static float timeConstantAlpha(float,double) noexcept;
  static float clip(float,float,float) noexcept;
  void buildOversamplingFilter() noexcept;
  double sr=48000.0; int channelLimit=2,rampSamples=960; Parameters requested{};
@@ -36,6 +37,6 @@ private:
  std::array<std::array<float,latency>,2> dryDelay{},cleanDelay{};
  std::array<int,2> firWrite{};
  int delayWrite=0;
- float gateAttackAlpha=0.0f;
+ float gateAttackAlpha=0.0f,gateEnvelopeReleaseAlpha=0.0f;
 };
 }
