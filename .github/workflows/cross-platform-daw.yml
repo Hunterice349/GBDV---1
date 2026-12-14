@@ -3,6 +3,7 @@ name: Hunterice Records - Cross-platform DAW builds
 on:
   push:
     branches:
+      - feature/full-pedal-emulation-safe
       - feature/pedal-emulation-visual-unification
   pull_request:
     branches:
