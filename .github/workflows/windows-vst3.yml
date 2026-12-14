@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/full-pedal-emulation-safe
+      - feature/aitone-at03-complete-safe
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
       - feature/3d-studio-expansion
