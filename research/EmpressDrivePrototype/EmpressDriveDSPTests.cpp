@@ -51,7 +51,7 @@ int main(){
   empress_proto::EmpressDriveDSP whole;
   whole.prepare(48000,1);
   empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=27;p.midDb=5;p.midFrequencyHz=1200;p.bassDb=-2;p.trebleDb=3;p.gateThresholdDb=-75;p.gateReleaseMs=180;
-  whole.setParameters(p);split.setParameters(p);
+  whole.setParameters(p);
   float* a[]={source.data()};whole.processBlock(a,1,static_cast<int>(source.size()));
   for(int blockSize:{1,7,16,31,64,127,256,511,1024}){
    auto x=reference;empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.setParameters(p);
