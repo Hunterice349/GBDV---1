@@ -75,10 +75,11 @@ if(NOT GBDV_OPTIMIZED_SKIN_COUNT EQUAL 154)
         "Expected exactly 154 optimized embedded skins, found ${GBDV_OPTIMIZED_SKIN_COUNT}.")
 endif()
 
+# Keep only the compact catalogue and the two essential pedal faces in the
+# VST3 binary. The 154 photo skins are shipped as external user artwork below.
 juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"
-        ${GBDV_OPTIMIZED_SKIN_FILES}
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Drive/Drive.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
 )
