@@ -471,105 +471,10 @@ void GBDVPedalboardComponent::PedalTile::paint(juce::Graphics& g)
         }
         else
         {
-            // Procedural Fuzz Face artwork: the original photograph is used
-            // when an optional user skin is installed, otherwise the pedal is
-            // reconstructed from lightweight vector geometry (no raster asset
-            // is embedded in the VST3).
-            g.setColour(juce::Colours::black.withAlpha(0.68f));
-            g.fillEllipse(face.translated(0.0f, d * 0.012f));
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffa8e8dc),
-                face.getTopLeft(), juce::Colour(0xff287f80), face.getBottomRight(), false));
-            g.fillEllipse(face);
-            g.setColour(juce::Colour(0xffd5fff3).withAlpha(0.55f));
-            g.drawEllipse(face.reduced(d * 0.012f), d * 0.009f);
-
-            // Fine stipple suggests the hammered turquoise enamel of the
-            // reference enclosure without storing a bitmap texture.
-            for (int row = 0; row < 17; ++row)
-            {
-                const float y = face.getY() + d * (0.075f + 0.018f * row);
-                for (int col = 0; col < 19; ++col)
-                {
-                    const float x = face.getX() + d * (0.075f + 0.047f * col)
-                                  + ((row & 1) != 0 ? d * 0.012f : 0.0f);
-                    if (face.contains(x, y) && y < face.getY() + d * 0.72f)
-                    {
-                        const float dot = d * ((row + col) % 3 == 0 ? 0.006f : 0.0035f);
-                        g.setColour(((row + col) % 4 == 0
-                            ? juce::Colour(0xffeaffea) : juce::Colour(0xff155c60))
-                            .withAlpha((row + col) % 4 == 0 ? 0.22f : 0.13f));
-                        g.fillEllipse(x, y, dot, dot);
-                    }
-                }
-            }
-
-            // The characteristic black ribbed lower panel.
-            juce::Path lowerPanel;
-            lowerPanel.startNewSubPath(face.getCentreX(), face.getY() + d * 0.455f);
-            lowerPanel.lineTo(face.getX() + d * 0.225f, face.getBottom() - d * 0.025f);
-            lowerPanel.lineTo(face.getRight() - d * 0.225f, face.getBottom() - d * 0.025f);
-            lowerPanel.closeSubPath();
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff292d30),
-                face.getCentreX(), face.getY() + d * 0.48f,
-                juce::Colour(0xff050607), face.getCentreX(), face.getBottom(), false));
-            g.fillPath(lowerPanel);
-            g.saveState();
-            g.reduceClipRegion(face.toNearestInt());
-            for (int rib = -12; rib <= 12; ++rib)
-            {
-                const float x = face.getCentreX() + static_cast<float>(rib) * d * 0.018f;
-                g.setColour(juce::Colours::white.withAlpha(0.12f));
-                g.drawLine(x, face.getY() + d * 0.54f, x, face.getBottom() - d * 0.025f,
-                           d * 0.004f);
-                g.setColour(juce::Colours::black.withAlpha(0.65f));
-                g.drawLine(x + d * 0.004f, face.getY() + d * 0.54f,
-                           x + d * 0.004f, face.getBottom() - d * 0.025f, d * 0.003f);
-            }
-            g.restoreState();
-
-            g.setColour(juce::Colour(0xff153e3d).withAlpha(0.95f));
-            g.setFont(juce::Font(juce::FontOptions(juce::jmax(8.0f, d * 0.105f)).withStyle("Bold")));
-            g.drawFittedText("FUZZFACE",
-                juce::Rectangle<int>(static_cast<int>(face.getX()), static_cast<int>(face.getY()) + static_cast<int>(d * 0.16f),
-                    static_cast<int>(face.getWidth()), static_cast<int>(d * 0.16f)),
-                juce::Justification::centred, 1);
-            g.setFont(juce::Font(juce::FontOptions(juce::jmax(5.5f, d * 0.035f)).withStyle("Bold")));
-            g.drawFittedText("OUT", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.15f),
-                static_cast<int>(face.getY()) + static_cast<int>(d * 0.055f), static_cast<int>(d * 0.18f),
-                static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-            g.drawFittedText("IN", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.67f),
-                static_cast<int>(face.getY()) + static_cast<int>(d * 0.055f), static_cast<int>(d * 0.18f),
-                static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-            g.drawFittedText("VOLUME", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.035f),
-                static_cast<int>(face.getY()) + static_cast<int>(d * 0.48f), static_cast<int>(d * 0.20f),
-                static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-            g.drawFittedText("FUZZ", juce::Rectangle<int>(static_cast<int>(face.getX()) + static_cast<int>(d * 0.765f),
-                static_cast<int>(face.getY()) + static_cast<int>(d * 0.48f), static_cast<int>(d * 0.19f),
-                static_cast<int>(d * 0.07f)), juce::Justification::centred, 1);
-
-            // Small centre jewel and the real metal footswitch are drawn
-            // independently so their state can animate and remain clickable.
-            const float jewel = d * 0.036f;
-            const auto jewelBounds = juce::Rectangle<float>(jewel, jewel).withCentre(
-                { face.getCentreX(), face.getY() + d * 0.377f });
-            g.setColour(juce::Colour(0xffd5e0d4));
-            g.fillEllipse(jewelBounds.expanded(d * 0.008f));
-            g.setColour(juce::Colour(0xff53615b));
-            g.fillEllipse(jewelBounds.reduced(d * 0.006f));
-            const auto foot = getFuzzFootswitchBounds().reduced(d * 0.012f);
-            g.setColour(juce::Colours::black.withAlpha(0.75f));
-            g.fillEllipse(foot.expanded(d * 0.025f).translated(0.0f, d * 0.012f));
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f1eb),
-                foot.getTopLeft(), juce::Colour(0xff737a7b), foot.getBottomRight(), false));
-            g.fillEllipse(foot);
-            g.setColour(juce::Colour(0xff303638));
-            g.drawEllipse(foot.reduced(d * 0.018f), d * 0.009f);
-            g.setColour(juce::Colours::white.withAlpha(0.52f));
-            juce::Path footHighlight;
-            footHighlight.addArc(foot.getX() + d * 0.025f, foot.getY() + d * 0.025f,
-                foot.getWidth() - d * 0.05f, foot.getHeight() - d * 0.05f,
-                -2.7f, -0.5f, true);
-            g.strokePath(footHighlight, juce::PathStrokeType(d * 0.012f));
+            // Keep the pedal face empty rather than substituting a vector
+            // imitation. CI validates that the real bitmap is embedded.
+            g.setColour(juce::Colour(0xff3a2528));
+            g.drawRoundedRectangle(artworkBounds, 4.0f, 1.5f);
         }
 
         // Replace the printed knobs with live controls reading the same APVTS
