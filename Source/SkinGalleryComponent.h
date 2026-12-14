@@ -52,7 +52,6 @@ private:
         bool reviewed = false;
         juce::String identityLabel;
         juce::Colour accentColour { 0xffff685d };
-        juce::File artworkFile;
     };
     struct PreviewCacheEntry
     {
