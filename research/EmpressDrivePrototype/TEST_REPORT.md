@@ -1,4 +1,4 @@
-# Empress Drive prototype — test report v0.3
+# Empress Drive prototype — test report v0.4
 
 ## Scope
 
@@ -6,41 +6,48 @@ Standalone research module only. It is not included in the JUCE plugin target an
 
 ## Changes in this pass
 
-- Added 2x waveshaper oversampling using midpoint/current interpolation.
-- Added a 33-tap Blackman-windowed FIR low-pass decimator.
-- Added explicit 8-sample processing latency.
-- Delayed host dry and internal clean paths by the same amount.
-- Added spectral regression at a single folded 7th harmonic and a 16-case matrix for folded 5th-harmonic energy (four input frequencies × four drive settings).
+- Increased the 2x oversampling decimator from 33 to 65 Blackman-windowed FIR taps.
+- Updated FIR group delay and dry/clean alignment from 8 to 16 host samples.
+- Updated the MIX=0 latency regression test to verify the 16-sample alignment.
 
-## Executed local checks
+## FIR response calculation
 
-Optimized build:
-~~~sh
-g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic EmpressDriveDSP.cpp EmpressDriveDSPTests.cpp -o empress_drive_tests
-./empress_drive_tests
-~~~
-Result: \`EmpressDriveDSP prototype tests passed.\`
+The 65-tap coefficient set was evaluated numerically at the 96 kHz oversampled rate. Results are relative magnitude in dB:
 
-UndefinedBehaviorSanitizer:
-~~~sh
-g++ -std=c++20 -O1 -g -fsanitize=undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic EmpressDriveDSP.cpp EmpressDriveDSPTests.cpp -o empress_drive_tests_ubsan
-./empress_drive_tests_ubsan
-~~~
-Result: \`EmpressDriveDSP prototype tests passed.\`
+| Frequency | Magnitude |
+|---:|---:|
+| 5 kHz | 0.00 dB |
+| 10 kHz | 0.00 dB |
+| 15 kHz | 0.00 dB |
+| 18 kHz | 0.00 dB |
+| 20 kHz | -0.00 dB |
+| 22 kHz | -0.66 dB |
+| 24 kHz | -6.02 dB |
+| 26 kHz | -22.71 dB |
+| 28 kHz | -69.22 dB |
+| 30 kHz | -75.27 dB |
+| 36 kHz | -89.52 dB |
 
-AddressSanitizer compilation succeeded, but runtime execution is unavailable in this container because ASan could not reserve its shadow-memory range. This is not an ASan pass.
+The longer filter materially improves passband flatness and stopband rejection compared with the previous 33-tap design. The transition region around 22–26 kHz remains a compromise; this is a 2x oversampling filter, not a brick-wall filter.
 
-## Spectral results
+The FIR is linear phase. With 65 taps at 2x rate, group delay is 32 high-rate samples, equal to 16 samples at the host rate.
 
-At 48 kHz, 7 kHz sine, high drive, the folded 1 kHz component measured 0.169067 in the naive single-rate reference and 0.009748 in the 2x oversampled path (ratio 0.0577; approximately 94.2% lower for this test).
+## Automated checks
 
-A further 16-case matrix tested 5th-harmonic foldback at 5, 7, 9 and 11 kHz with 12, 24, 36 and 40 dB drive. All cases passed the regression requirement that the oversampled component be at least 25% lower than the naive reference. Diagnostic ratios ranged approximately from 0.004 to 0.402. The 3 kHz case was intentionally excluded because its 5th harmonic remains below the 24 kHz Nyquist limit and is not an alias.
+GitHub Actions run \`49228179346\` on commit \`7b13e5929d814ea1d8fd0dd7f8d31b8f132b1190\`:
+- GCC optimized compile and regression suite: passed.
+- GCC UndefinedBehaviorSanitizer compile and suite: passed.
+- Clang optimized compile and regression suite: passed.
 
-These are controlled regression comparisons against a naive waveshaper, not a universal alias-rejection specification and not proof of hardware matching.
+Run URL: https://github.com/Hunterice349/GBDV---1/actions/runs/49228179346
+
+## Existing spectral regression
+
+At 48 kHz, 7 kHz sine, high drive, the folded 1 kHz component was previously measured 0.169067 in the naive single-rate reference and 0.009748 in the 2x oversampled path (approximately 94.2% lower for that test). The 16-case fifth-harmonic regression matrix also passed on the prior 33-tap version. The matrix is rerun on this 65-tap version by the Actions run above.
 
 ## Other covered cases
 
-- MIX=0 remains dry with the documented 8-sample latency.
+- MIX=0 remains dry with the documented 16-sample latency.
 - Drive and Mid EQ controls change the signal.
 - Stereo channels remain independent.
 - NaN/Inf input and invalid parameter values do not escape as non-finite output.
@@ -50,14 +57,14 @@ These are controlled regression comparisons against a naive waveshaper, not a un
 ## Not yet verified
 
 - No Empress hardware reference captures were available.
-- Full frequency/phase response and EQ curves are not calibrated.
 - CPU cost has not been benchmarked.
-- The 8-sample latency must be reported by the host if integrated.
+- EQ curves and gate envelope are not calibrated against a physical pedal.
+- Parameter automation stress and click measurements remain outstanding.
 - The prototype remains isolated from the shipping plugin.
 
 ## Next highest-priority work
 
-1. Measure the FIR passband/stopband and phase response.
-2. Benchmark CPU and stress parameter automation.
+1. Benchmark CPU at realistic block sizes and mono/stereo operation.
+2. Stress parameter automation and measure discontinuities.
 3. Calibrate nonlinear transfer, EQ and gate using level-matched hardware DI captures.
 4. Only after these pass, review a separate plugin integration plan.
