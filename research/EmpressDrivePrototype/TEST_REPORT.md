@@ -1,4 +1,4 @@
-# Empress Drive prototype — test report v0.7
+# Empress Drive prototype — test report v0.8
 
 ## Scope
 
@@ -9,12 +9,22 @@ Standalone research module only. It is not included in the JUCE plugin target an
 - Added block-partition invariance tests at block sizes 1, 7, 16, 31, 64, 127, 256, 511 and 1024 samples.
 - Added repeated Drive, Mid gain and Mid frequency automation tests at 16, 64, 127, 256 and 512 sample blocks.
 - Corrected the README's FIR latency statement: 65 taps at 2x rate produce 16 host samples of group delay.
+- Fixed the partition-test harness to advance the input pointer for each block.
+- Warmed up the DSP before measuring automation discontinuities so startup latency and filter settling are not counted as automation clicks.
 - No production plugin files, CMake files or production workflows changed.
 
-## Previous validation baseline
+## Latest GitHub Actions validation
 
-GitHub Actions run \`49228746084\` passed GCC optimized, GCC UBSan and Clang optimized test suites, CPU benchmark and the gate time-constant regression:
-https://github.com/Hunterice349/GBDV---1/actions/runs/49228746084
+Run \`49229355414\` on commit \`1ceedfd7893a2926ecf023468fba9a3efb51bfe7\`:
+- GCC optimized compile and full regression suite: passed.
+- GCC UndefinedBehaviorSanitizer compile and suite: passed.
+- Clang optimized compile and full regression suite: passed.
+- CPU benchmark compiled and executed under both compilers.
+- Block-partition invariance: passed for all nine block sizes.
+- Parameter automation stress: passed for all five block sizes.
+- Gate release time-constant regression: passed.
+
+Run URL: https://github.com/Hunterice349/GBDV---1/actions/runs/49229355414
 
 ## Current FIR design
 
@@ -69,6 +79,7 @@ These are runner-specific figures, not target-PC guarantees.
 
 ## Next priority
 
-1. Run the new block-size and automation tests in GCC, Clang and UBSan.
-2. If green, independently measure the FIR response and alias behavior with a reproducible sweep.
-3. Only then proceed to hardware capture calibration and a separate JUCE integration review.
+1. Independently measure FIR passband, stopband and phase/group delay with a reproducible frequency sweep.
+2. Run an expanded aliasing sweep across more input levels and frequencies.
+3. Calibrate nonlinear transfer, EQ and gate using level-matched hardware DI captures.
+4. Only then review a separate JUCE integration plan.
