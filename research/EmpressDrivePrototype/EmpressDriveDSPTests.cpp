@@ -67,7 +67,10 @@ int main(){
   for(int blockSize:{16,64,127,256,512}){
    std::vector<float>x(static_cast<std::size_t>(blockSize));
    empress_proto::EmpressDriveDSP d;d.prepare(48000,1);
-   float* c[]={x.data()};float previous=0.0f,maxStep=0.0f;
+   float* c[]={x.data()};
+   empress_proto::EmpressDriveDSP::Parameters warm;warm.driveDb=18;warm.midDb=0;warm.mix=1;warm.gateThresholdDb=-90;d.setParameters(warm);
+   for(int w=0;w<32;++w){for(int i=0;i<blockSize;++i)x[static_cast<std::size_t>(i)]=0.08f;d.processBlock(c,1,blockSize);}
+   float previous=x.back(),maxStep=0.0f;
    for(int b=0;b<80;++b){
     empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=(b%2)?38.0f:4.0f;p.midDb=(b%2)?12.0f:-12.0f;p.midFrequencyHz=(b%2)?2200.0f:250.0f;p.mix=1.0f;p.gateThresholdDb=-90;
     d.setParameters(p);
