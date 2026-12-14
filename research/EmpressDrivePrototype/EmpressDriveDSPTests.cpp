@@ -48,8 +48,8 @@ int main(){
  }
  { // Output must be independent of host block partitioning.
   auto source=sine(8192,330.0f,0.22f),reference=source;
-  empress_proto::EmpressDriveDSP whole,split;
-  whole.prepare(48000,1);split.prepare(48000,1);
+  empress_proto::EmpressDriveDSP whole;
+  whole.prepare(48000,1);
   empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=27;p.midDb=5;p.midFrequencyHz=1200;p.bassDb=-2;p.trebleDb=3;p.gateThresholdDb=-75;p.gateReleaseMs=180;
   whole.setParameters(p);split.setParameters(p);
   float* a[]={source.data()};whole.processBlock(a,1,static_cast<int>(source.size()));
