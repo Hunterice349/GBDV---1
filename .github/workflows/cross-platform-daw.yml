@@ -5,6 +5,7 @@ on:
     branches:
       - feature/pedal-emulation-visual-unification
       - feature/12-slot-duplicate-pedal-engine
+      - feature/slot-runtime-implementation
   pull_request:
     branches:
       - feature/pedal-emulation-visual-unification
