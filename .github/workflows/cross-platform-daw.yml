@@ -5,10 +5,12 @@ on:
     branches:
       - feature/pedal-emulation-visual-unification
       - feature/12-slot-duplicate-pedal-engine
+      - feature/gbdv-full-platform-upgrade
   pull_request:
     branches:
       - feature/pedal-emulation-visual-unification
       - feature/12-slot-duplicate-pedal-engine
+      - feature/gbdv-full-platform-upgrade
   workflow_dispatch:
 
 permissions:
