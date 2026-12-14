@@ -138,7 +138,7 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
                 case Mode::ring:
                 {
                     const double carrier=50.0+950.0*control;
-                    const float osc=static_cast<float>(std::sin(twoPi*carrier*static_cast<double>(n)/sampleRateHz+phase));
+                    const float osc=static_cast<float>(std::sin(twoPi*carrier*static_cast<double>(sampleCounter)/sampleRateHz+phase));
                     wet=dry*((1.0f-depth)+depth*osc); break;
                 }
                 case Mode::lowBit:
