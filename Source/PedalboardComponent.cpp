@@ -2181,8 +2181,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     g.drawRoundedRectangle(b, modularRack ? 7.0f : 13.0f, 1.3f);
 
     // Original patch-cable artwork is embedded in the VST3. Connections are
-    // purely visual: their order follows the real DSP chain, but they never
-    // participate in audio processing. Paint them before the pedal tiles.
+    // visual only and follow the real DSP chain. The source PNG is portrait:
+    // its long axis must be aligned with the vector between pedal centres.
+    // Paint the cable first so pedal housings naturally cover its endpoints.
     const auto cableArtwork = getEmbeddedPatchCableArtwork();
     if (cableArtwork.isValid())
     {
@@ -2204,24 +2205,30 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
             {
                 const auto from = activePedals.getReference(i);
                 const auto to = activePedals.getReference(i + 1);
-                const bool vertical = std::abs(from.getCentreY() - to.getCentreY())
-                    > juce::jmax(from.getHeight(), to.getHeight()) * 0.5f;
+                const auto delta = to.getCentre() - from.getCentre();
+                const float distance = delta.getDistanceFromOrigin();
+                if (distance <= 0.1f)
+                    continue;
 
-                const float availableGap = vertical
-                    ? std::abs(to.getCentreY() - from.getCentreY())
-                        - 0.5f * (from.getHeight() + to.getHeight())
-                    : std::abs(to.getCentreX() - from.getCentreX())
-                        - 0.5f * (from.getWidth() + to.getWidth());
-                const float connectorSpan = juce::jlimit(25.0f, 54.0f,
-                    juce::jmax(0.0f, availableGap) + 32.0f);
-                const float scale = connectorSpan / sourceWidth;
-                const float angle = vertical ? juce::MathConstants<float>::halfPi : 0.0f;
-                const auto centre = vertical
-                    ? juce::Point<float>((from.getCentreX() + to.getCentreX()) * 0.5f,
-                                         (from.getCentreY() + to.getCentreY()) * 0.5f)
-                    : juce::Point<float>((from.getCentreX() + to.getCentreX()) * 0.5f,
-                                         (from.getCentreY() + to.getCentreY()) * 0.5f);
+                const auto direction = delta / distance;
+                // Project each rectangular pedal footprint onto the cable axis
+                // so the artwork reaches beneath both pedal housings.
+                const float fromExtent = 0.5f * (
+                    std::abs(direction.x) * from.getWidth()
+                    + std::abs(direction.y) * from.getHeight());
+                const float toExtent = 0.5f * (
+                    std::abs(direction.x) * to.getWidth()
+                    + std::abs(direction.y) * to.getHeight());
+                const float visibleGap = juce::jmax(0.0f, distance - fromExtent - toExtent);
+                const float cableLength = juce::jlimit(34.0f, 92.0f, visibleGap + 36.0f);
 
+                // PatchCable.png is portrait (342 x 494): sourceHeight is the
+                // cable's long axis. Rotate it to follow horizontal, vertical,
+                // or diagonal neighbours without distorting the original art.
+                const float scale = cableLength / sourceHeight;
+                const float angle = std::atan2(direction.y, direction.x)
+                    - juce::MathConstants<float>::halfPi;
+                const auto centre = (from.getCentre() + to.getCentre()) * 0.5f;
                 const auto transform = juce::AffineTransform::scale(scale)
                     .translated(-sourceWidth * 0.5f, -sourceHeight * 0.5f)
                     .rotated(angle)
