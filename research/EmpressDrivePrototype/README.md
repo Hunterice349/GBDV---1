@@ -16,6 +16,10 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic EmpressDriveDSP.cpp EmpressDriveDSPT
 - Envelope gate with attack/release smoothing.
 - Parameter ramps, mono/stereo independent state, finite-value guards and bounded output.
 
+## Automated validation
+
+The isolated GitHub Actions workflow `.github/workflows/empress-research.yml` compiles and runs the standalone tests with GCC and Clang; GCC also runs UndefinedBehaviorSanitizer. This workflow does not build or modify the shipping plugin.
+
 ## Current verification
 - C++20 optimized build with \`-Wall -Wextra -Wpedantic\`: passed.
 - Runtime regression suite: passed.
