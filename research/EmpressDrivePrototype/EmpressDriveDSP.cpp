@@ -113,7 +113,7 @@ void EmpressDriveDSP::processBlock(float* const* channels,int numChannels,int nu
     if(phase==oversampling-1)filteredClip=acc;
    }
    previousDriven[c]=driven;
-   // Align clean blend and host dry paths to the oversampling FIR's 8-sample delay.
+   // Align clean blend and host dry paths to the oversampling FIR's 16-sample host delay.
    const float delayedClean=cleanDelay[c][static_cast<std::size_t>(delayWrite)];
    cleanDelay[c][static_cast<std::size_t>(delayWrite)]=preShaped;
    const float delayedDry=dryDelay[c][static_cast<std::size_t>(delayWrite)];
