@@ -38,6 +38,12 @@ jobs:
       - name: Run optimized test suite
         working-directory: research/EmpressDrivePrototype
         run: ./empress_drive_tests
+      - name: Compile CPU benchmark
+        working-directory: research/EmpressDrivePrototype
+        run: ${{ matrix.cxx }} -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror EmpressDriveDSP.cpp EmpressDriveDSPBench.cpp -o empress_drive_bench
+      - name: Run CPU benchmark
+        working-directory: research/EmpressDrivePrototype
+        run: ./empress_drive_bench
       - name: Compile UBSan test suite
         if: matrix.compiler == 'gcc'
         working-directory: research/EmpressDrivePrototype
