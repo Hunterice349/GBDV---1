@@ -1,0 +1,48 @@
+name: Empress Drive Research Prototype
+
+on:
+  push:
+    branches:
+      - research/pedal-hardware-archive
+    paths:
+      - "research/EmpressDrivePrototype/**"
+      - ".github/workflows/empress-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  standalone-dsp:
+    name: Standalone DSP tests (\${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cxx: g++
+          - compiler: clang
+            cxx: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure compiler
+        run: |
+          if [ "\${{ matrix.compiler }}" = "clang" ]; then
+            sudo apt-get update
+            sudo apt-get install -y clang
+          fi
+      - name: Compile optimized test suite
+        working-directory: research/EmpressDrivePrototype
+        run: \${{ matrix.cxx }} -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror EmpressDriveDSP.cpp EmpressDriveDSPTests.cpp -o empress_drive_tests
+      - name: Run optimized test suite
+        working-directory: research/EmpressDrivePrototype
+        run: ./empress_drive_tests
+      - name: Compile UBSan test suite
+        if: matrix.compiler == 'gcc'
+        working-directory: research/EmpressDrivePrototype
+        run: g++ -std=c++20 -O1 -g -fsanitize=undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Werror EmpressDriveDSP.cpp EmpressDriveDSPTests.cpp -o empress_drive_tests_ubsan
+      - name: Run UBSan test suite
+        if: matrix.compiler == 'gcc'
+        working-directory: research/EmpressDrivePrototype
+        run: ./empress_drive_tests_ubsan
