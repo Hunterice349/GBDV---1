@@ -1,50 +1,61 @@
-# Empress Drive prototype — test report v0.8
+# Empress Drive prototype — test report v0.9
 
-## Scope
+## Scope and isolation
 
-Standalone research module only. It is not included in the JUCE plugin target and is not connected to APVTS, GUI, presets or the production effect registry.
-
-## Changes in this pass
-
-- Added block-partition invariance tests at block sizes 1, 7, 16, 31, 64, 127, 256, 511 and 1024 samples.
-- Added repeated Drive, Mid gain and Mid frequency automation tests at 16, 64, 127, 256 and 512 sample blocks.
-- Corrected the README's FIR latency statement: 65 taps at 2x rate produce 16 host samples of group delay.
-- Fixed the partition-test harness to advance the input pointer for each block.
-- Warmed up the DSP before measuring automation discontinuities so startup latency and filter settling are not counted as automation clicks.
-- No production plugin files, CMake files or production workflows changed.
+Standalone research module only. It is not included in the JUCE plugin target and is not connected to APVTS, GUI, presets or the production effect registry. Production source, CMake files and production workflows remain untouched.
 
 ## Latest GitHub Actions validation
 
-Run \`49229355414\` on commit \`1ceedfd7893a2926ecf023468fba9a3efb51bfe7\`:
-- GCC optimized compile and full regression suite: passed.
-- GCC UndefinedBehaviorSanitizer compile and suite: passed.
-- Clang optimized compile and full regression suite: passed.
+Run \`49229900526\` on commit \`5d4b5c63cdef6006975926861d9baea8bc40dbef\`:
+- GCC optimized DSP suite: passed.
+- GCC UndefinedBehaviorSanitizer suite: passed.
+- Clang optimized DSP suite: passed.
+- FIR analyzer compiled and passed under GCC and Clang.
 - CPU benchmark compiled and executed under both compilers.
-- Block-partition invariance: passed for all nine block sizes.
-- Parameter automation stress: passed for all five block sizes.
-- Gate release time-constant regression: passed.
+- Block-partition and parameter-automation regressions passed.
 
-Run URL: https://github.com/Hunterice349/GBDV---1/actions/runs/49229355414
+Run URL: https://github.com/Hunterice349/GBDV---1/actions/runs/49229900526
 
-## Current FIR design
+## FIR frequency and phase measurement
 
-65-tap Blackman-windowed FIR at 96 kHz oversampled rate. Linear-phase group delay is 32 high-rate samples, equal to 16 host samples. The dry and clean paths use the same reported host latency.
+A new standalone analyzer independently reconstructs the coefficient-generation equation used by the DSP and evaluates its complex response at 10 Hz increments at 96 kHz high-rate sample rate.
+
+| Measurement | Result |
+|---|---:|
+| DC gain | 1.000000 |
+| Coefficient symmetry max error | 0.000000 |
+| Passband min, 0–20 kHz | -0.003078 dB |
+| Passband max, 0–20 kHz | +0.001424 dB |
+| Passband peak-to-peak ripple | 0.004503 dB |
+| Worst response, 26–48 kHz | -22.705268 dB at 26 kHz |
+| Response at 28 kHz | -69.221713 dB |
+| Response at 44 kHz | -105.523390 dB |
+| Theoretical group delay | 32 high-rate = 16 host samples |
+| Numerical group-delay max error, 100 Hz–20 kHz | 0.000000 high-rate samples |
+
+Selected response points:
 
 | Frequency | Magnitude |
 |---:|---:|
-| 5 kHz | 0.00 dB |
-| 10 kHz | 0.00 dB |
-| 15 kHz | 0.00 dB |
-| 18 kHz | 0.00 dB |
-| 20 kHz | -0.00 dB |
-| 22 kHz | -0.66 dB |
-| 24 kHz | -6.02 dB |
-| 26 kHz | -22.71 dB |
-| 28 kHz | -69.22 dB |
-| 30 kHz | -75.27 dB |
-| 36 kHz | -89.52 dB |
+| 5 kHz | -0.000117 dB |
+| 10 kHz | -0.000185 dB |
+| 15 kHz | +0.000547 dB |
+| 18 kHz | +0.001424 dB |
+| 20 kHz | -0.003078 dB |
+| 22 kHz | -0.660715 dB |
+| 24 kHz | -6.020673 dB |
+| 26 kHz | -22.705268 dB |
+| 28 kHz | -69.221713 dB |
+| 30 kHz | -75.266785 dB |
+| 36 kHz | -89.519067 dB |
+| 40 kHz | -103.191140 dB |
+| 44 kHz | -105.523390 dB |
 
-## Test coverage
+The 22–26 kHz region is the transition band. The passband ripple is very low. Stopband attenuation is frequency-dependent: the worst point at the beginning of the specified stopband is about -22.7 dB, improving rapidly above 28 kHz.
+
+Important limitation: this is the decimator FIR's linear response. It is not a complete measurement of the combined interpolation, nonlinear waveshaper and decimation chain, nor a universal alias-rejection guarantee.
+
+## DSP regression coverage
 
 - MIX=0 dry-path alignment and reported 16-sample latency.
 - Drive and Mid EQ response.
@@ -67,19 +78,13 @@ Prior GitHub-hosted runner benchmark, 256-sample blocks:
 | 96 kHz | 1.38% | 2.63% |
 | 192 kHz | 2.76% | 5.24% |
 
-These are runner-specific figures, not target-PC guarantees.
+Runner-specific figures, not target-PC guarantees.
 
-## Remaining limitations
+## Remaining limitations and next work
 
-- No physical Empress Drive reference captures are available; 1:1 sound matching is not established.
-- The FIR response table is a numerical design calculation; a full swept response and phase plot still need independent reproducible verification.
-- CPU performance must be measured on the target host and in the plugin context.
-- Parameter automation regression does not replace listening tests.
-- This remains an isolated prototype, not an integrated plugin effect.
+1. Measure the complete interpolation + waveshaper + decimator alias response over a denser input-frequency and drive matrix.
+2. Consider whether the -22.7 dB worst point at 26 kHz is sufficient for the intended transition region or whether a longer FIR is justified by measured alias reduction versus CPU cost.
+3. Validate with level-matched hardware DI captures. No physical reference captures are currently available; 1:1 Empress matching is not established.
+4. Benchmark on the target host and in the plugin context before integration.
 
-## Next priority
-
-1. Independently measure FIR passband, stopband and phase/group delay with a reproducible frequency sweep.
-2. Run an expanded aliasing sweep across more input levels and frequencies.
-3. Calibrate nonlinear transfer, EQ and gate using level-matched hardware DI captures.
-4. Only then review a separate JUCE integration plan.
+No production plugin integration is authorized or performed in this research step.
