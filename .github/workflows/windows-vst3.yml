@@ -231,6 +231,17 @@ jobs:
             throw "External Fuzz pedal artwork exceeds the 5 MiB safety limit."
           }
           Copy-Item -LiteralPath $pedalSkinSource -Destination $package -Recurse -Force
+
+          # Ship optimized artist skins beside the plug-in, not inside the VST3 bundle.
+          $optimizedSkins = Join-Path $env:GITHUB_WORKSPACE "build/gbdv-optimized-skins"
+          $optimizedSkinFiles = @(Get-ChildItem -LiteralPath $optimizedSkins -File -Recurse |
+            Where-Object { $_.Name -ne "skin-library.json" })
+          if ($optimizedSkinFiles.Count -ne 154) {
+            throw "Expected 154 external photo skins, found $($optimizedSkinFiles.Count)."
+          }
+          Copy-Item -LiteralPath $optimizedSkins -Destination (Join-Path $package "Skins") -Recurse -Force
+          Write-Host "Packaged $($optimizedSkinFiles.Count) optimized photo skins outside the VST3 bundle."
+
           $packagedFuzzSkin = Join-Path $package "PedalsSkins/Fuzz/Fuzz.png"
           if (-not (Test-Path -LiteralPath $packagedFuzzSkin -PathType Leaf)) {
             throw "External Fuzz pedal artwork was not copied into the portable package."
@@ -271,9 +282,12 @@ jobs:
           3. Copy the separate "PedalsSkins" folder to:
              %APPDATA%\Hunterice Audio\
              (the final artwork path must be %APPDATA%\Hunterice Audio\PedalsSkins\Fuzz\Fuzz.png)
-          4. Open Command Prompt as Administrator and create a directory junction:
+          4. Copy the separate "Skins" folder to:
+             %APPDATA%\\Hunterice Audio\\
+             (photo artwork is read from %APPDATA%\\Hunterice Audio\\Skins\\inbox\\ and \\legacy\\)
+          5. Open Command Prompt as Administrator and create a directory junction:
              mklink /J "%CommonProgramFiles%\VST3\Hunterice Records - GBDV-1.vst3" "D:\Hunterice Audio\VST3\Hunterice Records - GBDV-1.vst3"
-          5. Start FL Studio > Options > Manage plugins > Find installed plugins.
+          6. Start FL Studio > Options > Manage plugins > Find installed plugins.
 
           If you prefer the standard location, copy the VST3 folder directly into:
           %CommonProgramFiles%\VST3
