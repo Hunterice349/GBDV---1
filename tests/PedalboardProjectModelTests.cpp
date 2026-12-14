@@ -26,7 +26,7 @@ void testTwoMixBusesAreIndependent()
             "MIX buses must retain independent values");
 
     require(gbdv::board::setEnabled(project, 0, false), "bypass first MIX bus");
-    require(project.mixBuses[0].enabled && false ? false : !project.mixBuses[0].enabled,
+    require(!project.mixBuses[0].enabled,
             "first MIX footswitch must bypass only its own bus");
     require(project.mixBuses[1].enabled,
             "first MIX footswitch must not bypass the second bus");
