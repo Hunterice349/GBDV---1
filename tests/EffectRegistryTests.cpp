@@ -33,6 +33,7 @@ void testLookupAndSearch()
 {
     require(ufx::findEffectById("fx.drive.overdrive") != nullptr, "Empress Drive ID lookup");
     require(ufx::findEffectById("fx.drive.fuzz") != nullptr, "Fuzz Face ID lookup");
+    require(ufx::findEffectById("fx.mod.aitone-at03") != nullptr, "AiTone AT-03 ID lookup");
     require(ufx::findEffectById("fx.drive.ibanez-ts9") != nullptr, "Ibanez TS9 archive entry");
     require(ufx::findEffectById("fx.time.boss-dd200") != nullptr, "BOSS DD-200 archive entry");
     require(ufx::findEffectById("fx.space.strymon-bigsky-mx") != nullptr, "BigSky MX archive entry");
@@ -47,8 +48,12 @@ void testLookupAndSearch()
             "Empress Drive remains the tested Drive implementation");
     require(fuzz != nullptr && fuzz->status == ufx::EffectStatus::tested,
             "Fuzz Face remains the tested Fuzz implementation");
-    require(ufx::isEffectAvailable(*drive) && ufx::isEffectAvailable(*fuzz),
-            "Only the existing Drive and Fuzz devices are available");
+    const auto* aiTone = ufx::findEffectById("fx.mod.aitone-at03");
+    require(aiTone != nullptr && aiTone->status == ufx::EffectStatus::implemented,
+            "AiTone AT-03 is implemented as a distinct pedal");
+    require(ufx::isEffectAvailable(*drive) && ufx::isEffectAvailable(*fuzz)
+                && ufx::isEffectAvailable(*aiTone),
+            "Drive, Fuzz and integrated AiTone are available");
 
     std::array<const ufx::EffectDescriptor*, 32> results {};
     require(ufx::searchEffects("FUZZ transistor", results) == 1,
@@ -66,12 +71,12 @@ void testStatusFilteringAndCapacity()
     std::array<const ufx::EffectDescriptor*, 32> results {};
     require(ufx::searchEffects("", ufx::EffectStatus::tested, results) == 2,
             "Only Drive and Fuzz are marked tested");
-    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 0,
-            "No additional archived pedal may be marked implemented prematurely");
+    require(ufx::searchEffects("", ufx::EffectStatus::implemented, results) == 1,
+            "Only the integrated AiTone AT-03 is marked implemented");
     require(ufx::searchEffects("", ufx::EffectStatus::inDevelopment, results) == 0,
             "No archived pedal is currently marked in development");
-    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 30,
-            "The other thirty archived devices must remain planned");
+    require(ufx::searchEffects("", ufx::EffectStatus::planned, results) == 29,
+            "The other twenty-nine archived devices must remain planned");
 
     std::array<const ufx::EffectDescriptor*, 2> small {};
     require(ufx::searchEffects("", small) == small.size(),
