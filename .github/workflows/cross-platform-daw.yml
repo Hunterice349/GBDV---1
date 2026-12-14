@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/full-pedal-emulation-safe
+      - feature/aitone-at03-complete-safe
       - feature/pedal-emulation-visual-unification
   pull_request:
     branches:
