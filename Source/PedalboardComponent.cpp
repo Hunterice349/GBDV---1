@@ -15,7 +15,7 @@ juce::Image getEmbeddedDrivePedalArtwork()
         {
             const auto* original = BinaryData::originalFilenames[resource];
             if (original != nullptr
-                && juce::File(original).getFileName().equalsIgnoreCase("Drive.png"))
+                && juce::File(original).getFileName().equalsIgnoreCase("Empress_Drive.png"))
             {
                 int imageSize = 0;
                 const auto* imageData = BinaryData::getNamedResource(
@@ -41,7 +41,7 @@ juce::Image getEmbeddedFuzzPedalArtwork()
         {
             const auto* original = BinaryData::originalFilenames[resource];
             if (original != nullptr
-                && juce::File(original).getFileName().equalsIgnoreCase("Fuzz.png"))
+                && juce::File(original).getFileName().equalsIgnoreCase("Dunlop_Fuzz_Face_Mini.png"))
             {
                 int imageSize = 0;
                 const auto* imageData = BinaryData::getNamedResource(
@@ -56,11 +56,9 @@ juce::Image getEmbeddedFuzzPedalArtwork()
             }
         }
 
-        const auto appData = juce::File::getSpecialLocation(
-            juce::File::userApplicationDataDirectory);
-        const auto artwork = appData.getChildFile("Hunterice Audio")
-            .getChildFile("PedalsSkins").getChildFile("Fuzz").getChildFile("Fuzz.png");
-        return SkinImageSafety::loadFromFile(artwork);
+        // Fuzz artwork is embedded as a BinaryData resource. Never require
+        // a separately installed AppData file or silently use vector artwork.
+        return juce::Image{};
     }();
     return image;
 }
@@ -2220,7 +2218,7 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                     std::abs(direction.x) * to.getWidth()
                     + std::abs(direction.y) * to.getHeight());
                 const float visibleGap = juce::jmax(0.0f, distance - fromExtent - toExtent);
-                const float cableLength = juce::jlimit(34.0f, 92.0f, visibleGap + 36.0f);
+                const float cableLength = juce::jmax(34.0f, visibleGap + 36.0f);
 
                 // PatchCable.png is portrait (342 x 494): sourceHeight is the
                 // cable's long axis. Rotate it to follow horizontal, vertical,
