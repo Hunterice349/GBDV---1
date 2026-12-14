@@ -51,8 +51,15 @@ void testBlockBoundaryContinuity()
         ufx::AiToneAT03DSP::Parameters p;p.speed=3.1f;p.depth=.72f;p.control=.4f;p.mode=static_cast<ufx::AiToneAT03DSP::Mode>(mode);p.enabled=true;
         whole.setParameters(p);split.setParameters(p);
         std::array<std::vector<float>,2> a{makeInput(n,sr,.2f),makeInput(n,sr,.17f)},b=a;
-        float* ac[]{a[0].data(),a[1].data()};float* bc[]{b[0].data(),b[1].data()};
-        whole.processBlock(ac,2,n);split.processBlock(bc,2,1024);split.processBlock(bc,2,2048);split.processBlock(bc,2,n-3072);
+        float* ac[]{a[0].data(),a[1].data()};
+        whole.processBlock(ac,2,n);
+        // Each host block starts at its own offset in the same backing buffers.
+        float* bc0[]{b[0].data(),b[1].data()};
+        float* bc1[]{b[0].data()+1024,b[1].data()+1024};
+        float* bc2[]{b[0].data()+3072,b[1].data()+3072};
+        split.processBlock(bc0,2,1024);
+        split.processBlock(bc1,2,2048);
+        split.processBlock(bc2,2,n-3072);
         for(int c=0;c<2;++c)for(int i=0;i<n;++i)require(std::abs(a[c][static_cast<std::size_t>(i)]-b[c][static_cast<std::size_t>(i)])<2.0e-5f,"DSP state must remain continuous across host blocks");
     }
 }
