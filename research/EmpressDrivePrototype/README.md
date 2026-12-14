@@ -31,6 +31,10 @@ The isolated GitHub Actions workflow `.github/workflows/empress-research.yml` co
 
 With 256-sample blocks, measured approximate CPU time as a percentage of one real-time audio core: 48 kHz mono 0.69%, 48 kHz stereo 1.31%, 96 kHz stereo 2.63%, and 192 kHz stereo 5.24%. These are runner-specific measurements, not guaranteed target-PC figures. The automation stress test alternates Drive and Mid EQ every 64 samples after warm-up; measured maximum adjacent-sample change was 0.00304 on a constant 0.08 input.
 
+## Gate timing refinement
+
+The gate release control now maps milliseconds to a true exponential time constant. The detector envelope uses a separate 10 ms release so the user-selected release controls the gain recovery rather than slowing both detector and gain stage together. A 120 ms regression test verifies gradual closure after a loud-to-quiet transition.
+
 ## Limitations
 This is a functional approximation, not an Empress schematic or 1:1 model. The oversampling result is a single controlled regression, not proof of universal alias rejection. The FIR and interpolation response should be measured over a wider frequency/drive matrix. EQ shapes and gate behavior still require level-matched reference captures. No factory component values are claimed.
 
