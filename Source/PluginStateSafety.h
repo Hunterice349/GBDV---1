@@ -13,7 +13,7 @@ inline constexpr bool isValidPedalOrderCodeAllowDuplicates(std::uint64_t code) n
 {
     if ((code >> 40u) != 0u) return false;
     for (unsigned int slot = 0; slot < 10u; ++slot)
-        if (((code >> (slot * 4u)) & 0x0fu) >= 13u) return false;
+        if (((code >> (slot * 4u)) & 0x0fu) >= 14u) return false;
     return true;
 }
 
@@ -58,7 +58,7 @@ inline constexpr bool encodePedalOrder(const std::array<int, 10>& order,
     std::uint64_t encoded = 0;
     for (std::size_t slot = 0; slot < order.size(); ++slot)
     {
-        if (order[slot] < 0 || order[slot] >= 13) return false;
+        if (order[slot] < 0 || order[slot] >= 14) return false;
         encoded |= static_cast<std::uint64_t>(order[slot]) << (slot * 4u);
     }
     code = encoded;
@@ -107,7 +107,7 @@ inline constexpr PedalChainLayout compactPedalChain(
         for (std::size_t oldSlot = 0; oldSlot < order.size(); ++oldSlot)
         {
             const int effect = order[oldSlot];
-            if (effect < 0 || effect >= 13) continue;
+            if (effect < 0 || effect >= 14) continue;
             const bool active = (activeMask & (1u << effect)) != 0u;
             if (active != (pass == 0)) continue;
 
@@ -145,7 +145,7 @@ inline constexpr PedalChainLayout compactPedalChainBySlots(
         for (std::size_t oldSlot = 0; oldSlot < order.size(); ++oldSlot)
         {
             const int effect = order[oldSlot];
-            if (effect < 0 || effect >= 13) continue;
+            if (effect < 0 || effect >= 14) continue;
             const bool active = (activeSlotMask & static_cast<std::uint16_t>(1u << oldSlot)) != 0u;
             if (active != (pass == 0)) continue;
             result.order[destination] = effect;
@@ -169,7 +169,7 @@ inline constexpr PedalChainLayout compactPedalChainBySlots(
 
 inline constexpr bool appendPedal(PedalChainLayout& layout, int effect) noexcept
 {
-    if (effect < 0 || effect >= 13 || layout.activeCount >= layout.order.size())
+    if (effect < 0 || effect >= 14 || layout.activeCount >= layout.order.size())
         return false;
     const auto slot = layout.activeCount;
 
