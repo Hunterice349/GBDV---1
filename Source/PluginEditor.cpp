@@ -61,45 +61,25 @@ juce::Image artistStickerForSkin(int skin)
     static juce::Image cachedImage;
     if (cachedSkin != skin || !cachedImage.isValid())
     {
-        const char* imageData = nullptr;
-        int imageSize = 0;
+        const auto appData = juce::File::getSpecialLocation(
+            juce::File::userApplicationDataDirectory);
+        const auto skinRoot = appData.getChildFile("Hunterice Audio").getChildFile("Skins");
+        juce::File artwork;
         if (isLegacy)
         {
-            const auto& expectedName = legacySkinFileNames[static_cast<std::size_t>(skin - 29)];
-            for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
-            {
-                const auto* original = BinaryData::originalFilenames[resource];
-                if (original != nullptr
-                    && juce::File(original).getFileName().equalsIgnoreCase(expectedName))
-                {
-                    imageData = BinaryData::getNamedResource(
-                        BinaryData::namedResourceList[resource], imageSize);
-                    break;
-                }
-            }
+            const auto& fileName = legacySkinFileNames[static_cast<std::size_t>(skin - 29)];
+            artwork = skinRoot.getChildFile("legacy").getChildFile(fileName);
         }
         else
         {
-            const int sourceId = skin - 68;
-            const auto jpgName = juce::String(sourceId) + ".jpg";
-            const auto pngName = juce::String(sourceId) + ".png";
-            for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
-            {
-                const auto* original = BinaryData::originalFilenames[resource];
-                if (original == nullptr) continue;
-                const auto fileName = juce::File(original).getFileName();
-                if (fileName.equalsIgnoreCase(jpgName) || fileName.equalsIgnoreCase(pngName))
-                {
-                    imageData = BinaryData::getNamedResource(
-                        BinaryData::namedResourceList[resource], imageSize);
-                    break;
-                }
-            }
+            const auto sourceId = juce::String(skin - 68);
+            const auto inbox = skinRoot.getChildFile("inbox");
+            const auto jpg = inbox.getChildFile(sourceId + ".jpg");
+            const auto png = inbox.getChildFile(sourceId + ".png");
+            artwork = jpg.existsAsFile() ? jpg : png;
         }
 
-        cachedImage = imageData != nullptr && imageSize > 0
-            ? SkinImageSafety::loadFromData(imageData, static_cast<std::size_t>(imageSize))
-            : juce::Image{};
+        cachedImage = SkinImageSafety::loadFromFile(artwork);
         cachedSkin = skin;
     }
     return cachedImage;
