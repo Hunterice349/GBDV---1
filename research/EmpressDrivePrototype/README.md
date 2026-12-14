@@ -35,6 +35,18 @@ With 256-sample blocks, measured approximate CPU time as a percentage of one rea
 
 The latest test pass checks output invariance when the same audio is processed in blocks of 1, 7, 16, 31, 64, 127, 256, 511 and 1024 samples. It also stresses Drive, Mid gain and Mid frequency automation at 16, 64, 127, 256 and 512 sample block sizes. Startup transients are excluded from the automation discontinuity metric.
 
+## Independent FIR response measurement
+
+The standalone analyzer in \`EmpressDriveFIRAnalysis.cpp\` reproduces the 65-tap coefficient design and measures the complex frequency response at 10 Hz increments. It runs in both GCC and Clang CI jobs.
+
+- High-rate design sample rate: 96 kHz.
+- Passband (0–20 kHz): -0.003078 to +0.001424 dB.
+- Passband peak-to-peak ripple: 0.004503 dB.
+- Worst response from 26–48 kHz: -22.705 dB at 26 kHz; attenuation reaches -69.222 dB at 28 kHz and -105.523 dB at 44 kHz.
+- Symmetric coefficients produce exactly 32 high-rate samples of group delay, or 16 host samples. Numerical phase-slope check from 100 Hz to 20 kHz agrees within the printed precision.
+
+The 22–26 kHz region is the transition band, not the flat passband. The reported FIR response is the decimator's linear frequency response; it does not by itself characterize the full interpolation + nonlinear waveshaper + decimation alias rejection.
+
 ## Gate timing refinement
 
 The gate release control now maps milliseconds to a true exponential time constant. The detector envelope uses a separate 10 ms release so the user-selected release controls the gain recovery rather than slowing both detector and gain stage together. A 120 ms regression test verifies gradual closure after a loud-to-quiet transition.
