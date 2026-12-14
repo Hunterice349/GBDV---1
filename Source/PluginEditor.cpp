@@ -105,6 +105,7 @@ juce::Image artistStickerForSkin(int skin)
     return cachedImage;
 }
 
+
 juce::Colour accentFromImage(const juce::Image& image)
 {
     if (!image.isValid()) return juce::Colour(0xffc36a83);

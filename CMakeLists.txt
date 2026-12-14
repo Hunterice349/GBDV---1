@@ -75,6 +75,8 @@ if(NOT GBDV_OPTIMIZED_SKIN_COUNT EQUAL 154)
         "Expected exactly 154 optimized embedded skins, found ${GBDV_OPTIMIZED_SKIN_COUNT}.")
 endif()
 
+# Embed every optimized photo skin and the catalogue directly into the VST3/AU binary.
+# No AppData skin folder or sidecar is required for the factory photo library.
 juce_add_binary_data(GBDVArtistSkinAssets
     SOURCES
         "${GBDV_OPTIMIZED_SKIN_DIR}/skin-library.json"

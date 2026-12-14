@@ -1306,6 +1306,9 @@ class GBDVPedalboardComponent::PatchCableOverlay final : public juce::Component
 public:
     explicit PatchCableOverlay(GBDVPedalboardComponent& ownerIn) : owner(ownerIn)
     {
+        // This is a transparent visual layer above the pedal tiles. It must
+        // never intercept knob, switch, drag or pedal-selection input.
+        setOpaque(false);
         setInterceptsMouseClicks(false, false);
         setAlwaysOnTop(true);
     }
@@ -2184,7 +2187,9 @@ void GBDVPedalboardComponent::refreshTiles()
 
 void GBDVPedalboardComponent::paintPatchCables(juce::Graphics& g)
 {
-    if (displayPage != 0 || modularRack)
+    // Cables are part of the physical pedalboard surface in both chassis
+    // presentation modes. Hide them only when another OLED page is active.
+    if (displayPage != 0)
         return;
 
     // Patch leads follow the actual processor order. The pedal grid is
@@ -2193,15 +2198,26 @@ void GBDVPedalboardComponent::paintPatchCables(juce::Graphics& g)
     const auto cableEffectOrder = processorRef.getEffectOrder();
     juce::Array<juce::Rectangle<float>> activePedals;
     for (const int effect : cableEffectOrder)
-        if (processorRef.isEffectInChain(effect))
-        {
-            const auto tileBounds = tiles[static_cast<std::size_t>(effect)]->getBounds().toFloat();
-            if (!tileBounds.isEmpty())
-                activePedals.add(tileBounds);
-        }
+    {
+        if (!juce::isPositiveAndBelow(effect, static_cast<int>(tiles.size()))
+            || !processorRef.isEffectInChain(effect))
+            continue;
 
-    const float cableWidth = juce::jlimit(3.0f, 6.0f,
-        static_cast<float>(getWidth()) / 150.0f);
+        const auto& tile = tiles[static_cast<std::size_t>(effect)];
+        if (tile == nullptr || !tile->isVisible())
+            continue;
+
+        const auto tileBounds = tile->getBounds().toFloat();
+        if (!tileBounds.isEmpty())
+            activePedals.add(tileBounds);
+    }
+
+    // A lead is meaningful only when at least two pedals are on the board.
+    if (activePedals.size() < 2)
+        return;
+
+    const float cableWidth = juce::jlimit(3.2f, 6.0f,
+        static_cast<float>(getWidth()) / 145.0f);
     const auto drawPatchLead = [&g, cableWidth]
         (juce::Point<float> from, juce::Point<float> to, bool vertical)
     {
@@ -2219,26 +2235,35 @@ void GBDVPedalboardComponent::paintPatchCables(juce::Graphics& g)
             lead.cubicTo(from.x + direction * bend, from.y,
                          to.x - direction * bend, to.y, to.x, to.y);
         }
-        g.setColour(juce::Colours::black.withAlpha(0.82f));
-        g.strokePath(lead, juce::PathStrokeType(cableWidth + 2.4f,
+        // Layered red instrument cable: dark rubber shadow, deep crimson
+        // jacket and a narrow reflected highlight so it remains visible on
+        // both dark and illuminated pedal skins.
+        g.setColour(juce::Colours::black.withAlpha(0.94f));
+        g.strokePath(lead, juce::PathStrokeType(cableWidth + 3.2f,
             juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour(juce::Colour(0xff17191d));
+        g.setColour(juce::Colour(0xff5b101b));
+        g.strokePath(lead, juce::PathStrokeType(cableWidth + 0.8f,
+            juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xffd52b45));
         g.strokePath(lead, juce::PathStrokeType(cableWidth,
             juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour(juce::Colour(0xff858b91).withAlpha(0.62f));
-        g.strokePath(lead, juce::PathStrokeType(juce::jmax(0.8f, cableWidth * 0.19f),
+        g.setColour(juce::Colour(0xffff9aa4).withAlpha(0.82f));
+        g.strokePath(lead, juce::PathStrokeType(juce::jmax(1.0f, cableWidth * 0.17f),
             juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
         const float plugRadius = cableWidth * 1.15f;
         for (const auto point : { from, to })
         {
-            g.setColour(juce::Colours::black.withAlpha(0.88f));
-            g.fillEllipse(point.x - plugRadius, point.y - plugRadius,
-                          plugRadius * 2.0f, plugRadius * 2.0f);
-            g.setColour(juce::Colour(0xff777e85));
-            g.drawEllipse(point.x - plugRadius * 0.72f, point.y - plugRadius * 0.72f,
-                          plugRadius * 1.44f, plugRadius * 1.44f,
-                          juce::jmax(0.8f, cableWidth * 0.20f));
+            g.setColour(juce::Colours::black.withAlpha(0.96f));
+            g.fillEllipse(point.x - plugRadius * 1.12f, point.y - plugRadius * 1.12f,
+                          plugRadius * 2.24f, plugRadius * 2.24f);
+            g.setColour(juce::Colour(0xffaeb3ba));
+            g.drawEllipse(point.x - plugRadius * 0.78f, point.y - plugRadius * 0.78f,
+                          plugRadius * 1.56f, plugRadius * 1.56f,
+                          juce::jmax(1.0f, cableWidth * 0.22f));
+            g.setColour(juce::Colour(0xffffa0a8).withAlpha(0.9f));
+            g.fillEllipse(point.x - plugRadius * 0.22f, point.y - plugRadius * 0.22f,
+                          plugRadius * 0.44f, plugRadius * 0.44f);
         }
     };
 
@@ -2253,7 +2278,7 @@ void GBDVPedalboardComponent::paintPatchCables(juce::Graphics& g)
         // bounds were previously covered by the artwork and looked unplugged.
         // Keep the plugs close to the pedal edges so a clearly visible
         // length of cable remains exposed in the inter-pedal channel.
-        const float jackOffset = juce::jmax(1.5f, cableWidth * 0.42f);
+        const float jackOffset = juce::jmax(3.0f, cableWidth * 0.72f);
         if (nextRow)
             drawPatchLead({ fromBounds.getCentreX(), fromBounds.getBottom() + jackOffset },
                           { toBounds.getCentreX(), toBounds.getY() - jackOffset }, true);
@@ -2889,5 +2914,6 @@ void GBDVPedalboardComponent::resized()
     {
         patchCableOverlay->setBounds(getLocalBounds());
         patchCableOverlay->toFront(false);
+        patchCableOverlay->repaint();
     }
 }

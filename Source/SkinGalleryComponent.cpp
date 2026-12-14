@@ -283,6 +283,8 @@ void SkinGalleryComponent::refresh()
                 if (categorySummary.isEmpty())
                     categorySummary = "PHOTO SKIN";
 
+                // Resolve each catalogue image from JUCE BinaryData. All 154
+                // photo skins are embedded in the plug-in; no external folder is needed.
                 const auto expectedFileName = juce::File(source).getFileName();
                 const char* data = nullptr;
                 int dataSize = 0;
@@ -299,8 +301,10 @@ void SkinGalleryComponent::refresh()
                 }
                 if (data != nullptr && dataSize > 0)
                 {
-                    entries.push_back({ displayName, 68 + id, data, dataSize, categorySummary, collectionTags, genreTags, moodTags, reviewed });
-                    entries.back().identityLabel = "CURATED PHOTO  " + juce::String(id).paddedLeft('0', 3) + " / 114";
+                    entries.push_back({ displayName, 68 + id, data, dataSize, categorySummary,
+                        collectionTags, genreTags, moodTags, reviewed });
+                    entries.back().identityLabel = "CURATED PHOTO  "
+                        + juce::String(id).paddedLeft('0', 3) + " / 114";
                 }
             }
         }
