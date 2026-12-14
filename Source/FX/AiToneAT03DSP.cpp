@@ -22,7 +22,7 @@ void AiToneAT03DSP::prepare(double sr, int channels)
 void AiToneAT03DSP::reset() noexcept
 {
     for (auto& ch : delay) std::fill(ch.begin(), ch.end(), 0.0f);
-    allpass = {}; lowpass = {}; envelope = {}; previousWet = {};
+    allpass = {}; lowpass = {}; envelope = {}; previousWet = {}; heldSample = {};
     writeIndex = 0; sampleCounter = 0; phase = rotaryPhase = 0.0; remaining = 0;
 }
 void AiToneAT03DSP::setParameters(const Parameters& p) noexcept
@@ -146,9 +146,9 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
                     const float bits=2.0f+14.0f*control;
                     const float levels=std::pow(2.0f,bits-1.0f);
                     const float quant=std::round(dry*levels)/levels;
-                    wet=previousWet[ch]*(depth)+quant*(1.0f-depth);
+                    wet=heldSample[ch]*depth+quant*(1.0f-depth);
                     const int hold=std::max(1,static_cast<int>(sampleRateHz/(1000.0+19000.0*speed/20.0)));
-                    if(sampleCounter%static_cast<std::uint64_t>(hold)==0u) previousWet[ch]=quant;
+                    if(sampleCounter%static_cast<std::uint64_t>(hold)==0u) heldSample[ch]=quant;
                     break;
                 }
             }

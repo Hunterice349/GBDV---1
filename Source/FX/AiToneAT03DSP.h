@@ -31,7 +31,7 @@ private:
     int channelLimit = 2, writeIndex = 0, rampSamples = 882;
     std::array<std::vector<float>, 2> delay;
     std::array<std::array<float, 6>, 2> allpass {};
-    std::array<float, 2> lowpass {}, envelope {}, previousWet {};
+    std::array<float, 2> lowpass {}, envelope {}, previousWet {}, heldSample {};
     double phase = 0.0, rotaryPhase = 0.0;
     float speed = 0.8f, depth = 0.5f, control = 0.5f;
     float targetSpeed = 0.8f, targetDepth = 0.5f, targetControl = 0.5f;
