@@ -32,6 +32,7 @@ on:
       - feature/gbdv-pedal-visual-dsp-expansion
       - feature/pedal-emulation-visual-unification
       - feature/12-slot-duplicate-pedal-engine
+      - feature/gbdv-full-platform-upgrade
   pull_request:
     branches:
       - feature/12-slot-duplicate-pedal-engine
@@ -49,6 +50,7 @@ on:
       - feature/effect-quality-value-entry
       - feature/gbdv-interface-polish-stage2-clean
       - feature/gbdv-unified-skins-cosmetic
+      - feature/gbdv-full-platform-upgrade
   workflow_dispatch:
 
 permissions:
