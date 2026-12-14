@@ -2229,8 +2229,9 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
                 const float angle = std::atan2(direction.y, direction.x)
                     - juce::MathConstants<float>::halfPi;
                 const auto centre = (from.getCentre() + to.getCentre()) * 0.5f;
-                const auto transform = juce::AffineTransform::scale(scale)
-                    .translated(-sourceWidth * 0.5f, -sourceHeight * 0.5f)
+                const auto transform = juce::AffineTransform::translation(
+                        -sourceWidth * 0.5f, -sourceHeight * 0.5f)
+                    .scaled(scale)
                     .rotated(angle)
                     .translated(centre.x, centre.y);
                 g.drawImageTransformed(cableArtwork, transform, true);
