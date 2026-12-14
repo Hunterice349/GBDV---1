@@ -11,7 +11,7 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic EmpressDriveDSP.cpp EmpressDriveDSPT
 - Separate classic host dry/wet \`mix\` and internal clean/drive \`cleanBlend\`.
 - Pre-drive sweepable mid band, 200 Hz–2.5 kHz.
 - 2x oversampled asymmetric soft-clipping stage with a 65-tap Blackman-windowed FIR decimator.
-- FIR group delay is 8 host samples; \`latencySamples()\` reports this and dry/clean paths are delayed to align.
+- FIR group delay is 16 host samples; \`latencySamples()\` reports this and dry/clean paths are delayed to align.
 - Bass and treble post-shaping, pre/post boost routing, output gain.
 - Envelope gate with attack/release smoothing.
 - Parameter ramps, mono/stereo independent state, finite-value guards and bounded output.
@@ -40,7 +40,7 @@ The latest test pass checks output invariance when the same audio is processed i
 The gate release control now maps milliseconds to a true exponential time constant. The detector envelope uses a separate 10 ms release so the user-selected release controls the gain recovery rather than slowing both detector and gain stage together. A 120 ms regression test verifies gradual closure after a loud-to-quiet transition.
 
 ## Limitations
-This is a functional approximation, not an Empress schematic or 1:1 model. The oversampling result is a single controlled regression, not proof of universal alias rejection. The FIR and interpolation response should be measured over a wider frequency/drive matrix. EQ shapes and gate behavior still require level-matched reference captures. No factory component values are claimed.
+This is a functional approximation, not an Empress schematic or 1:1 model. The oversampling result is a single controlled regression, not proof of universal alias rejection. The FIR response is measured by a standalone numerical sweep in CI; the complete interpolation-plus-decimation alias response still requires wider input-frequency/drive sweeps. EQ shapes and gate behavior still require level-matched reference captures. No factory component values are claimed.
 
 ## Integration policy
 The module has not been integrated into the plugin. Before integration, review host latency reporting, measure frequency/phase response, benchmark CPU, test parameter automation and run a broader aliasing sweep. Existing plugin source, GUI, CMake and CI files are not changed.
