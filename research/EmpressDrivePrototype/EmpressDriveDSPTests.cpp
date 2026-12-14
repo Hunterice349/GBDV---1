@@ -46,6 +46,37 @@ int main(){
    check(a<b*0.75,"oversampling must reduce 5th-harmonic foldback across the sweep");
   }
  }
+ { // Output must be independent of host block partitioning.
+  auto source=sine(8192,330.0f,0.22f),reference=source;
+  empress_proto::EmpressDriveDSP whole,split;
+  whole.prepare(48000,1);split.prepare(48000,1);
+  empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=27;p.midDb=5;p.midFrequencyHz=1200;p.bassDb=-2;p.trebleDb=3;p.gateThresholdDb=-75;p.gateReleaseMs=180;
+  whole.setParameters(p);split.setParameters(p);
+  float* a[]={source.data()};whole.processBlock(a,1,static_cast<int>(source.size()));
+  for(int blockSize:{1,7,16,31,64,127,256,511,1024}){
+   auto x=reference;empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.setParameters(p);
+   float* c[]={x.data()};
+   for(int offset=0;offset<static_cast<int>(x.size());offset+=blockSize)
+    d.processBlock(c,1,std::min(blockSize,static_cast<int>(x.size())-offset));
+   double maxError=0.0;for(std::size_t i=256;i<x.size();++i)maxError=std::max(maxError,std::abs(double(x[i]-source[i])));
+   check(maxError<1.0e-6,"DSP output must be invariant to host block partitioning");
+  }
+ }
+ { // Repeated automation changes at several block sizes must stay finite and bounded.
+  for(int blockSize:{16,64,127,256,512}){
+   std::vector<float>x(static_cast<std::size_t>(blockSize));
+   empress_proto::EmpressDriveDSP d;d.prepare(48000,1);
+   float* c[]={x.data()};float previous=0.0f,maxStep=0.0f;
+   for(int b=0;b<80;++b){
+    empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=(b%2)?38.0f:4.0f;p.midDb=(b%2)?12.0f:-12.0f;p.midFrequencyHz=(b%2)?2200.0f:250.0f;p.mix=1.0f;p.gateThresholdDb=-90;
+    d.setParameters(p);
+    for(int i=0;i<blockSize;++i)x[static_cast<std::size_t>(i)]=0.08f;
+    d.processBlock(c,1,blockSize);
+    for(float v:x){check(std::isfinite(v),"automated output must remain finite");maxStep=std::max(maxStep,std::abs(v-previous));previous=v;}
+   }
+   check(maxStep<0.12f,"parameter automation must not produce an excessive sample discontinuity");
+  }
+ }
  { // Gate release follows the requested time constant instead of a frequency-derived shortcut.
   constexpr int sr=48000,block=256,highBlocks=20,quietBlocks=40;
   std::vector<float>x(static_cast<std::size_t>(block));
