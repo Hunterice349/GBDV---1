@@ -20,6 +20,10 @@ float EmpressDriveDSP::onePoleAlpha(float hz,double sampleRate) noexcept {
  const double f=std::clamp(static_cast<double>(hz),5.0,sampleRate*0.45);
  return static_cast<float>(1.0-std::exp(-2.0*static_cast<double>(pi)*f/sampleRate));
 }
+float EmpressDriveDSP::timeConstantAlpha(float milliseconds,double sampleRate) noexcept {
+ const double seconds=std::max(0.001,static_cast<double>(milliseconds)*0.001);
+ return static_cast<float>(1.0-std::exp(-1.0/(seconds*sampleRate)));
+}
 float EmpressDriveDSP::clip(float x,float bias,float biasOffset) noexcept {
  return (std::tanh(x+bias)-biasOffset)/std::max(0.25f,1.0f-biasOffset*biasOffset);
 }
@@ -41,14 +45,14 @@ void EmpressDriveDSP::buildOversamplingFilter() noexcept {
 void EmpressDriveDSP::prepare(double sampleRate,int maxChannels) noexcept {
  sr=std::isfinite(sampleRate)&&sampleRate>=8000.0?std::clamp(sampleRate,8000.0,384000.0):48000.0;
  channelLimit=std::clamp(maxChannels,1,2); rampSamples=std::max(1,static_cast<int>(sr*0.02));
- buildOversamplingFilter(); reset(); gateAttackAlpha=onePoleAlpha(1000.0f,sr);
+ buildOversamplingFilter(); reset(); gateAttackAlpha=onePoleAlpha(1000.0f,sr); gateEnvelopeReleaseAlpha=timeConstantAlpha(10.0f,sr);
  Parameters p; setParameters(p);
  drive.reset(dbToGain(p.driveDb)); midGain.reset(1.0f); bassGain.reset(1.0f); trebleGain.reset(1.0f);
  clean.reset(p.cleanBlend); wet.reset(p.mix); output.reset(1.0f); preBoost.reset(1.0f); postBoost.reset(1.0f);
  midLowAlpha.reset(onePoleAlpha(900.0f/1.41421356f,sr));
  midHighAlpha.reset(onePoleAlpha(900.0f*1.41421356f,sr));
  bassAlpha.reset(onePoleAlpha(180.0f,sr)); trebleAlpha.reset(onePoleAlpha(2500.0f,sr));
- gateThreshold.reset(dbToGain(-90.0f)); gateRelease.reset(onePoleAlpha(1000.0f/120.0f,sr));
+ gateThreshold.reset(dbToGain(-90.0f)); gateRelease.reset(timeConstantAlpha(120.0f,sr));
 }
 void EmpressDriveDSP::reset() noexcept {
  for(int c=0;c<2;++c){
@@ -74,7 +78,7 @@ void EmpressDriveDSP::setParameters(const Parameters& p) noexcept {
  bassAlpha.set(onePoleAlpha(180.0f,sr),rampSamples); trebleAlpha.set(onePoleAlpha(2500.0f,sr),rampSamples);
  gateThreshold.set(dbToGain(clampFinite(p.gateThresholdDb,-90,-20,-90)),rampSamples);
  const float release=clampFinite(p.gateReleaseMs,20,1000,120);
- gateRelease.set(onePoleAlpha(1000.0f/release,sr),rampSamples);
+ gateRelease.set(timeConstantAlpha(release,sr),rampSamples);
 }
 void EmpressDriveDSP::processBlock(float* const* channels,int numChannels,int numSamples) noexcept {
  if(!channels||numChannels<=0||numSamples<=0)return;
@@ -117,7 +121,7 @@ void EmpressDriveDSP::processBlock(float* const* channels,int numChannels,int nu
    const float blended=filteredClip+(delayedClean-filteredClip)*cb,wetInput=blended*post;
    bassLow[c]+=bA*(wetInput-bassLow[c]); trebleLow[c]+=tA*(wetInput-trebleLow[c]);
    const float eq=wetInput+bassLow[c]*(bg-1.0f)+(wetInput-trebleLow[c])*(tg-1.0f);
-   const float magnitude=std::abs(dry),envA=magnitude>envelope[c]?gateAttackAlpha:relA;
+   const float magnitude=std::abs(dry),envA=magnitude>envelope[c]?gateAttackAlpha:gateEnvelopeReleaseAlpha;
    envelope[c]+=envA*(magnitude-envelope[c]);
    const float gateTarget=threshold<=0.000032f||envelope[c]>=threshold?1.0f:0.02f;
    const float gateA=gateTarget>gateGain[c]?gateAttackAlpha:relA; gateGain[c]+=gateA*(gateTarget-gateGain[c]);
