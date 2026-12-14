@@ -341,3 +341,5 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+
+# CI validation for the current full-pedal implementation head.
