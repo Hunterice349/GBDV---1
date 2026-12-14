@@ -30,6 +30,15 @@ void testTwoMixBusesAreIndependent()
             "first MIX footswitch must bypass only its own bus");
     require(project.mixBuses[1].enabled,
             "first MIX footswitch must not bypass the second bus");
+    require(!gbdv::board::setMix(project, 2, 50.0f),
+            "reject MIX bus index outside the two-bus model");
+    require(!gbdv::board::setMix(project, 1,
+                std::numeric_limits<float>::quiet_NaN()),
+            "reject non-finite MIX bus values");
+    require(gbdv::board::setMix(project, 1, 150.0f),
+            "clamp finite MIX bus values to the legal range");
+    require(project.mixBuses[1].mixPercent == 100.0f,
+            "MIX bus percentage must remain bounded");
 }
 
 void testMixBusSignalAndFiniteSafety()
