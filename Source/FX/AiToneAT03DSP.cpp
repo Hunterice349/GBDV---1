@@ -23,7 +23,7 @@ void AiToneAT03DSP::reset() noexcept
 {
     for (auto& ch : delay) std::fill(ch.begin(), ch.end(), 0.0f);
     allpass = {}; lowpass = {}; envelope = {}; previousWet = {};
-    writeIndex = 0; phase = rotaryPhase = 0.0; remaining = 0;
+    writeIndex = 0; sampleCounter = 0; phase = rotaryPhase = 0.0; remaining = 0;
 }
 void AiToneAT03DSP::setParameters(const Parameters& p) noexcept
 {
@@ -131,7 +131,7 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
                 {
                     const double hz=std::clamp(static_cast<double>(speed),0.5,20.0);
                     const double period=sampleRateHz/hz;
-                    const double position=std::fmod(phase/twoPi*sampleRateHz,period);
+                    const double position=std::fmod(static_cast<double>(sampleCounter),period);
                     const double duty=0.15+0.8*control;
                     wet=position<period*duty?dry:0.0f; break;
                 }
@@ -160,7 +160,7 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
         phase+=twoPi*static_cast<double>(speed)/sampleRateHz;
         rotaryPhase+=twoPi*(0.25+static_cast<double>(speed)*0.7)/sampleRateHz;
         if(phase>=twoPi)phase=std::fmod(phase,twoPi);
-        if(rotaryPhase>=twoPi)rotaryPhase=std::fmod(rotaryPhase,twoPi);
+        if(rotaryPhase>=twoPi)rotaryPhase=std::fmod(rotaryPhase,twoPi);\n        ++sampleCounter;
     }
     for(int ch=count;ch<numChannels;++ch) if(channels[ch]!=nullptr) std::fill_n(channels[ch],numSamples,0.0f);
 }
