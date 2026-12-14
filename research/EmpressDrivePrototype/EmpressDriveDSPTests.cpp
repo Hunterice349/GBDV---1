@@ -1,0 +1,25 @@
+#include "EmpressDriveDSP.h"
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <vector>
+namespace {
+void check(bool ok,const char* m){if(!ok){std::cerr<<"FAIL: "<<m<<'\n';std::exit(1);}}
+std::vector<float> sine(int n,float hz,float amp=0.25f,float sr=48000.0f){
+ std::vector<float>x(static_cast<std::size_t>(n));for(int i=0;i<n;++i)x[static_cast<std::size_t>(i)]=amp*std::sin(6.28318530718f*hz*i/sr);return x;
+}
+double diff(const std::vector<float>&a,const std::vector<float>&b){double d=0;for(std::size_t i=1024;i<a.size();++i)d+=std::abs(double(a[i]-b[i]));return d;}
+void finite(const std::vector<float>&x){for(float v:x)check(std::isfinite(v),"output must be finite");}
+}
+int main(){
+ constexpr int n=8192;
+ {auto x=sine(n,220),original=x;empress_proto::EmpressDriveDSP d;d.prepare(48000,1);empress_proto::EmpressDriveDSP::Parameters p;p.mix=0;d.setParameters(p);float*c[]={x.data()};d.processBlock(c,1,n);for(int i=2048;i<n;++i)check(std::abs(x[i]-original[i])<1e-6f,"MIX=0 must be dry");}
+ {auto a=sine(n,110),b=a;empress_proto::EmpressDriveDSP da,db;da.prepare(48000,1);db.prepare(48000,1);empress_proto::EmpressDriveDSP::Parameters p,q;p.driveDb=3;q.driveDb=38;da.setParameters(p);db.setParameters(q);float*ca[]={a.data()};float*cb[]={b.data()};da.processBlock(ca,1,n);db.processBlock(cb,1,n);check(diff(a,b)>2.0,"Drive must change transfer response");}
+ {auto a=sine(n,700),b=a;empress_proto::EmpressDriveDSP da,db;da.prepare(48000,1);db.prepare(48000,1);empress_proto::EmpressDriveDSP::Parameters p,q;p.driveDb=q.driveDb=18;p.midDb=-12;p.midFrequencyHz=250;q.midDb=12;q.midFrequencyHz=2200;da.setParameters(p);db.setParameters(q);float*ca[]={a.data()};float*cb[]={b.data()};da.processBlock(ca,1,n);db.processBlock(cb,1,n);check(diff(a,b)>1.0,"Mid EQ must respond to frequency and gain");}
+ {auto l=sine(n,110);std::vector<float>r(static_cast<std::size_t>(n),0);empress_proto::EmpressDriveDSP d;d.prepare(48000,2);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=35;d.setParameters(p);float*c[]={l.data(),r.data()};d.processBlock(c,2,n);for(float v:r)check(std::abs(v)<1e-8f,"No cross-channel leakage");}
+ {empress_proto::EmpressDriveDSP d;d.prepare(192000,2);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=std::numeric_limits<float>::quiet_NaN();p.midFrequencyHz=std::numeric_limits<float>::infinity();p.outputDb=1000;p.bias=100;d.setParameters(p);std::vector<float>l={NAN,INFINITY,-INFINITY,1e30f,-1e30f},r=l;float*c[]={l.data(),r.data()};d.processBlock(c,2,5);finite(l);finite(r);}
+ for(double sr:{44100.0,48000.0,88200.0,96000.0,192000.0}){auto x=sine(4096,440,0.8f,float(sr));empress_proto::EmpressDriveDSP d;d.prepare(sr,1);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=40;p.boostEnabled=true;p.boostDb=30;p.boostPre=true;p.gateThresholdDb=-55;d.setParameters(p);float*c[]={x.data()};d.processBlock(c,1,4096);finite(x);}
+ {empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.processBlock(nullptr,1,0);float*none[]={nullptr};d.processBlock(none,1,32);}
+ std::cout<<"EmpressDriveDSP prototype tests passed.\n";
+}
