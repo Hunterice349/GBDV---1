@@ -210,7 +210,7 @@ jobs:
 
           # Keep pedal artwork outside the VST3 bundle so it never increases plug-in binary size.
           $pedalSkinSource = Join-Path $env:GITHUB_WORKSPACE "Assets/PedalsSkins"
-          $fuzzSkinSource = Join-Path $pedalSkinSource "Fuzz/Fuzz.png"
+          $fuzzSkinSource = Join-Path $pedalSkinSource "Fuzz/Dunlop_Fuzz_Face_Mini.png"
           if (-not (Test-Path -LiteralPath $fuzzSkinSource -PathType Leaf)) {
             throw "External Fuzz pedal artwork is missing: $fuzzSkinSource"
           }
@@ -219,7 +219,7 @@ jobs:
             throw "External Fuzz pedal artwork exceeds the 5 MiB safety limit."
           }
           Copy-Item -LiteralPath $pedalSkinSource -Destination $package -Recurse -Force
-          $packagedFuzzSkin = Join-Path $package "PedalsSkins/Fuzz/Fuzz.png"
+          $packagedFuzzSkin = Join-Path $package "PedalsSkins/Fuzz/Dunlop_Fuzz_Face_Mini.png"
           if (-not (Test-Path -LiteralPath $packagedFuzzSkin -PathType Leaf)) {
             throw "External Fuzz pedal artwork was not copied into the portable package."
           }
@@ -258,7 +258,7 @@ jobs:
              D:\Hunterice Audio\VST3\
           3. Copy the separate "PedalsSkins" folder to:
              %APPDATA%\Hunterice Audio\
-             (the final artwork path must be %APPDATA%\Hunterice Audio\PedalsSkins\Fuzz\Fuzz.png)
+             (the final artwork path must be %APPDATA%\Hunterice Audio\PedalsSkins\Fuzz\Dunlop_Fuzz_Face_Mini.png)
           4. Open Command Prompt as Administrator and create a directory junction:
              mklink /J "%CommonProgramFiles%\VST3\Hunterice Records - GBDV-1.vst3" "D:\Hunterice Audio\VST3\Hunterice Records - GBDV-1.vst3"
           5. Start FL Studio > Options > Manage plugins > Find installed plugins.
