@@ -19,6 +19,14 @@
 - Do not reduce oversampling quality, filter order, precision, or model fidelity solely to hit the size target.
 - Keep large AI models, reference media, and optional runtime resources outside the VST3 binary. Use compact metadata and vector/optimized artwork in the plug-in.
 
+## Completed safe foundation: external photo artwork
+
+- The 154 optimized artist/photo skins are no longer compiled into the VST3 binary. The compact JSON catalogue and essential Drive/Fuzz pedal-face assets remain embedded.
+- The photo library is loaded lazily from the user's application-data directory: `Hunterice Audio/Skins/legacy` and `Hunterice Audio/Skins/inbox`. Missing or invalid image files are rejected by the existing bounded image loader; DSP and project state do not depend on artwork.
+- Windows release packaging validates the 40 legacy and 114 catalogue images and includes them separately from the VST3 bundle. Cross-platform CI publishes the optimized skin folder alongside VST3/AU build artifacts.
+- This is a packaging/UI-resource change only. It does not change audio processing, APVTS IDs, project serialization, latency, or preset format.
+- Acceptance gate: build all targets, run all DSP/state tests, verify the external skin folder layout, and measure the actual Windows VST3 bundle. The binary size reduction is not considered proven until the new Windows artifact reports it.
+
 ## Archive inventory
 
 The supplied `Pedal Skins.rar` was opened and its 32 pedal directories plus the patch-cable reference were inventoried. The archive also contains a prompt/instruction text file. The descriptions are research notes, not proof that every claimed circuit detail or schematic is verified. Each model needs a source-confidence record before claiming component-level accuracy.
