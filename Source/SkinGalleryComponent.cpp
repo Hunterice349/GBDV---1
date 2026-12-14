@@ -287,9 +287,9 @@ void SkinGalleryComponent::refresh()
                 // the VST3 binary. The small JSON catalogue remains embedded.
                 const auto appData = juce::File::getSpecialLocation(
                     juce::File::userApplicationDataDirectory);
-                const auto relativeSource = source.replaceCharacter('\\\\', '/');
-                const auto safeFolder = relativeSource.startsWith("legacy/") ? "legacy"
-                    : (relativeSource.startsWith("inbox/") ? "inbox" : "");
+                const auto expectedFileName = juce::File(source).getFileName();
+                const juce::String safeFolder = source.startsWith("legacy/") ? "legacy"
+                    : (source.startsWith("inbox/") ? "inbox" : "");
                 if (safeFolder.isNotEmpty())
                 {
                     const auto artworkFile = appData.getChildFile("Hunterice Audio")
