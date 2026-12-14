@@ -283,21 +283,26 @@ void SkinGalleryComponent::refresh()
                 if (categorySummary.isEmpty())
                     categorySummary = "PHOTO SKIN";
 
-                // Photo artwork is distributed beside the plug-in, not embedded in
-                // the VST3 binary. The small JSON catalogue remains embedded.
-                const auto appData = juce::File::getSpecialLocation(
-                    juce::File::userApplicationDataDirectory);
+                // Resolve each catalogue image from JUCE BinaryData. All 154
+                // photo skins are embedded in the plug-in; no external folder is needed.
                 const auto expectedFileName = juce::File(source).getFileName();
-                const juce::String safeFolder = source.startsWith("legacy/") ? "legacy"
-                    : (source.startsWith("inbox/") ? "inbox" : "");
-                if (safeFolder.isNotEmpty())
+                const char* data = nullptr;
+                int dataSize = 0;
+                for (int resource = 0; resource < BinaryData::namedResourceListSize; ++resource)
                 {
-                    const auto artworkFile = appData.getChildFile("Hunterice Audio")
-                        .getChildFile("Skins").getChildFile(safeFolder)
-                        .getChildFile(expectedFileName);
-                    entries.push_back({ displayName, 68 + id, nullptr, 0, categorySummary,
+                    const auto* original = BinaryData::originalFilenames[resource];
+                    if (original != nullptr
+                        && juce::File(original).getFileName().equalsIgnoreCase(expectedFileName))
+                    {
+                        data = BinaryData::getNamedResource(
+                            BinaryData::namedResourceList[resource], dataSize);
+                        break;
+                    }
+                }
+                if (data != nullptr && dataSize > 0)
+                {
+                    entries.push_back({ displayName, 68 + id, data, dataSize, categorySummary,
                         collectionTags, genreTags, moodTags, reviewed });
-                    entries.back().artworkFile = artworkFile;
                     entries.back().identityLabel = "CURATED PHOTO  "
                         + juce::String(id).paddedLeft('0', 3) + " / 114";
                 }
@@ -334,10 +339,6 @@ juce::Image SkinGalleryComponent::getPreviewForEntry(int row)
     {
         image = SkinImageSafety::loadFromData(
             entry.embeddedData, static_cast<std::size_t>(entry.embeddedDataSize));
-    }
-    else if (entry.artworkFile.existsAsFile())
-    {
-        image = SkinImageSafety::loadFromFile(entry.artworkFile);
     }
 
     // Reject pathological decoded dimensions and retain only compact previews.
