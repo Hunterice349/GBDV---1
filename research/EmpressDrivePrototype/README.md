@@ -7,16 +7,24 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic EmpressDriveDSP.cpp EmpressDriveDSPT
 ./empress_drive_tests
 ~~~
 
-## Implemented in v0.1
+## Implemented in v0.2
 - Separate classic host dry/wet \`mix\` and internal clean/drive \`cleanBlend\`.
 - Pre-drive sweepable mid band, 200 Hz–2.5 kHz.
-- Bounded asymmetric soft-clipping starting curve with adjustable internal bias.
+- 2x oversampled asymmetric soft-clipping stage with a 33-tap Blackman-windowed FIR decimator.
+- FIR group delay is 8 host samples; \`latencySamples()\` reports this and dry/clean paths are delayed to align.
 - Bass and treble post-shaping, pre/post boost routing, output gain.
 - Envelope gate with attack/release smoothing.
 - Parameter ramps, mono/stereo independent state, finite-value guards and bounded output.
 
+## Current verification
+- C++20 optimized build with \`-Wall -Wextra -Wpedantic\`: passed.
+- Runtime regression suite: passed.
+- UndefinedBehaviorSanitizer build and run: passed.
+- Spectral regression at 48 kHz, 7 kHz sine, high drive: folded 1 kHz component measured 0.169067 in naive reference and 0.009748 in the 2x oversampled path (ratio 0.0577; approximately 94.2% lower for this test case).
+- AddressSanitizer runtime could not execute in the current container because its shadow-memory reservation failed; this is an environment limitation, not a passing ASan result.
+
 ## Limitations
-This is a functional approximation, not an Empress schematic or 1:1 model. The current clipper is not oversampled. Aliasing measurement and a properly band-limited oversampling stage are the next DSP refinement before plugin integration. EQ shapes and gate behavior still require level-matched reference captures. No factory component values are claimed.
+This is a functional approximation, not an Empress schematic or 1:1 model. The oversampling result is a single controlled regression, not proof of universal alias rejection. The FIR and interpolation response should be measured over a wider frequency/drive matrix. EQ shapes and gate behavior still require level-matched reference captures. No factory component values are claimed.
 
 ## Integration policy
-Do not add these files to the shipping plugin target until standalone tests, aliasing checks, reference comparisons and API review are complete. Existing plugin source, GUI, CMake and CI files are not changed.
+The module has not been integrated into the plugin. Before integration, review host latency reporting, measure frequency/phase response, benchmark CPU, test parameter automation and run a broader aliasing sweep. Existing plugin source, GUI, CMake and CI files are not changed.
