@@ -72,8 +72,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Hunterice-Records-GBDV-1-${{ matrix.os }}-DAW-plugins
-          path: |
-            build/HuntericeRecordsGBDV1_artefacts/Release/
-            build/gbdv-optimized-skins/
+          path: build/HuntericeRecordsGBDV1_artefacts/Release/
           if-no-files-found: error
           retention-days: 14
