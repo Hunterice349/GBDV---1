@@ -148,7 +148,7 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
                     const float quant=std::round(dry*levels)/levels;
                     wet=previousWet[ch]*(depth)+quant*(1.0f-depth);
                     const int hold=std::max(1,static_cast<int>(sampleRateHz/(1000.0+19000.0*speed/20.0)));
-                    if(n%hold==0) previousWet[ch]=quant;
+                    if(sampleCounter%static_cast<std::uint64_t>(hold)==0u) previousWet[ch]=quant;
                     break;
                 }
             }

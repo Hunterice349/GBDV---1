@@ -1,6 +1,5 @@
 #pragma once
 #include <array>
-#include <cstdint>
 #include <vector>
 
 namespace ufx
@@ -30,7 +29,6 @@ private:
     void writeDelay(int channel, float value) noexcept;
     double sampleRateHz = 44100.0;
     int channelLimit = 2, writeIndex = 0, rampSamples = 882;
-    std::uint64_t sampleCounter = 0;
     std::array<std::vector<float>, 2> delay;
     std::array<std::array<float, 6>, 2> allpass {};
     std::array<float, 2> lowpass {}, envelope {}, previousWet {};
