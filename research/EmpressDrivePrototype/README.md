@@ -29,7 +29,7 @@ The isolated GitHub Actions workflow `.github/workflows/empress-research.yml` co
 
 ## Latest automated benchmark (GitHub-hosted runner)
 
-With 256-sample blocks, measured approximate CPU time as a percentage of one real-time audio core: 48 kHz mono 0.69%, 48 kHz stereo 1.31%, 96 kHz stereo 2.63%, and 192 kHz stereo 5.24%. These are runner-specific measurements, not guaranteed target-PC figures. The automation stress test alternates Drive and Mid EQ every 64 samples after warm-up; measured maximum adjacent-sample change was 0.00304 on a constant 0.08 input.
+With 256-sample blocks, measured approximate CPU time as a percentage of one real-time audio core: 48 kHz mono 0.69%, 48 kHz stereo 1.31%, 96 kHz stereo 2.63%, and 192 kHz stereo 5.24%. These are runner-specific measurements, not guaranteed target-PC figures. Regression coverage now includes repeated Drive/Mid EQ automation at block sizes 16, 64, 127, 256 and 512 samples, plus output invariance across host block partitions.
 
 ## Gate timing refinement
 
