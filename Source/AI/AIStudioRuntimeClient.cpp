@@ -5,6 +5,7 @@ namespace
 constexpr juce::int64 maximumUploadBytes = 32LL * 1024LL * 1024LL;
 constexpr std::size_t maximumResponseBytes = 256U * 1024U;
 constexpr int connectionTimeoutMs = 2500;
+constexpr int socketWaitTimeoutMs = 15000;
 
 void finish(const AIStudioRuntimeClient::Completion& completion,
             bool success,
@@ -13,14 +14,90 @@ void finish(const AIStudioRuntimeClient::Completion& completion,
     if (completion)
         completion(success, message);
 }
+
+bool writeAll(juce::StreamingSocket& socket, const void* data, int bytes)
+{
+    const auto* cursor = static_cast<const char*>(data);
+    int remaining = bytes;
+
+    while (remaining > 0)
+    {
+        if (socket.waitUntilReady(false, connectionTimeoutMs) != 1)
+            return false;
+
+        const int written = socket.write(cursor, remaining);
+        if (written <= 0)
+            return false;
+
+        cursor += written;
+        remaining -= written;
+    }
+
+    return true;
+}
+
+bool readHttpResponse(juce::StreamingSocket& socket, juce::String& body, int& statusCode)
+{
+    juce::MemoryBlock response;
+    char buffer[8192] {};
+
+    while (response.getSize() < maximumResponseBytes)
+    {
+        const int ready = socket.waitUntilReady(true, socketWaitTimeoutMs);
+        if (ready == 0)
+            return false;
+        if (ready < 0)
+            return false;
+
+        const int bytesRead = socket.read(buffer, static_cast<int>(sizeof(buffer)), false);
+        if (bytesRead < 0)
+            return false;
+        if (bytesRead == 0)
+            break;
+
+        response.append(buffer, static_cast<std::size_t>(bytesRead));
+    }
+
+    if (response.getSize() >= maximumResponseBytes)
+        return false;
+
+    const auto raw = juce::String::fromUTF8(
+        static_cast<const char*>(response.getData()),
+        static_cast<int>(response.getSize()));
+    const int separator = raw.indexOf("\r\n\r\n");
+    if (separator < 0)
+        return false;
+
+    const auto headers = raw.substring(0, separator);
+    body = raw.substring(separator + 4);
+    const auto statusLine = headers.upToFirstOccurrenceOf("\r\n", false, false);
+    const auto firstSpace = statusLine.indexOfChar(' ');
+    if (firstSpace < 0)
+        return false;
+
+    statusCode = statusLine.substring(firstSpace + 1).upToFirstOccurrenceOf(" ", false, false).getIntValue();
+    if (statusCode <= 0)
+        return false;
+
+    int expectedBodyBytes = -1;
+    juce::StringArray headerLines;
+    headerLines.addLines(headers);
+    for (const auto& line : headerLines)
+        if (line.trimStart().startsWithIgnoreCase("Content-Length:"))
+            expectedBodyBytes = line.fromFirstOccurrenceOf(":", false, false).trim().getIntValue();
+
+    if (expectedBodyBytes >= 0 && body.getNumBytesAsUTF8() != expectedBodyBytes)
+        return false;
+
+    return true;
+}
 }
 
 AIStudioRuntimeClient::AIStudioRuntimeClient() = default;
 
 AIStudioRuntimeClient::~AIStudioRuntimeClient()
 {
-    // Requests are confined to this worker pool and never run on the audio thread.
-    // The local endpoint has a bounded connection timeout.
+    // All socket I/O is confined to this worker pool, never the audio callback.
     workerPool.removeAllJobs(true, 3500);
 }
 
@@ -56,20 +133,10 @@ void AIStudioRuntimeClient::analyseWavAsync(juce::File wavFile, Completion compl
             return;
         }
 
-        // The endpoint is deliberately fixed to loopback. No remote host or cloud
-        // service can be selected by project state or by the reference filename.
-        const auto requestUrl = juce::URL(
-            "http://127.0.0.1:8765/v1/analyze-audio").withPOSTData(audioData);
-
-        int httpStatus = 0;
-        const juce::URL::InputStreamOptions options(juce::URL::ParameterHandling::inAddress);
-        auto input = requestUrl.createInputStream(
-            options.withConnectionTimeoutMs(connectionTimeoutMs)
-                   .withNumRedirectsToFollow(0)
-                   .withExtraHeaders("Content-Type: audio/wav\r\n")
-                   .withStatusCode(&httpStatus));
-
-        if (input == nullptr)
+        // Raw HTTP over a TCP socket keeps local IPC available on Windows, macOS
+        // and Linux without enabling JUCE's optional libcurl dependency.
+        juce::StreamingSocket socket;
+        if (!socket.connect("127.0.0.1", 8765, connectionTimeoutMs))
         {
             finish(completion, false,
                    "Local AI Runtime is not responding at 127.0.0.1:8765. "
@@ -77,40 +144,47 @@ void AIStudioRuntimeClient::analyseWavAsync(juce::File wavFile, Completion compl
             return;
         }
 
-        juce::MemoryBlock response;
-        char buffer[4096] {};
-        while (response.getSize() < maximumResponseBytes)
-        {
-            const int bytesRead = input->read(buffer, static_cast<int>(sizeof(buffer)));
-            if (bytesRead <= 0)
-                break;
-            response.append(buffer, static_cast<std::size_t>(bytesRead));
-        }
+        const auto requestHeader =
+            "POST /v1/analyze-audio HTTP/1.1\r\n"
+            "Host: 127.0.0.1:8765\r\n"
+            "Content-Type: audio/wav\r\n"
+            "Content-Length: " + juce::String(static_cast<juce::int64>(audioData.getSize())) + "\r\n"
+            "Connection: close\r\n\r\n";
 
-        if (response.getSize() >= maximumResponseBytes && !input->isExhausted())
+        if (!writeAll(socket, requestHeader.toRawUTF8(), requestHeader.getNumBytesAsUTF8())
+            || !writeAll(socket, audioData.getData(), static_cast<int>(audioData.getSize())))
         {
-            finish(completion, false, "Runtime response exceeded the 256 KiB safety limit.");
+            socket.close();
+            finish(completion, false, "Could not send the WAV reference to the local runtime.");
             return;
         }
 
-        const auto responseText = juce::String::fromUTF8(
-            static_cast<const char*>(response.getData()),
-            static_cast<int>(response.getSize()));
+        juce::String responseBody;
+        int statusCode = 0;
+        const bool responseRead = readHttpResponse(socket, responseBody, statusCode);
+        socket.close();
 
-        if (httpStatus != 200)
+        if (!responseRead)
         {
             finish(completion, false,
-                   "Runtime returned HTTP " + juce::String(httpStatus) + ". "
-                   + responseText.substring(0, 1000));
+                   "The local runtime response was incomplete, timed out, or exceeded 256 KiB.");
             return;
         }
 
-        if (responseText.isEmpty())
+        if (statusCode != 200)
+        {
+            finish(completion, false,
+                   "Runtime returned HTTP " + juce::String(statusCode) + ". "
+                   + responseBody.substring(0, 1000));
+            return;
+        }
+
+        if (responseBody.isEmpty())
         {
             finish(completion, false, "Runtime returned an empty response.");
             return;
         }
 
-        finish(completion, true, responseText);
+        finish(completion, true, responseBody);
     });
 }
