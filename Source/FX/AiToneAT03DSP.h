@@ -40,5 +40,9 @@ private:
     float speedStep = 0.0f, depthStep = 0.0f, controlStep = 0.0f;
     int remaining = 0;
     Parameters current {};
+    // 20 ms transition ramp prevents hard clicks when bypass, routing or mode changes.
+    float effectBlend = 1.0f, effectBlendTarget = 1.0f, effectBlendStep = 0.0f;
+    int effectBlendRemaining = 0;
+    bool restartBlendAfterFade = false;
 };
 } // namespace ufx
