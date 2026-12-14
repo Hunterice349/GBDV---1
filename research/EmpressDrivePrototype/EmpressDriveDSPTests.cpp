@@ -25,12 +25,25 @@ int main(){
  {auto l=sine(n,110);std::vector<float>r(static_cast<std::size_t>(n),0);empress_proto::EmpressDriveDSP d;d.prepare(48000,2);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=35;d.setParameters(p);float*c[]={l.data(),r.data()};d.processBlock(c,2,n);for(float v:r)check(std::abs(v)<1e-8f,"No cross-channel leakage");}
  {empress_proto::EmpressDriveDSP d;d.prepare(192000,2);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=std::numeric_limits<float>::quiet_NaN();p.midFrequencyHz=std::numeric_limits<float>::infinity();p.outputDb=1000;p.bias=100;d.setParameters(p);std::vector<float>l={NAN,INFINITY,-INFINITY,1e30f,-1e30f},r=l;float*c[]={l.data(),r.data()};d.processBlock(c,2,5);finite(l);finite(r);}
  for(double sr:{44100.0,48000.0,88200.0,96000.0,192000.0}){auto x=sine(4096,440,0.8f,float(sr));empress_proto::EmpressDriveDSP d;d.prepare(sr,1);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=40;p.boostEnabled=true;p.boostDb=30;p.boostPre=true;p.gateThresholdDb=-55;d.setParameters(p);float*c[]={x.data()};d.processBlock(c,1,4096);finite(x);}
- { // Verify that the oversampled path suppresses folded 7th-harmonic energy at 1 kHz.
+ { // Verify suppression of folded 7th-harmonic energy at 1 kHz.
   constexpr int count=48000;auto x=sine(count,7000.0f,0.8f),reference=x;
   empress_proto::EmpressDriveDSP d;d.prepare(48000,1);empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=40;p.mix=1;p.gateThresholdDb=-90;d.setParameters(p);float*c[]={x.data()};d.processBlock(c,1,count);
   const float gain=std::pow(10.0f,2.0f);for(std::size_t i=0;i<reference.size();++i)reference[i]=std::tanh(reference[i]*gain+0.08f)-std::tanh(0.08f);
   const double aliasOversampled=amplitudeAt(x,1000.0,48000.0),aliasNaive=amplitudeAt(reference,1000.0,48000.0);
   check(aliasOversampled<aliasNaive*0.75,"2x oversampling should reduce folded 7th-harmonic energy");
+ }
+ { // Multi-point 5th-harmonic alias regression: 5-11 kHz and several drive levels.
+  for(double frequency:{5000.0,7000.0,9000.0,11000.0}) for(float driveDb:{12.0f,24.0f,36.0f,40.0f}) {
+   constexpr int count=48000;auto x=sine(count,static_cast<float>(frequency),0.8f),reference=x;
+   empress_proto::EmpressDriveDSP d;d.prepare(48000,1);
+   empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=driveDb;p.mix=1;p.gateThresholdDb=-90;d.setParameters(p);
+   float*c[]={x.data()};d.processBlock(c,1,count);
+   const float gain=std::pow(10.0f,driveDb/20.0f);
+   for(auto&v:reference)v=std::tanh(v*gain+0.08f)-std::tanh(0.08f);
+   double alias=std::fmod(5.0*frequency,48000.0);if(alias>24000.0)alias=48000.0-alias;
+   const double a=amplitudeAt(x,alias,48000.0),b=amplitudeAt(reference,alias,48000.0);
+   check(a<b*0.75,"oversampling must reduce 5th-harmonic foldback across the sweep");
+  }
  }
  {empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.processBlock(nullptr,1,0);float*none[]={nullptr};d.processBlock(none,1,32);}
  std::cout<<"EmpressDriveDSP prototype tests passed.\n";
