@@ -81,6 +81,7 @@ juce_add_binary_data(GBDVArtistSkinAssets
         ${GBDV_OPTIMIZED_SKIN_FILES}
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Drive/Drive.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Fuzz/Fuzz.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Assets/PedalsSkins/Cable/PatchCable.png"
 )
 
 target_sources(HuntericeRecordsGBDV1
