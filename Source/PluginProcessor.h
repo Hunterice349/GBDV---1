@@ -15,6 +15,7 @@
 #include "FX/CabinetDSP.h"
 #include "FX/ParametricEQDSP.h"
 #include "FX/CompressorDSP.h"
+#include "FX/AiToneAT03DSP.h"
 
 class UniversalFXEngineAudioProcessor final : public juce::AudioProcessor
 {
@@ -110,7 +111,7 @@ private:
     std::array<std::atomic<float>*, 10> slotMixParameters {};
     std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, 10> slotMixSmoothers;
     juce::AudioBuffer<float> slotDryBuffer;
-    std::array<std::atomic<int>, 13> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5, 4 };
+    std::array<std::atomic<int>, 14> pedalColorIds { 2, 4, 3, 1, 5, 6, 7, 8, 2, 3, 6, 5, 4, 5 };
 
     std::atomic<float>* driveParameter = nullptr;
     std::atomic<float>* toneParameter = nullptr;
@@ -156,6 +157,8 @@ private:
     std::atomic<float>* clipEnabledParameter = nullptr;
 
     std::array<std::array<std::atomic<float>*, 7>, 6> pedalModParameters {};
+    std::array<std::atomic<float>*, 5> aiToneParameters {};
+    ufx::AiToneAT03DSP aiTone;
     std::array<std::atomic<float>*, 15> cabinetParameters {};
     std::array<std::atomic<float>*, 8> eqParameters {};
     std::array<std::atomic<float>*, 8> compressorParameters {};
