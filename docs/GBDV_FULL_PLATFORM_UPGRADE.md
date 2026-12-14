@@ -19,13 +19,13 @@
 - Do not reduce oversampling quality, filter order, precision, or model fidelity solely to hit the size target.
 - Keep large AI models, reference media, and optional runtime resources outside the VST3 binary. Use compact metadata and vector/optimized artwork in the plug-in.
 
-## Completed safe foundation: external photo artwork
+## Factory photo skins embedded in the plug-in
 
-- The 154 optimized artist/photo skins are no longer compiled into the VST3 binary. The compact JSON catalogue and essential Drive/Fuzz pedal-face assets remain embedded.
-- The photo library is loaded lazily from the user's application-data directory: `Hunterice Audio/Skins/legacy` and `Hunterice Audio/Skins/inbox`. Missing or invalid image files are rejected by the existing bounded image loader; DSP and project state do not depend on artwork.
-- Windows release packaging validates the 40 legacy and 114 catalogue images and includes them separately from the VST3 bundle. Cross-platform CI publishes the optimized skin folder alongside VST3/AU build artifacts.
-- This is a packaging/UI-resource change only. It does not change audio processing, APVTS IDs, project serialization, latency, or preset format.
-- Acceptance gate: build all targets, run all DSP/state tests, verify the external skin folder layout, and measure the actual Windows VST3 bundle. The binary size reduction is not considered proven until the new Windows artifact reports it.
+- All 154 optimized factory photo skins (40 legacy + 114 curated catalogue entries) are compiled into JUCE BinaryData and linked into the VST3/AU plug-in itself.
+- The skin gallery and chassis renderer resolve artwork from BinaryData at runtime. Factory skins do not depend on AppData, a sidecar directory, an installer, or copying image folders.
+- The optimized image derivatives and compact JSON catalogue are generated during CMake configuration and embedded in the binary. Drive/Fuzz pedal-face assets remain embedded as before.
+- This is a packaging/UI-resource change only. It does not alter audio processing, APVTS IDs, project serialization, latency, or preset format.
+- Acceptance gate: build all targets, run DSP/state tests and pluginval, then measure the actual VST3 bundle. The hard ceiling remains 10 MiB; if embedding all factory skins exceeds it, stop and optimize the image assets rather than externalizing them.
 
 ## Archive inventory
 
