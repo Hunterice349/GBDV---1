@@ -234,12 +234,15 @@ jobs:
 
           # Ship optimized artist skins beside the plug-in, not inside the VST3 bundle.
           $optimizedSkins = Join-Path $env:GITHUB_WORKSPACE "build/gbdv-optimized-skins"
-          $optimizedSkinFiles = @(Get-ChildItem -LiteralPath $optimizedSkins -File -Recurse |
-            Where-Object { $_.Name -ne "skin-library.json" })
-          if ($optimizedSkinFiles.Count -ne 154) {
-            throw "Expected 154 external photo skins, found $($optimizedSkinFiles.Count)."
+          $legacySkinFiles = @(Get-ChildItem -LiteralPath (Join-Path $optimizedSkins "legacy") -File -Filter "*.jpg")
+          $inboxSkinFiles = @(Get-ChildItem -LiteralPath (Join-Path $optimizedSkins "inbox") -File)
+          if ($legacySkinFiles.Count -ne 40 -or $inboxSkinFiles.Count -ne 114) {
+            throw "External skin layout invalid: legacy=$($legacySkinFiles.Count), inbox=$($inboxSkinFiles.Count)."
           }
-          Copy-Item -LiteralPath $optimizedSkins -Destination (Join-Path $package "Skins") -Recurse -Force
+          $optimizedSkinFiles = @($legacySkinFiles) + @($inboxSkinFiles)
+          $skinPackageDir = Join-Path $package "Skins"
+          New-Item -ItemType Directory -Force -Path $skinPackageDir | Out-Null
+          Copy-Item -Path (Join-Path $optimizedSkins "*") -Destination $skinPackageDir -Recurse -Force
           Write-Host "Packaged $($optimizedSkinFiles.Count) optimized photo skins outside the VST3 bundle."
 
           $packagedFuzzSkin = Join-Path $package "PedalsSkins/Fuzz/Fuzz.png"
