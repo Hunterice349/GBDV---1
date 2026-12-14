@@ -55,9 +55,10 @@ int main(){
   float* a[]={source.data()};whole.processBlock(a,1,static_cast<int>(source.size()));
   for(int blockSize:{1,7,16,31,64,127,256,511,1024}){
    auto x=reference;empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.setParameters(p);
-   float* c[]={x.data()};
-   for(int offset=0;offset<static_cast<int>(x.size());offset+=blockSize)
+   for(int offset=0;offset<static_cast<int>(x.size());offset+=blockSize){
+    float* c[]={x.data()+offset};
     d.processBlock(c,1,std::min(blockSize,static_cast<int>(x.size())-offset));
+   }
    double maxError=0.0;for(std::size_t i=256;i<x.size();++i)maxError=std::max(maxError,std::abs(double(x[i]-source[i])));
    check(maxError<1.0e-6,"DSP output must be invariant to host block partitioning");
   }
