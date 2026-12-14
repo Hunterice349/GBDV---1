@@ -5,15 +5,8 @@ on:
     branches:
       - feature/fuzz-effect-stage
       - feature/universal-fx-complete
-name: Hunterice Records - GBDV-1 / Windows x64 VST3
-
-on:
-  push:
-    branches:
-      - feature/fuzz-effect-stage
-      - feature/universal-fx-complete
-      - feature/gbdv-full-pedalboard-safe
       - feature/12-slot-duplicate-pedal-engine
+      - feature/gbdv-full-pedalboard-safe
       - feature/3d-studio-expansion
       - feature/genre-skins-effects-catalogue
       - feature/artist-skins-3d-library
@@ -42,8 +35,8 @@ on:
       - feature/12-slot-duplicate-pedal-engine
   pull_request:
     branches:
-      - feature/gbdv-full-pedalboard-safe
       - feature/12-slot-duplicate-pedal-engine
+      - feature/gbdv-full-pedalboard-safe
       - feature/gbdv-foundation-recovery
       - feature/gbdv-control-deck-rebuild-safe
       - main
