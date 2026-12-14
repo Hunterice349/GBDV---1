@@ -13,9 +13,9 @@ public:
  void reset() noexcept;
  void setParameters(const Parameters&) noexcept;
  void processBlock(float* const* channels,int numChannels,int numSamples) noexcept;
- int latencySamples() const noexcept { return 8; }
+ int latencySamples() const noexcept { return 16; }
 private:
- static constexpr int oversampling=2, firSize=33, latency=8;
+ static constexpr int oversampling=2, firSize=65, latency=16;
  struct Smooth {
   float current=0.0f,target=0.0f,increment=0.0f; int remaining=0;
   void reset(float) noexcept; void set(float,int) noexcept; float next() noexcept;
