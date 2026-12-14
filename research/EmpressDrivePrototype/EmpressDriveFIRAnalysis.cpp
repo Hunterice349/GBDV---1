@@ -18,7 +18,8 @@ std::array<double,taps> makeCoefficients(){
   const double window=0.42-0.5*std::cos(phase)+0.08*std::cos(2.0*phase);
   h[static_cast<std::size_t>(n)]=ideal*window; sum+=h[static_cast<std::size_t>(n)];
  }
- for(auto& v:h)v/=sum; return h;
+ for(auto& v:h){v/=sum;}
+ return h;
 }
 Complex response(const std::array<double,taps>& h,double hz){
  Complex value{};
