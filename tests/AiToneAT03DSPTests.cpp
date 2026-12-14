@@ -5,25 +5,53 @@
 #include <cstdlib>
 #include <iostream>
 #include <vector>
-namespace { void require(bool ok,const char* msg){if(!ok){std::cerr<<"FAILED: "<<msg<<'\n';std::exit(EXIT_FAILURE);}} }
-int main()
+namespace
+{
+void require(bool ok,const char* msg){if(!ok){std::cerr<<"FAILED: "<<msg<<'\n';std::exit(EXIT_FAILURE);}}
+std::vector<float> makeInput(int n,double sr,float scale)
+{
+    std::vector<float> x(static_cast<std::size_t>(n));
+    for(int i=0;i<n;++i)x[static_cast<std::size_t>(i)]=scale*std::sin(6.28318530718*220.0*static_cast<double>(i)/sr);
+    return x;
+}
+void testAllModes()
 {
     constexpr int n=24000; constexpr double sr=48000.0;
     for(int mode=0;mode<11;++mode)
     {
-        ufx::AiToneAT03DSP fx; fx.prepare(sr,2);
-        ufx::AiToneAT03DSP::Parameters p; p.speed=2.2f;p.depth=.8f;p.control=.65f;p.mode=static_cast<ufx::AiToneAT03DSP::Mode>(mode);p.routing=ufx::AiToneAT03DSP::Routing::serial;p.enabled=true;fx.setParameters(p);
-        std::array<std::vector<float>,2> x{std::vector<float>(n),std::vector<float>(n)};
-        for(int i=0;i<n;++i){const float v=.3f*std::sin(6.28318530718f*220.0f*static_cast<float>(i)/static_cast<float>(sr));x[0][i]=v;x[1][i]=v*.8f;}
+        ufx::AiToneAT03DSP fx;fx.prepare(sr,2);
+        ufx::AiToneAT03DSP::Parameters p;p.speed=2.2f;p.depth=.8f;p.control=.65f;
+        p.mode=static_cast<ufx::AiToneAT03DSP::Mode>(mode);p.routing=ufx::AiToneAT03DSP::Routing::serial;p.enabled=true;fx.setParameters(p);
+        std::array<std::vector<float>,2> x{makeInput(n,sr,.3f),makeInput(n,sr,.24f)};
+        const auto dry=x;
         float* ch[]{x[0].data(),x[1].data()};fx.processBlock(ch,2,n);
         float diff=0.0f;
-        for(int c=0;c<2;++c)for(float v:x[c]){require(std::isfinite(v),"finite output in every AT-03 mode");require(std::abs(v)<=8.0f,"bounded output");}
-        require(x[0].size()==static_cast<std::size_t>(n),"buffer size stable");
+        for(int c=0;c<2;++c)for(int i=0;i<n;++i){const float v=x[c][static_cast<std::size_t>(i)];require(std::isfinite(v),"finite output in every AT-03 mode");require(std::abs(v)<=8.0f,"bounded output");diff=std::max(diff,std::abs(v-dry[c][static_cast<std::size_t>(i)]));}
+        require(diff>1.0e-5f,"every AT-03 mode must alter the test signal");
         p.enabled=false;fx.setParameters(p);fx.processBlock(ch,2,n);
-        for(float v:x[0])require(std::isfinite(v),"bypass remains finite");
-        (void)diff;
+        for(int c=0;c<2;++c)for(int i=0;i<n;++i)require(std::abs(x[c][static_cast<std::size_t>(i)]-dry[c][static_cast<std::size_t>(i)])<1.0e-6f,"bypass is transparent");
     }
-    ufx::AiToneAT03DSP mono;mono.prepare(44100.0,1);std::vector<float> x(1024,.2f);float* ch[]{x.data()};mono.processBlock(ch,1,1024);
-    for(float v:x)require(std::isfinite(v),"mono path finite");
-    std::cout<<"AiTone AT-03 DSP safety tests passed.\n";return EXIT_SUCCESS;
 }
+void testBlockBoundaryContinuity()
+{
+    constexpr int n=8192;constexpr double sr=44100.0;
+    for(int mode=0;mode<11;++mode)
+    {
+        ufx::AiToneAT03DSP whole,split;whole.prepare(sr,2);split.prepare(sr,2);
+        ufx::AiToneAT03DSP::Parameters p;p.speed=3.1f;p.depth=.72f;p.control=.4f;p.mode=static_cast<ufx::AiToneAT03DSP::Mode>(mode);p.enabled=true;
+        whole.setParameters(p);split.setParameters(p);
+        std::array<std::vector<float>,2> a{makeInput(n,sr,.2f),makeInput(n,sr,.17f)},b=a;
+        float* ac[]{a[0].data(),a[1].data()};float* bc[]{b[0].data(),b[1].data()};
+        whole.processBlock(ac,2,n);split.processBlock(bc,2,1024);split.processBlock(bc,2,2048);split.processBlock(bc,2,n-3072);
+        for(int c=0;c<2;++c)for(int i=0;i<n;++i)require(std::abs(a[c][static_cast<std::size_t>(i)]-b[c][static_cast<std::size_t>(i)])<2.0e-5f,"DSP state must remain continuous across host blocks");
+    }
+}
+void testMonoAndParallel()
+{
+    ufx::AiToneAT03DSP fx;fx.prepare(44100.0,1);
+    ufx::AiToneAT03DSP::Parameters p;p.mode=ufx::AiToneAT03DSP::Mode::ring;p.routing=ufx::AiToneAT03DSP::Routing::parallel;p.enabled=true;fx.setParameters(p);
+    auto x=makeInput(2048,44100.0,.25f);float* ch[]{x.data()};fx.processBlock(ch,1,static_cast<int>(x.size()));
+    for(float v:x)require(std::isfinite(v),"mono parallel output finite");
+}
+}
+int main(){testAllModes();testBlockBoundaryContinuity();testMonoAndParallel();std::cout<<"AiTone AT-03 DSP safety tests passed.\n";return EXIT_SUCCESS;}
