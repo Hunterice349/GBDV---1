@@ -63,8 +63,16 @@ overwrite the last known-good project snapshot.
 
 ## Current implementation stage
 
-The plug-in now has an embedded AI Studio workspace shell with local reference
-file selection and an explicit disconnected-runtime status. Prompt submission is
-disabled until a real local runtime adapter exists. This is deliberate: the UI
-must not pretend that AI generation works before a model is installed and
-connected. Existing audio DSP and processor state are not modified by this stage.
+The embedded AI Studio can select local reference files and submit WAV references
+to the optional GBDV Runtime at `127.0.0.1:8765`. The JUCE client performs file
+loading and loopback TCP/HTTP I/O on a dedicated background ThreadPool worker.
+It uses bounded upload/response sizes, a connection timeout, and no redirects.
+The returned deterministic signal metrics and rule-based suggestions are shown
+in the AI Studio conversation.
+
+This is a research-stage integration and the runtime must be started separately.
+It is not trained AI inference and does not yet accept natural-language prompts
+for generation. No runtime request originates from the audio callback, and the
+analysis result cannot write DSP parameters, presets, pedalboard state or
+processor state. If the runtime is absent, the request fails in the UI while the
+plug-in continues normal audio processing.
