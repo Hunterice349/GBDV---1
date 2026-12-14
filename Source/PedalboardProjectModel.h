@@ -76,7 +76,7 @@ inline bool setEnabled(PedalboardProject& project, std::size_t busIndex, bool en
     return true;
 }
 
-// Pure, allocation-free equal-power-safe linear blend for a single sample.
+// Pure, allocation-free linear blend for a single sample.
 // A disabled bus is a transparent bypass; callers retain the dry path.
 inline float processMixBus(const MixBus& bus, float dry, float wet) noexcept
 {
