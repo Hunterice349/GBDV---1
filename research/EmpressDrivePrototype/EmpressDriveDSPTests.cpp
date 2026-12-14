@@ -45,17 +45,21 @@ int main(){
    check(a<b*0.75,"oversampling must reduce 5th-harmonic foldback across the sweep");
   }
  }
- { // Block-by-block automation must remain finite and avoid a hard parameter-step discontinuity.
+ { // Block-by-block automation must remain finite and avoid hard parameter-step discontinuities.
   constexpr int block=64,blocks=160;std::vector<float>x(static_cast<std::size_t>(block));
   empress_proto::EmpressDriveDSP d;d.prepare(48000,1);
-  float previous=0.0f,maxStep=0.0f;
+  empress_proto::EmpressDriveDSP::Parameters stable;stable.driveDb=18;stable.gateThresholdDb=-90;d.setParameters(stable);
+  float*c[]={x.data()};
+  for(int warm=0;warm<8;++warm){for(int i=0;i<block;++i)x[static_cast<std::size_t>(i)]=0.08f;d.processBlock(c,1,block);}
+  float previous=x.back(),maxStep=0.0f;
   for(int b=0;b<blocks;++b){
    empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=(b%2)?36.0f:6.0f;p.midDb=(b%2)?10.0f:-10.0f;p.mix=1.0f;p.gateThresholdDb=-90;
    d.setParameters(p);
    for(int i=0;i<block;++i)x[static_cast<std::size_t>(i)]=0.08f;
-   float*c[]={x.data()};d.processBlock(c,1,block);
+   d.processBlock(c,1,block);
    for(float v:x){check(std::isfinite(v),"automated output must remain finite");maxStep=std::max(maxStep,std::abs(v-previous));previous=v;}
   }
+  std::cout<<"automation_max_sample_step="<<maxStep<<"\n";
   check(maxStep<0.08f,"parameter automation must not create a hard step larger than the test limit");
  }
  {empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.processBlock(nullptr,1,0);float*none[]={nullptr};d.processBlock(none,1,32);}
