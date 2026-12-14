@@ -11,7 +11,7 @@ void require(bool ok,const char* msg){if(!ok){std::cerr<<"FAILED: "<<msg<<'\n';s
 std::vector<float> makeInput(int n,double sr,float scale)
 {
     std::vector<float> x(static_cast<std::size_t>(n));
-    for(int i=0;i<n;++i)x[static_cast<std::size_t>(i)]=scale*std::sin(6.28318530718*220.0*static_cast<double>(i)/sr);
+    for(int i=0;i<n;++i)x[static_cast<std::size_t>(i)]=static_cast<float>(static_cast<double>(scale)*std::sin(6.28318530718*220.0*static_cast<double>(i)/sr));
     return x;
 }
 void testAllModes()
@@ -28,8 +28,18 @@ void testAllModes()
         float diff=0.0f;
         for(int c=0;c<2;++c)for(int i=0;i<n;++i){const float v=x[c][static_cast<std::size_t>(i)];require(std::isfinite(v),"finite output in every AT-03 mode");require(std::abs(v)<=8.0f,"bounded output");diff=std::max(diff,std::abs(v-dry[c][static_cast<std::size_t>(i)]));}
         require(diff>1.0e-5f,"every AT-03 mode must alter the test signal");
-        p.enabled=false;fx.setParameters(p);fx.processBlock(ch,2,n);
-        for(int c=0;c<2;++c)for(int i=0;i<n;++i)require(std::abs(x[c][static_cast<std::size_t>(i)]-dry[c][static_cast<std::size_t>(i)])<1.0e-6f,"bypass is transparent");
+        // Bypass must pass its current input unchanged. Do not compare against the
+        // original dry buffer after the enabled pass has already modified x.
+        p.enabled=false;fx.setParameters(p);
+        std::array<std::vector<float>,2> bypassInput{
+            makeInput(n,sr,.3f), makeInput(n,sr,.24f)};
+        const auto bypassReference=bypassInput;
+        float* bypassChannels[]{bypassInput[0].data(),bypassInput[1].data()};
+        fx.processBlock(bypassChannels,2,n);
+        for(int c=0;c<2;++c)for(int i=0;i<n;++i)
+            require(std::abs(bypassInput[c][static_cast<std::size_t>(i)]-
+                             bypassReference[c][static_cast<std::size_t>(i)])<1.0e-6f,
+                    "bypass is transparent");
     }
 }
 void testBlockBoundaryContinuity()
