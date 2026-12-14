@@ -43,12 +43,12 @@ void testDuplicateTypesAreValidIndependentSlots()
 void testMalformedOrdersAreRejected()
 {
     std::uint64_t encoded = 123;
-    require(!encodePedalOrder(std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 13 }, encoded),
+    require(!encodePedalOrder(std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 14 }, encoded),
             "Out-of-range effect IDs must be rejected");
     require(!encodePedalOrder(std::array<int, 10> { 0, 1, 2, 3, 4, 5, 6, 7, 8, -1 }, encoded),
             "Negative effect IDs must be rejected");
     require(encoded == 123, "Rejected input must not overwrite packed output");
-    require(!isValidPedalOrderCodeAllowDuplicates(0x98765423d0ULL),
+    require(!isValidPedalOrderCodeAllowDuplicates(0x98765423e0ULL),
             "Out-of-range nibbles must be rejected");
     require(!isValidPedalOrderCode(0x1009876542310ULL), "Over-wide packed values must be rejected");
 }
@@ -110,8 +110,8 @@ void testAppendKeepsTheTenTypeOrderValid()
 
     // Effects outside the current ten-entry order replace only the free entry.
     auto second = compactPedalChain(order, 0x0007u, mixes, 0x03ffu);
-    require(appendPedal(second, 10), "An effect outside the reserved order must be appendable");
-    require(second.order[3] == 10, "A new effect must occupy the next free slot");
+    require(appendPedal(second, 13), "The fourteenth effect must be appendable");
+    require(second.order[3] == 13, "The new effect must occupy the next free slot");
     require(encodePedalOrder(second.order, encoded) && isValidPedalOrderCode(encoded),
             "Adding an unreserved effect must preserve a valid unique order");
 }
