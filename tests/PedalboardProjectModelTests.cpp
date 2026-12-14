@@ -53,6 +53,7 @@ void testMixBusSignalAndFiniteSafety()
     require(std::abs(gbdv::board::processMixBus(bus, 0.2f, 0.8f) - 0.2f) < 1.0e-6f,
             "disabled MIX bus must pass dry signal");
     bus.enabled = true;
+    bus.mixPercent = 100.0f;
     require(gbdv::board::processMixBus(bus,
                 std::numeric_limits<float>::quiet_NaN(), 0.5f) == 0.5f,
             "non-finite dry input must be made safe");
