@@ -10,7 +10,7 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic EmpressDriveDSP.cpp EmpressDriveDSPT
 ## Implemented in v0.2
 - Separate classic host dry/wet \`mix\` and internal clean/drive \`cleanBlend\`.
 - Pre-drive sweepable mid band, 200 Hz–2.5 kHz.
-- 2x oversampled asymmetric soft-clipping stage with a 33-tap Blackman-windowed FIR decimator.
+- 2x oversampled asymmetric soft-clipping stage with a 65-tap Blackman-windowed FIR decimator.
 - FIR group delay is 8 host samples; \`latencySamples()\` reports this and dry/clean paths are delayed to align.
 - Bass and treble post-shaping, pre/post boost routing, output gain.
 - Envelope gate with attack/release smoothing.
