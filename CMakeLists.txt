@@ -99,6 +99,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/FX/CabinetDSP.cpp
         Source/FX/ParametricEQDSP.cpp
         Source/FX/CompressorDSP.cpp
+        Source/FX/AiToneAT03DSP.cpp
 )
 
 target_compile_definitions(HuntericeRecordsGBDV1
