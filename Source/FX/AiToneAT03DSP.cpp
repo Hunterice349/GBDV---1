@@ -24,10 +24,43 @@ void AiToneAT03DSP::reset() noexcept
     for (auto& ch : delay) std::fill(ch.begin(), ch.end(), 0.0f);
     allpass = {}; lowpass = {}; envelope = {}; previousWet = {}; heldSample = {};
     writeIndex = 0; sampleCounter = 0; phase = rotaryPhase = 0.0; remaining = 0;
+    effectBlend = effectBlendTarget = 1.0f;
+    effectBlendStep = 0.0f;
+    effectBlendRemaining = 0;
+    restartBlendAfterFade = false;
 }
 void AiToneAT03DSP::setParameters(const Parameters& p) noexcept
 {
+    const bool modeOrRoutingChanged = p.mode != current.mode || p.routing != current.routing;
+    const bool wasEnabled = current.enabled;
     current = p;
+
+    const auto rampEffectBlend = [this](float target)
+    {
+        effectBlendTarget = target;
+        effectBlendRemaining = rampSamples;
+        effectBlendStep = (effectBlendTarget - effectBlend)
+            / static_cast<float>(effectBlendRemaining);
+    };
+
+    if (!p.enabled)
+    {
+        restartBlendAfterFade = false;
+        if (effectBlendTarget != 0.0f)
+            rampEffectBlend(0.0f);
+    }
+    else if (modeOrRoutingChanged && wasEnabled)
+    {
+        // Fade to dry before exposing a different algorithm/routing topology.
+        restartBlendAfterFade = true;
+        rampEffectBlend(0.0f);
+    }
+    else if (!wasEnabled || modeOrRoutingChanged)
+    {
+        restartBlendAfterFade = false;
+        rampEffectBlend(1.0f);
+    }
+
     const float s = finiteClamp(p.speed, 0.05f, 20.0f, 0.8f);
     const float d = finiteClamp(p.depth, 0.0f, 1.0f, 0.5f);
     const float c = finiteClamp(p.control, 0.0f, 1.0f, 0.5f);
@@ -62,6 +95,22 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
     for(int n=0;n<numSamples;++n)
     {
         if(remaining>0){speed+=speedStep;depth+=depthStep;control+=controlStep;if(--remaining==0){speed=targetSpeed;depth=targetDepth;control=targetControl;}}
+        if (effectBlendRemaining > 0)
+        {
+            effectBlend += effectBlendStep;
+            if (--effectBlendRemaining == 0)
+            {
+                effectBlend = effectBlendTarget;
+                if (restartBlendAfterFade)
+                {
+                    restartBlendAfterFade = false;
+                    effectBlendTarget = 1.0f;
+                    effectBlendRemaining = rampSamples;
+                    effectBlendStep = (effectBlendTarget - effectBlend)
+                        / static_cast<float>(effectBlendRemaining);
+                }
+            }
+        }
         const double lfo=std::sin(phase);
         const double tri=(2.0/pi)*std::asin(std::sin(phase));
         const float wave=static_cast<float>(lfo*(1.0-control)+tri*control);
@@ -153,8 +202,10 @@ void AiToneAT03DSP::processBlock(float* const* channels,int numChannels,int numS
                 }
             }
             previousWet[ch]=std::isfinite(wet)?std::clamp(wet,-limit,limit):0.0f;
-            const float out=current.routing==Routing::serial?wet:(dry+wet)*0.5f;
-            channels[ch][n]=current.enabled?finiteClamp(out,-limit,limit,dry):dry;
+            const float routed = current.routing == Routing::serial
+                ? wet : (dry + wet) * 0.5f;
+            const float out = dry + (routed - dry) * effectBlend;
+            channels[ch][n] = finiteClamp(out, -limit, limit, dry);
         }
         if(!delay[0].empty()){if(++writeIndex>=static_cast<int>(delay[0].size()))writeIndex=0;}
         phase+=twoPi*static_cast<double>(speed)/sampleRateHz;
