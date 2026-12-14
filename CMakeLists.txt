@@ -88,6 +88,7 @@ target_sources(HuntericeRecordsGBDV1
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
         Source/AI/AIStudioComponent.cpp
+        Source/AI/AIStudioRuntimeClient.cpp
         Source/SkinGalleryComponent.cpp
         Source/PedalboardComponent.cpp
         Source/FX/EffectRegistry.cpp

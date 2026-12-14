@@ -15,14 +15,12 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     heading.setColour(juce::Label::textColourId, juce::Colour(0xffff777d));
     addAndMakeVisible(heading);
 
-    subheading.setText(
-        "Describe what you want to make.",
-        juce::dontSendNotification);
+    subheading.setText("Describe what you want to make.", juce::dontSendNotification);
     subheading.setColour(juce::Label::textColourId, secondaryText);
     subheading.setVisible(false);
 
     runtimeStatus.setText(
-        "AI OFFLINE  •  LOCAL NOTES AVAILABLE",
+        "LOCAL AI RUNTIME  •  CHECKS WHEN YOU ANALYZE A WAV",
         juce::dontSendNotification);
     runtimeStatus.setColour(juce::Label::textColourId, juce::Colour(0xffffbd72));
     runtimeStatus.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
@@ -35,8 +33,12 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     conversation.setColour(juce::TextEditor::textColourId, primaryText);
     conversation.setColour(juce::TextEditor::outlineColourId, accent);
     conversation.setText(
-        "AI runtime is not connected.\n\n"
-        "You can save prompts and reference files locally. AI generation is not available yet.",
+        "GBDV LOCAL AUDIO ANALYSIS\n\n"
+        "Add a WAV reference file and press ANALYZE WAV. The request runs on a "
+        "background worker and communicates only with the local runtime at "
+        "127.0.0.1:8765. No audio is sent to a cloud service.\n\n"
+        "The current runtime provides signal measurements and rule-based guidance; "
+        "it is not a trained AI model yet.",
         juce::dontSendNotification);
     addAndMakeVisible(conversation);
 
@@ -93,15 +95,18 @@ GBDVAIStudioComponent::GBDVAIStudioComponent()
     promptEditor.setColour(juce::TextEditor::outlineColourId, accent);
     addAndMakeVisible(promptEditor);
 
-    sendButton.setButtonText("SEND");
+    sendButton.setButtonText("ANALYZE WAV");
     sendButton.setEnabled(false);
-    sendButton.setTooltip("Available after a local AI runtime is installed and connected.");
+    sendButton.setTooltip("Select a WAV file. Start the local GBDV Runtime separately to analyze it.");
     sendButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff38202a));
     sendButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffa99ba1));
+    sendButton.onClick = [this] { analyseSelectedWav(); };
     addAndMakeVisible(sendButton);
 
     refreshChatList();
 }
+
+GBDVAIStudioComponent::~GBDVAIStudioComponent() = default;
 
 juce::File GBDVAIStudioComponent::getChatDirectory() const
 {
@@ -198,18 +203,23 @@ void GBDVAIStudioComponent::refreshReferenceList()
 {
     if (referenceFiles.isEmpty())
     {
-        referenceList.setText("No reference files selected.", juce::dontSendNotification);
+        referenceList.setText("No files selected.", juce::dontSendNotification);
+        sendButton.setEnabled(false);
         return;
     }
 
     juce::String text;
+    bool hasWav = false;
     for (int i = 0; i < referenceFiles.size(); ++i)
     {
+        const auto& file = referenceFiles.getReference(i);
         if (i != 0)
             text << "\n";
-        text << referenceFiles.getReference(i).getFileName();
+        text << file.getFileName();
+        hasWav = hasWav || file.getFileExtension().equalsIgnoreCase(".wav");
     }
     referenceList.setText(text, juce::dontSendNotification);
+    sendButton.setEnabled(hasWav && !runtimeRequestInFlight);
 }
 
 void GBDVAIStudioComponent::refreshChatList()
@@ -243,9 +253,7 @@ void GBDVAIStudioComponent::loadSelectedChat()
 
     currentChatFile = chatFiles.getReference(selected);
     conversation.setText(currentChatFile.loadFileAsString(), juce::dontSendNotification);
-    runtimeStatus.setText(
-        "LOCAL HISTORY  /  CHAT LOADED  —  AI RUNTIME NOT CONNECTED",
-        juce::dontSendNotification);
+    runtimeStatus.setText("LOCAL HISTORY  /  CHAT LOADED", juce::dontSendNotification);
 }
 
 void GBDVAIStudioComponent::createNewChat()
@@ -254,13 +262,11 @@ void GBDVAIStudioComponent::createNewChat()
     chatSelector.setSelectedId(0, juce::dontSendNotification);
     conversation.setText(
         "NEW LOCAL CHAT\n\nWrite a prompt below and choose SAVE PROMPT LOCALLY. "
-        "The text will be stored on this computer. AI generation remains unavailable "
-        "until a local runtime is connected.",
+        "Text is stored on this computer. WAV analysis is available when the "
+        "local runtime is running.",
         juce::dontSendNotification);
     promptEditor.clear();
-    runtimeStatus.setText(
-        "LOCAL AI RUNTIME  /  NOT CONNECTED  —  NEW CHAT READY",
-        juce::dontSendNotification);
+    runtimeStatus.setText("LOCAL AI RUNTIME  /  READY WHEN STARTED", juce::dontSendNotification);
 }
 
 void GBDVAIStudioComponent::savePromptLocally()
@@ -308,6 +314,92 @@ void GBDVAIStudioComponent::saveCurrentChat()
 {
     if (currentChatFile.existsAsFile())
         currentChatFile.replaceWithText(conversation.getText());
+}
+
+void GBDVAIStudioComponent::analyseSelectedWav()
+{
+    if (runtimeRequestInFlight)
+        return;
+
+    juce::File wavFile;
+    for (const auto& file : referenceFiles)
+        if (file.getFileExtension().equalsIgnoreCase(".wav"))
+        {
+            wavFile = file;
+            break;
+        }
+
+    if (!wavFile.existsAsFile())
+    {
+        runtimeStatus.setText("ADD A WAV FILE BEFORE ANALYSIS.", juce::dontSendNotification);
+        return;
+    }
+
+    runtimeRequestInFlight = true;
+    sendButton.setEnabled(false);
+    runtimeStatus.setText("ANALYZING WAV ON LOCAL BACKGROUND WORKER...", juce::dontSendNotification);
+
+    juce::Component::SafePointer<GBDVAIStudioComponent> safeThis(this);
+    runtimeClient.analyseWavAsync(wavFile,
+        [safeThis](bool success, juce::String response)
+        {
+            juce::MessageManager::callAsync(
+                [safeThis, success, response = std::move(response)]() mutable
+                {
+                    if (safeThis != nullptr)
+                        safeThis->handleRuntimeResult(success, response);
+                });
+        });
+}
+
+void GBDVAIStudioComponent::handleRuntimeResult(bool success, const juce::String& response)
+{
+    runtimeRequestInFlight = false;
+    refreshReferenceList();
+
+    if (!success)
+    {
+        runtimeStatus.setText("LOCAL RUNTIME ERROR  /  AUDIO ENGINE UNCHANGED", juce::dontSendNotification);
+        conversation.setText(conversation.getText() + "\n\nRUNTIME ERROR\n" + response,
+                             juce::dontSendNotification);
+        return;
+    }
+
+    const auto parsed = juce::JSON::parse(response);
+    if (parsed.isVoid() || !parsed.hasProperty("analysis"))
+    {
+        runtimeStatus.setText("INVALID RUNTIME RESPONSE  /  AUDIO ENGINE UNCHANGED",
+                              juce::dontSendNotification);
+        conversation.setText(conversation.getText() + "\n\nINVALID RUNTIME RESPONSE\n",
+                             juce::dontSendNotification);
+        return;
+    }
+
+    const auto analysis = parsed.getProperty("analysis", juce::var{});
+    juce::String report;
+    report << "\n\nLOCAL REFERENCE ANALYSIS\n";
+    report << "Duration: " << analysis.getProperty("duration_seconds", 0).toString() << " s\n";
+    report << "Sample rate: " << analysis.getProperty("sample_rate_hz", 0).toString() << " Hz\n";
+    report << "Channels: " << analysis.getProperty("channels", 0).toString() << "\n";
+    report << "Peak: " << analysis.getProperty("peak_dbfs", 0).toString() << " dBFS\n";
+    report << "RMS: " << analysis.getProperty("rms_dbfs", 0).toString() << " dBFS\n";
+    report << "Crest factor: " << analysis.getProperty("crest_factor_db", 0).toString() << " dB\n";
+
+    const auto recommendations = parsed.getProperty("recommendations", juce::var{});
+    if (const auto* items = recommendations.getArray())
+    {
+        report << "\nSTARTING-POINT RECOMMENDATIONS\n";
+        for (const auto& item : *items)
+            report << "• " << item.getProperty("suggestion", {}).toString()
+                   << " [" << item.getProperty("confidence", {}).toString() << "]\n";
+    }
+
+    report << "\nNote: deterministic signal analysis, not trained AI inference. "
+              "No plug-in parameters or DSP were changed.\n";
+    conversation.setText(conversation.getText() + report, juce::dontSendNotification);
+    runtimeStatus.setText("LOCAL ANALYSIS COMPLETE  /  DSP AND PRESETS UNCHANGED",
+                          juce::dontSendNotification);
+    saveCurrentChat();
 }
 
 void GBDVAIStudioComponent::deleteSelectedChat()

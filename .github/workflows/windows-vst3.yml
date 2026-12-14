@@ -33,6 +33,7 @@ on:
       - feature/pedal-emulation-visual-unification
       - feature/12-slot-duplicate-pedal-engine
       - feature/slot-runtime-implementation
+      - research/ai-runtime-prototype
   pull_request:
     branches:
       - feature/12-slot-duplicate-pedal-engine

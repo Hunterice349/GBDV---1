@@ -1,0 +1,28 @@
+name: AI Runtime Research Prototype
+
+on:
+  push:
+    branches:
+      - research/ai-runtime-prototype
+    paths:
+      - "research/AIStudioRuntime/**"
+      - ".github/workflows/ai-runtime-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax check
+        run: python -m py_compile research/AIStudioRuntime/server.py research/AIStudioRuntime/test_runtime.py
+      - name: Unit tests
+        working-directory: research/AIStudioRuntime
+        run: python -m unittest -v
