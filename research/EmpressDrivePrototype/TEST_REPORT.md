@@ -1,4 +1,4 @@
-# Empress Drive prototype — test report v0.4
+# Empress Drive prototype — test report v0.5
 
 ## Scope
 
@@ -6,13 +6,15 @@ Standalone research module only. It is not included in the JUCE plugin target an
 
 ## Changes in this pass
 
-- Increased the 2x oversampling decimator from 33 to 65 Blackman-windowed FIR taps.
-- Updated FIR group delay and dry/clean alignment from 8 to 16 host samples.
-- Updated the MIX=0 latency regression test to verify the 16-sample alignment.
+- Increased the 2x oversampling decimator to 65 Blackman-windowed FIR taps.
+- Updated FIR group delay and dry/clean alignment to 16 host samples.
+- Added a parameter-automation stress test.
+- Added a standalone CPU benchmark covering mono/stereo at 44.1, 48, 96 and 192 kHz.
+- Added benchmark execution to the isolated research workflow.
 
 ## FIR response calculation
 
-The 65-tap coefficient set was evaluated numerically at the 96 kHz oversampled rate. Results are relative magnitude in dB:
+The 65-tap coefficient set was evaluated numerically at the 96 kHz oversampled rate. Relative magnitude:
 
 | Frequency | Magnitude |
 |---:|---:|
@@ -28,22 +30,35 @@ The 65-tap coefficient set was evaluated numerically at the 96 kHz oversampled r
 | 30 kHz | -75.27 dB |
 | 36 kHz | -89.52 dB |
 
-The longer filter materially improves passband flatness and stopband rejection compared with the previous 33-tap design. The transition region around 22–26 kHz remains a compromise; this is a 2x oversampling filter, not a brick-wall filter.
+Linear-phase group delay is 32 high-rate samples, equal to 16 host samples. The transition region around 22–26 kHz remains a compromise.
 
-The FIR is linear phase. With 65 taps at 2x rate, group delay is 32 high-rate samples, equal to 16 samples at the host rate.
+## Latest GitHub Actions run
 
-## Automated checks
-
-GitHub Actions run \`49228179346\` on commit \`7b13e5929d814ea1d8fd0dd7f8d31b8f132b1190\`:
+Run \`49228495466\` on commit \`7693678646fd2d71d5dc00cc1c79a693c6b10259\`:
 - GCC optimized compile and regression suite: passed.
 - GCC UndefinedBehaviorSanitizer compile and suite: passed.
 - Clang optimized compile and regression suite: passed.
+- CPU benchmark compiled and executed under both compilers.
+- Parameter automation stress test: passed.
 
-Run URL: https://github.com/Hunterice349/GBDV---1/actions/runs/49228179346
+Run URL: https://github.com/Hunterice349/GBDV---1/actions/runs/49228495466
 
-## Existing spectral regression
+## CPU benchmark
 
-At 48 kHz, 7 kHz sine, high drive, the folded 1 kHz component was previously measured 0.169067 in the naive single-rate reference and 0.009748 in the 2x oversampled path (approximately 94.2% lower for that test). The 16-case fifth-harmonic regression matrix also passed on the prior 33-tap version. The matrix is rerun on this 65-tap version by the Actions run above.
+256-sample blocks, percentage of one real-time audio stream on the GitHub-hosted runner:
+
+| Sample rate | Mono | Stereo |
+|---:|---:|---:|
+| 44.1 kHz | 0.64% | 1.24% |
+| 48 kHz | 0.69% | 1.31% |
+| 96 kHz | 1.38% | 2.63% |
+| 192 kHz | 2.76% | 5.24% |
+
+These numbers are runner-specific and should not be treated as performance guarantees for the user's computer.
+
+## Parameter automation test
+
+Drive and Mid EQ alternate every 64 samples after an eight-block warm-up, with constant input. Maximum adjacent-sample output change was 0.00304312. The test passed its 0.08 limit and verified finite output throughout. This is a regression test, not a complete perceptual click/noise assessment.
 
 ## Other covered cases
 
@@ -53,18 +68,19 @@ At 48 kHz, 7 kHz sine, high drive, the folded 1 kHz component was previously mea
 - NaN/Inf input and invalid parameter values do not escape as non-finite output.
 - High drive, pre-boost and gate remain finite at 44.1, 48, 88.2, 96 and 192 kHz.
 - Null pointers and zero-length blocks are guarded.
+- Folded-harmonic regression matrix passes with the current 65-tap build.
 
 ## Not yet verified
 
 - No Empress hardware reference captures were available.
-- CPU cost has not been benchmarked.
+- CPU measurements are from a GitHub-hosted runner, not the target PC or FL Studio.
 - EQ curves and gate envelope are not calibrated against a physical pedal.
-- Parameter automation stress and click measurements remain outstanding.
+- Parameter automation stress needs broader patterns, block sizes and listening validation.
 - The prototype remains isolated from the shipping plugin.
 
 ## Next highest-priority work
 
-1. Benchmark CPU at realistic block sizes and mono/stereo operation.
-2. Stress parameter automation and measure discontinuities.
+1. Correct gate release timing to a true time-constant mapping and add envelope regression tests.
+2. Expand parameter automation and transient tests across block sizes.
 3. Calibrate nonlinear transfer, EQ and gate using level-matched hardware DI captures.
 4. Only after these pass, review a separate plugin integration plan.
