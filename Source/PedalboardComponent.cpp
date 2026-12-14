@@ -96,7 +96,7 @@ juce::String effectName(int index)
 {
     static const juce::StringArray names {
         "OVERDRIVE", "FUZZ", "CHORUS", "HARD CLIP", "PHASER",
-        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ", "COMPRESSOR"
+        "RING MOD", "FLANGER", "TREMOLO", "VIBRATO", "DELAY", "AMP / CAB", "PARAMETRIC EQ", "COMPRESSOR", "AITONE AT-03"
     };
     return names[juce::jlimit(0, names.size() - 1, index)];
 }
@@ -117,6 +117,7 @@ juce::StringArray parameterIds(int index)
                               "eqHigh", "eqOutput" };
     if (index == 12) return { "compThreshold", "compRatio", "compAttack", "compRelease",
                               "compKnee", "compMakeup" };
+    if (index == 13) return { "aitoneSpeed", "aitoneDepth", "aitoneControl", "aitoneMode", "aitoneRouting" };
     if (index >= 4 && index <= 9)
     {
         const auto prefix = modPrefixes[index - 4];
@@ -137,6 +138,7 @@ juce::StringArray parameterNames(int index)
         "MIC A ON", "MIC B ON" };
     if (index == 11) return { "LOW", "MID", "FREQ", "Q", "HIGH", "OUTPUT" };
     if (index == 12) return { "THRESH", "RATIO", "ATTACK", "RELEASE", "KNEE", "MAKEUP" };
+    if (index == 13) return { "SPEED", "DEPTH", "CTRL", "MODE", "ROUTING" };
     if (index == 5) return { "CARRIER", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
     if (index == 9) return { "TIME", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
     return { "RATE", "DEPTH", "FEEDBACK", "TONE", "WIDTH" };
@@ -1364,7 +1366,7 @@ GBDVPedalboardComponent::GBDVPedalboardComponent(UniversalFXEngineAudioProcessor
     addAndMakeVisible(colourSelector);
     colourSelector.setVisible(false);
 
-    for (int i = 0; i < 13; ++i)
+    for (int i = 0; i < 14; ++i)
     {
         tiles[static_cast<std::size_t>(i)] = std::make_unique<PedalTile>(*this, i);
         addAndMakeVisible(*tiles[static_cast<std::size_t>(i)]);
@@ -1418,12 +1420,13 @@ int GBDVPedalboardComponent::effectIndexForCatalogueId(int id) noexcept
     if (effectId == "fx.amp.cabinet") return 10;
     if (effectId == "fx.eq.parametric") return 11;
     if (effectId == "fx.dynamics.compressor") return 12;
+    if (effectId == "fx.mod.aitone-at03") return 13;
     return -1;
 }
 
 void GBDVPedalboardComponent::selectEffect(int index)
 {
-    selectedEffect = juce::jlimit(0, 12, index);
+    selectedEffect = juce::jlimit(0, 13, index);
     updateDisplayText();
     colourSelector.setSelectedId(processorRef.getPedalColorId(selectedEffect), juce::dontSendNotification);
     refreshTiles();
@@ -1922,7 +1925,7 @@ void GBDVPedalboardComponent::updateDisplayText()
             pageText = "CHAIN SELECT  /  " + effectName(selectedEffect).toUpperCase();
             break;
         case 3:
-            pageText = "ENGINE STATUS  /  13 DSP MODULES";
+            pageText = "ENGINE STATUS  /  14 DSP MODULES";
             break;
         case 4:
             pageText = "VU METER  /  POST-CHAIN L + R";
@@ -2477,14 +2480,14 @@ void GBDVPedalboardComponent::paint(juce::Graphics& g)
     }
     else if (displayPage == 3)
     {
-        static constexpr std::array<const char*, 13> moduleNames {
+        static constexpr std::array<const char*, 14> moduleNames {
             "OD", "FUZZ", "CHORUS", "CLIP", "PHASER", "RING", "FLANGE",
-            "TREM", "VIBE", "DELAY", "CAB", "EQ", "COMP"
+            "TREM", "VIBE", "DELAY", "CAB", "EQ", "COMP", "AT03"
         };
         const float gap = 3.0f;
         const float cellWidth = (content.getWidth() - gap * 6.0f) / 7.0f;
         const float cellHeight = (content.getHeight() - gap) * 0.5f;
-        for (int i = 0; i < 13; ++i)
+        for (int i = 0; i < 14; ++i)
         {
             const int column = i % 7;
             const int row = i / 7;
