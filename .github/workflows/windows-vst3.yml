@@ -232,25 +232,9 @@ jobs:
           }
           Copy-Item -LiteralPath $pedalSkinSource -Destination $package -Recurse -Force
 
-          # Ship optimized artist skins beside the plug-in, not inside the VST3 bundle.
-          $optimizedSkins = Join-Path $env:GITHUB_WORKSPACE "build/gbdv-optimized-skins"
-          $legacySkinFiles = @(Get-ChildItem -LiteralPath (Join-Path $optimizedSkins "legacy") -File -Filter "*.jpg")
-          $inboxSkinFiles = @(Get-ChildItem -LiteralPath (Join-Path $optimizedSkins "inbox") -File)
-          if ($legacySkinFiles.Count -ne 40 -or $inboxSkinFiles.Count -ne 114) {
-            throw "External skin layout invalid: legacy=$($legacySkinFiles.Count), inbox=$($inboxSkinFiles.Count)."
-          }
-          $optimizedSkinFiles = @($legacySkinFiles) + @($inboxSkinFiles)
-          $skinPackageDir = Join-Path $package "Skins"
-          New-Item -ItemType Directory -Force -Path $skinPackageDir | Out-Null
-          Copy-Item -Path (Join-Path $optimizedSkins "*") -Destination $skinPackageDir -Recurse -Force
-          Write-Host "Packaged $($optimizedSkinFiles.Count) optimized photo skins outside the VST3 bundle."
-
-          $packagedFuzzSkin = Join-Path $package "PedalsSkins/Fuzz/Fuzz.png"
-          if (-not (Test-Path -LiteralPath $packagedFuzzSkin -PathType Leaf)) {
-            throw "External Fuzz pedal artwork was not copied into the portable package."
-          }
-          Write-Host "External Fuzz artwork packaged separately from the VST3 bundle ($fuzzSkinBytes bytes)."
-
+          # Factory photo skins are embedded in the VST3 bundle and are not installed separately.
+          Write-Host "Factory photo skins are embedded in the VST3 binary."
+          
           # Enforce a 10 MiB limit on the installed VST3 bundle itself (binary MiB, not decimal MB).
           $pluginBundle = Join-Path $package "Hunterice Records - GBDV-1.vst3"
           if (-not (Test-Path -LiteralPath $pluginBundle -PathType Container)) {
@@ -276,6 +260,7 @@ jobs:
           Windows x64 VST3 package
 
           This package contains the compiled VST3 plug-in and installation instructions.
+          All 154 factory photo skins are embedded in the VST3 binary; no separate Skins folder is required.
           No installer executable, PowerShell installer, or auto-run script is included.
 
           INSTALLATION
@@ -285,10 +270,7 @@ jobs:
           3. Copy the separate "PedalsSkins" folder to:
              %APPDATA%\Hunterice Audio\
              (the final artwork path must be %APPDATA%\Hunterice Audio\PedalsSkins\Fuzz\Fuzz.png)
-          4. Copy the separate "Skins" folder to:
-             %APPDATA%\\Hunterice Audio\\
-             (photo artwork is read from %APPDATA%\\Hunterice Audio\\Skins\\inbox\\ and \\legacy\\)
-          5. Open Command Prompt as Administrator and create a directory junction:
+          4. Open Command Prompt as Administrator and create a directory junction:
              mklink /J "%CommonProgramFiles%\VST3\Hunterice Records - GBDV-1.vst3" "D:\Hunterice Audio\VST3\Hunterice Records - GBDV-1.vst3"
           6. Start FL Studio > Options > Manage plugins > Find installed plugins.
 
