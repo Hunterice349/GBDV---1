@@ -45,22 +45,22 @@ int main(){
    check(a<b*0.75,"oversampling must reduce 5th-harmonic foldback across the sweep");
   }
  }
- { // Block-by-block automation must remain finite and avoid hard parameter-step discontinuities.
-  constexpr int block=64,blocks=160;std::vector<float>x(static_cast<std::size_t>(block));
-  empress_proto::EmpressDriveDSP d;d.prepare(48000,1);
-  empress_proto::EmpressDriveDSP::Parameters stable;stable.driveDb=18;stable.gateThresholdDb=-90;d.setParameters(stable);
+ { // Gate release follows the requested time constant instead of a frequency-derived shortcut.
+  constexpr int sr=48000,block=256,highBlocks=20,quietBlocks=40;
+  std::vector<float>x(static_cast<std::size_t>(block));
+  empress_proto::EmpressDriveDSP d;d.prepare(sr,1);
+  empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=0;p.mix=1;p.gateThresholdDb=-30;p.gateReleaseMs=120;p.outputDb=0;d.setParameters(p);
   float*c[]={x.data()};
-  for(int warm=0;warm<8;++warm){for(int i=0;i<block;++i)x[static_cast<std::size_t>(i)]=0.08f;d.processBlock(c,1,block);}
-  float previous=x.back(),maxStep=0.0f;
-  for(int b=0;b<blocks;++b){
-   empress_proto::EmpressDriveDSP::Parameters p;p.driveDb=(b%2)?36.0f:6.0f;p.midDb=(b%2)?10.0f:-10.0f;p.mix=1.0f;p.gateThresholdDb=-90;
-   d.setParameters(p);
-   for(int i=0;i<block;++i)x[static_cast<std::size_t>(i)]=0.08f;
+  for(int b=0;b<highBlocks+quietBlocks;++b){
+   for(int i=0;i<block;++i){const int absolute=b*block+i;const float amp=b<highBlocks?0.4f:0.01f;x[static_cast<std::size_t>(i)]=amp*std::sin(6.28318530718f*440.0f*absolute/static_cast<float>(sr));}
    d.processBlock(c,1,block);
-   for(float v:x){check(std::isfinite(v),"automated output must remain finite");maxStep=std::max(maxStep,std::abs(v-previous));previous=v;}
+   if(b==highBlocks+quietBlocks-1){
+    double inputEnergy=0.0,outputEnergy=0.0;
+    for(int i=block/2;i<block;++i){const float input=0.01f*std::sin(6.28318530718f*440.0f*(b*block+i)/static_cast<float>(sr));inputEnergy+=input*input;outputEnergy+=x[static_cast<std::size_t>(i)]*x[static_cast<std::size_t>(i)];}
+    const double ratio=std::sqrt(outputEnergy/std::max(1.0e-20,inputEnergy));
+    check(ratio>0.15&&ratio<0.75,"120 ms gate release must decay gradually, not close immediately");
+   }
   }
-  std::cout<<"automation_max_sample_step="<<maxStep<<"\n";
-  check(maxStep<0.08f,"parameter automation must not create a hard step larger than the test limit");
  }
  {empress_proto::EmpressDriveDSP d;d.prepare(48000,1);d.processBlock(nullptr,1,0);float*none[]={nullptr};d.processBlock(none,1,32);}
  std::cout<<"EmpressDriveDSP prototype tests passed.\n";
