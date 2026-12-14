@@ -31,6 +31,10 @@ The isolated GitHub Actions workflow `.github/workflows/empress-research.yml` co
 
 With 256-sample blocks, measured approximate CPU time as a percentage of one real-time audio core: 48 kHz mono 0.69%, 48 kHz stereo 1.31%, 96 kHz stereo 2.63%, and 192 kHz stereo 5.24%. These are runner-specific measurements, not guaranteed target-PC figures. Regression coverage now includes repeated Drive/Mid EQ automation at block sizes 16, 64, 127, 256 and 512 samples, plus output invariance across host block partitions.
 
+## Expanded regression tests
+
+The latest test pass checks output invariance when the same audio is processed in blocks of 1, 7, 16, 31, 64, 127, 256, 511 and 1024 samples. It also stresses Drive, Mid gain and Mid frequency automation at 16, 64, 127, 256 and 512 sample block sizes. Startup transients are excluded from the automation discontinuity metric.
+
 ## Gate timing refinement
 
 The gate release control now maps milliseconds to a true exponential time constant. The detector envelope uses a separate 10 ms release so the user-selected release controls the gain recovery rather than slowing both detector and gain stage together. A 120 ms regression test verifies gradual closure after a loud-to-quiet transition.
